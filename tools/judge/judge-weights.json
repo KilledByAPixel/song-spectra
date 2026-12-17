@@ -1,0 +1,29 @@
+{
+ "a": 0.5,
+ "w": {
+  "tune": 1,
+  "harmony": 1,
+  "development": 1,
+  "life": 1,
+  "shape": 1
+ },
+ "calibrated": false,
+ "status": "NOT calibrated: held-out agreement >= 75%; held-out >= 75% under every rotation of the split; held-out >= 75% when a win needs a margin above 2 points; beats \"the newer tree wins\" on the pairs across two trees; cross-style pairs (where it must rank by quality) >= 75%; no one verdict supplies more than half the pairs; at least 4 of 5 known-bad cases flagged for their stated fault",
+ "gridPick": {
+  "a": 0.25,
+  "w": {
+   "tune": 1,
+   "harmony": 1,
+   "development": 1,
+   "life": 1,
+   "shape": 1
+  }
+ },
+ "fittedOn": "15 pairs (verdicts.json; heldOut ids held out)",
+ "held": {
+  "hits": 4,
+  "of": 9,
+  "share": 0.444
+ },
+ "floor": 87.8
+}

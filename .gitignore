@@ -1,0 +1,12 @@
+# the plan executor's scratch workspace
+.superpowers/
+
+# Pass 3: rendered reels/WAVs and raw sample downloads / PCM16 build caches
+renders/
+tools/.cache/
+.vscode/
+
+# Claude Code local state (agent worktrees, locks, personal settings)
+.claude/worktrees/
+.claude/*.lock
+.claude/settings.local.json

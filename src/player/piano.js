@@ -1,0 +1,346 @@
+'use strict';
+
+///////////////////////////////////////////////////////////////////////////////
+// piano.js - the piano: its own voice
+//
+// Stacked harmonics (additive synthesis). A struck piano string rings at its fundamental
+// and at overtones a little sharp of whole multiples (a stiff string's inharmonicity);
+// the hammer's place on the string shapes how loud each overtone is; each overtone dies
+// at its own rate, the high ones first, in two stages (a quick fall, then a long ring);
+// and each note is three strings a hair out of tune with each other, which is the slow
+// beating that makes a piano sound like a piano. A short burst of filtered noise is the
+// hammer's thump.
+//
+// Knobs: brightness (how much of the overtones), hardness (the hammer: a harder one is
+// louder in the highs and thumps more), sustain (how long it rings; low notes always
+// ring longer than high ones).
+//
+// A note is rendered once per pitch at its whole ring (at most 8 seconds) and the bake
+// fades it at the note's end, as a damper would (type.damp; bake.js). Everything is
+// repeatable: the thump's noise comes from a fixed generator, not Math.random.
+//
+// pianoStringRender is the other method the design names, a vibrating-string model
+// (Karplus-Strong with fractional tuning). It sounds more like a harpsichord or a guitar.
+// It is kept only for piano-test.html, where Frank compares the two by ear; to switch
+// methods, point instrumentTypes.piano.renderSteps at a generator that returns it.
+//
+// Called from: instruments.js instrumentRender (through instrumentTypes.piano).
+///////////////////////////////////////////////////////////////////////////////
+
+// the note's fundamental in Hz, how long it rings (seconds to -60 dB), and its samples
+function pianoNote(knobs, pitch)
+{
+    isFinite(pitch) || (pitch = 0);
+    const f0 = Math.min(4186, Math.max(27.5, 220*2**(pitch/12))),
+        ring = Math.min(8, Math.max(.6, (1.2 + 6*knobs[2])*Math.sqrt(220/f0)));
+    return { f0, ring, length: Math.round(ring*musicRate) };
+}
+
+// the hammer's thump: noise, darker for a soft hammer, gone in a few milliseconds
+function pianoThump(out, hardness, level)
+{
+    let seed = 12345, lo = 0;
+    const smooth = .15 + .6*hardness, count = Math.min(out.length, Math.round(.03*musicRate));
+    for (let i = 0; i < count; ++i)
+    {
+        seed = Math.imul(seed, 1103515245) + 12345 | 0;
+        lo += smooth*((seed >>> 16)/32768 - 1 - lo);
+        out[i] += lo*level*Math.exp(-i/(.004*musicRate));
+    }
+}
+
+// the attack's first 1.5 ms ramp in (no click), then the whole note to a peak of .3
+function pianoFinish(out)
+{
+    const ramp = Math.round(.0015*musicRate);
+    for (let i = 0; i < ramp && i < out.length; ++i)
+        out[i] *= i/ramp;
+    let peak = 0;
+    for (const x of out)
+        peak = Math.max(peak, Math.abs(x));
+    const gain = peak ? .3/peak : 0;
+    for (let i = 0; i < out.length; ++i)
+        out[i] *= gain;
+    return out;
+}
+
+// the piano as the player uses it: stacked harmonics. A generator that yields after each
+// overtone (a whole note is 20 to 70 ms of work: too much for one slice of a bake)
+function* pianoRenderSteps(knobs, pitch)
+{
+    const [bright, hard, sustain] = knobs, { f0, ring, length } = pianoNote(knobs, pitch), out = new Float32Array(length),
+        stiffness = .00004 + .00012*Math.sqrt(220/f0),   // low strings are stiffer: their overtones run sharper
+        rolloff = 1.9 - 1.1*bright,                      // how fast the overtones fall away
+        base = 6.91/ring,                                // the fundamental's decay rate, to -60 dB at ring
+        cents = .5 + .7*(1 - sustain),                   // how far apart the three strings are
+        strings = [-cents, 0, cents].map(c => 2**(c/1200));
+
+    for (let n = 1; n < 40; ++n)
+    {
+        const fn = f0*n*Math.sqrt(1 + stiffness*n*n);
+        if (fn > musicRate*.42)
+            break; // (above that it would alias)
+
+        // the hammer strikes an eighth of the way along: its overtones there are quiet;
+        // a hard hammer lifts the highs
+        const amp = (.15 + Math.abs(Math.sin(n*Math.PI/8)))/n**rolloff*(1 + 2.5*hard*(n - 1)/(n + 6)),
+            rate = base*(1 + (n - 1)*(.18 + .25*(1 - sustain))),
+            fast = Math.exp(-3.5*rate/musicRate), slow = Math.exp(-rate/musicRate);
+
+        for (const detune of strings)
+        {
+            // a sine by recurrence (y' = k*y - y''): far quicker than Math.sin per sample
+            const w = 2*Math.PI*fn*detune/musicRate, k = 2*Math.cos(w), phase = n*1.7 + detune*9;
+            let y1 = Math.sin(phase), y2 = Math.sin(phase - w), e1 = .65*amp/3, e2 = .35*amp/3;
+            for (let i = 0; i < length; ++i)
+            {
+                out[i] += (e1 + e2)*y1;
+                const y = k*y1 - y2;
+                y2 = y1;
+                y1 = y;
+                e1 *= fast;
+                e2 *= slow;
+                if (!(i & 1023) && e1 + e2 < 1e-6*amp)
+                    break; // this overtone has died away
+            }
+            yield;
+        }
+    }
+    pianoThump(out, hard, .02 + .1*hard);
+    return pianoFinish(out);
+}
+
+// the same, at once
+function pianoRender(knobs, pitch)
+{
+    for (const steps = pianoRenderSteps(knobs, pitch);;)
+    {
+        const s = steps.next();
+        if (s.done)
+            return s.value;
+    }
+}
+
+// the other method, for the ear test: a vibrating-string model. Each of two strings is a
+// delay line one period long, fed back through a gentle lowpass (brightness) and a
+// fractional-delay allpass that tunes it exactly; the hammer is a burst of noise.
+function pianoStringRender(knobs, pitch)
+{
+    const [bright, hard, sustain] = knobs, { f0, ring, length } = pianoNote(knobs, pitch), out = new Float32Array(length),
+        blend = .5 + .45*bright;                          // the loop lowpass: .5 is the classic average
+    for (const detune of [1, 2**(.8/1200)])
+    {
+        const period = musicRate/(f0*detune), whole = Math.floor(period - (1 - blend) - .1),
+            frac = period - (1 - blend) - whole, c = (1 - frac)/(1 + frac),
+            loss = 10**(-3/(ring*f0*detune)),             // -60 dB over the ring
+            line = new Float32Array(whole + 2);
+        let seed = 777, lo = 0, at = 0, apIn = 0, apOut = 0;
+        const smooth = .2 + .7*hard;
+        for (let i = 0; i < length; ++i)
+        {
+            let x = 0;
+            if (i < whole)
+            {
+                seed = Math.imul(seed, 1103515245) + 12345 | 0;
+                lo += smooth*((seed >>> 16)/32768 - 1 - lo);
+                x = lo;
+            }
+            const a = line[(at + line.length - whole)%line.length], b = line[(at + line.length - whole - 1)%line.length],
+                filtered = loss*(blend*a + (1 - blend)*b),
+                tuned = c*filtered + apIn - c*apOut;
+            apIn = filtered;
+            apOut = tuned;
+            line[at] = x + tuned;
+            at = (at + 1)%line.length;
+            out[i] += line[(at + line.length - 1)%line.length];
+        }
+    }
+    return pianoFinish(out);
+}
+
+// ---- Pass 3: the piano's second revision (instrument.voiceRev = 2) ----
+// With a sample pack registered (sampler.js) a revised piano plays the recorded piano; without
+// one, this revised synthesis is the fallback. What it changes from the first revision:
+//   - REGISTER LOUDNESS: no note is normalised to a peak of .3 any more (that made a high
+//     note as loud as a low one and flattened the register's balance). One fixed gain, so a
+//     note's own physics sets its level: more strings' energy low, a gentler roll-off high.
+//   - VELOCITY: a soft key strikes with a softer hammer, so it is darker, not only quieter
+//     (the bake still scales it by its velocity once). velBucket 0..3 lowers the hammer's
+//     hardness and steepens the overtones' fall.
+//   - THE HAMMER: felt, not a click. The overtones swell in over a few milliseconds, the high
+//     ones a little later than the low (a felt hammer stays on the string a moment), and the
+//     thump is quieter and darker.
+// The pedal and its damper are the bake's (bake.js THE PEDAL).
+const pianoVelHard = [-.4, -.25, -.1, .05], pianoVelRoll = [.5, .3, .12, 0];
+// the fixed gain, semitones from A3. Measured (Checkpoint 1): with it, a note's RMS over
+// its first second falls about 1.25 dB an octave up the keyboard, and the middle of the
+// keyboard matches the first revision's level, so the two hands' balance in a song holds.
+const pianoRegisterGain = pitch => .175*(pitch < -24 ? 1 + Math.min(24, -24 - pitch)/48 : 1);
+
+// THE MEASURED PIANO (Overnight 4, workstream 5): the revised piano's synthesized voice, made
+// from the CC0 upright's own measurements (piano-table.js, tools/piano-measure.js): every
+// partial at its measured, stretched frequency (the key's tuning and stiffness B), its
+// measured level for the dynamic, and two decays, the prompt sound and the aftersound
+// (Bank, Zambon and Fontana, "A Modal-Based Real-Time Piano Synthesizer", IEEE TASLP 2010:
+// the two-stage decay of coupled strings), each partial on two strings a fraction of a cent
+// apart, so it beats. Keys and dynamics between the recorded ones are interpolated (levels as
+// amplitudes, decays and tuning linearly). The knobs: brightness tilts the partials; hardness
+// moves the dynamic (with the velocity); sustain stretches the aftersound. A felt thump at the
+// attack. The damper is the bake's (bake.js THE PEDAL).
+const pianoSynthGain = 8.2; // (the table is the recordings at their own level, about 18 dB under the sampled pack's calibrated level at every register: measured at A1 to A6, the middle velocity tier)
+const pianoVelDynamic = [0, .7, 1.3, 2];
+
+function* pianoMeasuredSteps(knobs, pitch, velBucket)
+{
+    const T = pianoTable, b = Math.min(3, Math.max(0, velBucket|0)), [bright, hard0, sustain] = knobs,
+        midi = Math.min(T[T.length - 1][0], Math.max(T[0][0], 57 + pitch));
+    let i = 0;
+    while (i < T.length - 2 && T[i + 1][0] < midi)
+        ++i;
+    const wk = Math.min(1, Math.max(0, (midi - T[i][0])/(T[i + 1][0] - T[i][0]))),
+        dyn = Math.min(2, Math.max(0, pianoVelDynamic[b] + (hard0 - .5)*1.2)), d0 = Math.min(1, Math.floor(dyn)), wd = dyn - d0;
+    // the four sources and their weights
+    const sources = [[T[i], 1 - wk], [T[i + 1], wk]].flatMap(([row, w]) => [[row, row[3 + d0], w*(1 - wd)], [row, row[4 + d0], w*wd]]).filter(x => x[2] > 0);
+    const mix = get => sources.reduce((sum, [row, dy, w]) => sum + w*get(row, dy), 0);
+    // (overnight 5: the fundamental in equal temperament, as the sample pack plays its recordings,
+    // corrected zone by zone: the table's own cents, the recordings' raw tuning, ran -16 to +56, and
+    // this piano read 20 cents off the sampled one at both ends; the measured stiffness still
+    // stretches the overtones)
+    const cents = 0, B = Math.exp(mix(row => Math.log(Math.max(1e-5, row[2])))),
+        f0 = 440*2**((57 + pitch - 69 + cents/100)/12);
+    const top = Math.max(...sources.map(([, dy]) => dy.length - 5)), np = Math.LN10/20;
+    const parts = [];
+    for (let n = 1; n <= top; ++n)
+    {
+        const fn = f0*n*Math.sqrt(1 + B*n*n);
+        if (fn > musicRate*.42)
+            break;
+        let amp = mix((row, dy) => n + 4 < dy.length && dy[n + 4] > -98 ? 10**(dy[n + 4]/20) : 0);
+        if (amp <= 0)
+            continue;
+        amp *= 10**((bright - .5)*8*Math.log2(n)/20); // (brightness: about 4 dB an octave of partials either way)
+        const k = fn/1000, r1 = mix((row, dy) => dy[0] + dy[1]*k)*(1.2 - .4*sustain), r2 = mix((row, dy) => dy[2] + dy[3]*k)*(1.5 - sustain),
+            late = 10**(mix((row, dy) => dy[4])/20);
+        parts.push({ n, fn, amp, d1: Math.exp(-r1*np/musicRate), d2: Math.exp(-r2*np/musicRate), late, r2 });
+    }
+    // how long it rings: the partials' aftersound to -70 dB, the longest of the strong ones, at most 8 s
+    const strongest = Math.max(...parts.map(p => p.amp)),
+        ring = Math.min(8, Math.max(.6, ...parts.filter(p => p.amp > .05*strongest).map(p => 70/(p.r2 || 1)))),
+        length = Math.round(ring*musicRate), out = new Float32Array(length);
+    // two strings a fraction of a cent apart (by the key, the same every time), the attack's
+    // rise a little slower for a softer hammer
+    const spread = .25 + .35*Math.abs(Math.sin(57 + Math.round(pitch)*12.9898)%1), hard = Math.min(1, Math.max(0, hard0 + (b - 2)*.15));
+    for (const p of parts)
+    {
+        const rise = Math.round(musicRate*(.0015 + .0004*Math.min(p.n, 12)*(1.4 - hard)));
+        for (const sign of [-1, 1])
+        {
+            const w = 2*Math.PI*p.fn*2**(sign*spread/1200)/musicRate, k = 2*Math.cos(w), phase = p.n*1.7 + sign*.9;
+            let y1 = Math.sin(phase), y2 = Math.sin(phase - w), e1 = (1 - p.late)*p.amp/2, e2 = p.late*p.amp/2;
+            for (let t = 0; t < length; ++t)
+            {
+                out[t] += (e1 + e2)*y1*(t < rise ? .5 - .5*Math.cos(Math.PI*t/rise) : 1);
+                const y = k*y1 - y2;
+                y2 = y1, y1 = y;
+                e1 *= p.d1, e2 *= p.d2;
+                if (!(t & 1023) && e1 + e2 < 1e-5*strongest)
+                    break;
+            }
+            yield;
+        }
+    }
+    // the felt thump
+    let seed = 12345, lo = 0;
+    const smooth = .06 + .25*hard, count = Math.min(length, Math.round(.025*musicRate)), level = (.02 + .05*hard)*strongest;
+    for (let t = 0; t < count; ++t)
+    {
+        seed = Math.imul(seed, 1103515245) + 12345 | 0;
+        lo += smooth*((seed >>> 16)/32768 - 1 - lo);
+        out[t] += lo*level*Math.exp(-t/(.005*musicRate))*(t < 44 ? t/44 : 1);
+    }
+    for (let t = 0; t < length; ++t)
+        out[t] *= pianoSynthGain;
+    return out;
+}
+
+// the revised piano: the sampled upright with its pack, else Pass 3's synthesized voice.
+// (The measured piano is its own type for now, mpiano, below: making it this fallback moves a
+// pinned seam residual (tests/pass3.test.js, the first reverb at size 1), the owner's call.)
+function* pianoRenderSteps2(knobs, pitch, seconds, velBucket = 2, rev = 2, pack)
+{
+    if (pack)
+        return yield* samplerRenderSteps(pack.pack, pitch, velBucket);
+    return yield* pianoRenderStepsPass3(knobs, pitch, seconds, velBucket);
+}
+
+// Pass 3's synthesized voice
+function* pianoRenderStepsPass3(knobs, pitch, seconds, velBucket = 2)
+{
+    const b = Math.min(3, Math.max(0, velBucket|0)), [bright, hard0, sustain] = knobs,
+        hard = Math.min(1, Math.max(0, hard0 + pianoVelHard[b])),
+        { f0, ring, length } = pianoNote(knobs, pitch), out = new Float32Array(length),
+        stiffness = .00004 + .00012*Math.sqrt(220/f0),
+        rolloff = 1.9 - 1.1*bright + pianoVelRoll[b],
+        base = 6.91/ring,
+        cents = .5 + .7*(1 - sustain),
+        strings = [-cents, 0, cents].map(c => 2**(c/1200));
+
+    for (let n = 1; n < 40; ++n)
+    {
+        const fn = f0*n*Math.sqrt(1 + stiffness*n*n);
+        if (fn > Math.min(musicRate*.42, 9000 + 3000*hard))
+            break; // (the felt keeps a piano's highs below this; above .42 of the rate it would alias)
+
+        const amp = (.15 + Math.abs(Math.sin(n*Math.PI/8)))/n**rolloff*(1 + 1.6*hard*(n - 1)/(n + 6)),
+            rate = base*(1 + (n - 1)*(.18 + .25*(1 - sustain))),
+            fast = Math.exp(-3.5*rate/musicRate), slow = Math.exp(-rate/musicRate),
+            // the overtone swells in: 2 ms for the fundamental, longer up the series and for
+            // a softer hammer
+            rise = Math.round(musicRate*(.002 + .0006*Math.min(n, 12)*(1.4 - hard)));
+
+        for (const detune of strings)
+        {
+            const w = 2*Math.PI*fn*detune/musicRate, k = 2*Math.cos(w), phase = n*1.7 + detune*9;
+            let y1 = Math.sin(phase), y2 = Math.sin(phase - w), e1 = .65*amp/3, e2 = .35*amp/3;
+            for (let i = 0; i < length; ++i)
+            {
+                out[i] += (e1 + e2)*y1*(i < rise ? .5 - .5*Math.cos(Math.PI*i/rise) : 1);
+                const y = k*y1 - y2;
+                y2 = y1;
+                y1 = y;
+                e1 *= fast;
+                e2 *= slow;
+                if (!(i & 1023) && e1 + e2 < 1e-6*amp)
+                    break;
+            }
+            yield;
+        }
+    }
+    // a felt thump: quieter and darker than the first revision's
+    let seed = 12345, lo = 0;
+    const smooth = .06 + .25*hard, count = Math.min(length, Math.round(.025*musicRate)), level = .008 + .03*hard;
+    for (let i = 0; i < count; ++i)
+    {
+        seed = Math.imul(seed, 1103515245) + 12345 | 0;
+        lo += smooth*((seed >>> 16)/32768 - 1 - lo);
+        out[i] += lo*level*Math.exp(-i/(.005*musicRate))*(i < 44 ? i/44 : 1);
+    }
+    // one fixed gain for every note, by register: no per-note normalising
+    const gain = pianoRegisterGain(pitch);
+    for (let i = 0; i < length; ++i)
+        out[i] *= gain;
+    return out;
+}
+
+// the voice the player calls: the first revision unchanged, or the second (instruments.js
+// calls with velBucket, rev and pack only for a voiceRev 2 instrument)
+function* pianoVoiceSteps(knobs, pitch, seconds, velBucket, rev, pack)
+{
+    return yield* (rev == 2 ? pianoRenderSteps2(knobs, pitch, seconds, velBucket, rev, pack) : pianoRenderSteps(knobs, pitch));
+}
+
+instrumentTypes.piano = { damp: 1, sampled: 'upright', knobNames: ['brightness', 'hardness', 'sustain'], renderSteps: pianoVoiceSteps };
+// overnight 4: the measured piano, synthesized, no samples (THE MEASURED PIANO, above); it hears
+// velocity at either voice revision
+instrumentTypes.mpiano = { damp: 1, knobNames: ['brightness', 'hardness', 'sustain'],
+    renderSteps: (knobs, pitch, seconds, velBucket = 2) => pianoMeasuredSteps(knobs, pitch, velBucket) };

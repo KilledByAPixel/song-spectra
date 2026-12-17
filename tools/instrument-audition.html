@@ -1,0 +1,112 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Song Spectra: instrument audition</title>
+<style>
+:root { color-scheme: light dark; --bg: #f4f1ea; --card: #fffdf8; --ink: #23201b; --soft: #6d665a; --line: #ddd6c8; --hot: #b4451f; --cool: #2f6f73; --good: #3d8b4f; --okay: #b8892b; --bad: #b4451f; }
+@media (prefers-color-scheme: dark) { :root { --bg: #16171a; --card: #1f2125; --ink: #ece8e0; --soft: #9b968c; --line: #34373d; --hot: #f08a5d; --cool: #6cc1bd; --good: #6cbf7c; --okay: #e0b552; --bad: #f08a5d; } }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, sans-serif }
+main { max-width: 1000px; margin: 0 auto; padding: 24px 16px 110px }
+h1 { font-size: 24px; margin: 0 0 4px } p { margin: 6px 0; color: var(--soft) }
+h2 { font-size: 19px; margin: 26px 0 8px; display: flex; gap: 12px; align-items: baseline } h2 small { color: var(--soft); font-size: 13px; font-weight: normal }
+.row { display: grid; grid-template-columns: 170px auto 1fr auto; gap: 10px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 6px 0 }
+.was { font-size: 13px; color: var(--soft) } .was.bad { color: var(--bad) } .was.good { color: var(--good) } .was.new { color: var(--okay); font-weight: 600 }
+.row.good { border-left: 5px solid var(--good) } .row.okay { border-left: 5px solid var(--okay) } .row.bad { border-left: 5px solid var(--bad) }
+.name b { display: block } .name span { color: var(--soft); font-size: 12px }
+button { font: inherit; color: var(--ink); background: none; border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; cursor: pointer }
+button:hover { border-color: var(--cool) }
+button.play { background: var(--cool); border-color: var(--cool); color: #fff } button.play.wet { background: none; color: var(--cool) } button.play.on { background: var(--hot); border-color: var(--hot); color: #fff }
+.rate button.on[data-r=good] { background: var(--good); color: #fff; border-color: var(--good) }
+.rate button.on[data-r=okay] { background: var(--okay); color: #fff; border-color: var(--okay) }
+.rate button.on[data-r=bad] { background: var(--bad); color: #fff; border-color: var(--bad) }
+input[type=text] { width: 100%; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px }
+.plays, .rate { display: flex; gap: 6px }
+footer { position: fixed; inset: auto 0 0 0; background: var(--card); border-top: 1px solid var(--line); padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap }
+footer .meta { color: var(--soft) }
+textarea { position: absolute; left: -9999px }
+@media (max-width: 700px) { .row { grid-template-columns: 1fr; } }
+</style>
+<main>
+<h1>Instrument audition</h1>
+<p>Every sound the generator uses in each style, played alone. <b>A</b> and <b>B</b> are the raw sound, dry (no reverb, echo or master processing), with the knob settings from two different songs, so you also hear how much the random knobs change it. <b>A in song</b> is A with the reverb, echo and master the song puts on it. Clips are loudness-matched, so judge the sound, not the volume.</p>
+<p>Rate the <b>sound itself</b> (A and B). If the sound is fine but the in-song effects spoil it (too much reverb, say), rate it on the sound and say so in the note.</p>
+<p>Rate each one <b>good</b> (keep), <b>okay</b> (usable, could be better) or <b>bad</b> (replace). A note is optional ("too harsh", "thin", "clicky", "plastic"...). Ratings save in this browser. When you're done, press <b>Copy my ratings</b> and paste them back to Claude. Keys: <b>space</b> stops playback.</p>
+<div id="list"></div>
+</main>
+<footer><button id="copy" class="play">Copy my ratings</button><span id="count" class="meta"></span><span id="said" class="meta"></span></footer>
+<textarea id="clip"></textarea>
+<script>
+const rows = /*ROWS*/[];
+const store = 'o9-audition-';
+const keep = { get: k => { try { return JSON.parse(localStorage.getItem(store + k) || '{}'); } catch (e) { return {}; } },
+    set: (k, v) => { try { localStorage.setItem(store + k, JSON.stringify(v)); } catch (e) {} } };
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const audio = new Audio();
+let playing = null;
+const stop = () => { audio.pause(); playing && playing.classList.remove('on'); playing = null; };
+audio.onended = stop;
+document.addEventListener('keydown', e => { if (e.code == 'Space' && e.target.tagName != 'INPUT') { e.preventDefault(); stop(); } });
+
+const list = document.getElementById('list');
+let style = null;
+for (const row of rows)
+{
+    if (row.style != style)
+    {
+        style = row.style;
+        list.append(el('h2', {}, style, el('small', { textContent: rows.filter(r => r.style == style).length + ' sounds' })));
+    }
+    const saved = keep.get(row.id), card = el('div', { className: 'row ' + (saved.r || '') });
+    const plays = el('div', { className: 'plays' }, ...row.files.map((f, k) =>
+    {
+        const b = el('button', { className: 'play' + (k == 2 ? ' wet' : ''), textContent: '▶ ' + f.label, title: 'seed ' + f.seed + ', knobs ' + f.knobs.join(' / ') });
+        b.onclick = () => { const again = playing == b; stop(); if (again) return; audio.src = f.file; audio.play(); playing = b; b.classList.add('on'); };
+        return b;
+    }));
+    const note = el('input', { type: 'text', placeholder: 'note (optional)', value: saved.n || '' });
+    note.oninput = () => keep.set(row.id, { ...keep.get(row.id), n: note.value });
+    const rate = el('div', { className: 'rate' }, ...['good', 'okay', 'bad'].map(r =>
+    {
+        const b = el('button', { textContent: r, className: saved.r == r ? 'on' : '' });
+        b.dataset.r = r;
+        b.onclick = () =>
+        {
+            const now = keep.get(row.id), r2 = now.r == r ? '' : r;
+            keep.set(row.id, { ...now, r: r2 });
+            rate.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.r == r2));
+            card.className = 'row ' + r2;
+            count();
+        };
+        return b;
+    }));
+    card.append(el('div', { className: 'name' }, el('b', { textContent: row.role + ': ' + row.type }), el('span', { textContent: 'in ' + row.share + ' songs' }),
+        ...(row.was ? [el('span', { className: 'was ' + row.was.r, textContent: row.was.r == 'new' ? 'new tonight' : 'this morning: ' + row.was.r + (row.was.n ? ' (' + row.was.n + ')' : '') })] : [])), plays, note, rate);
+    list.append(card);
+}
+
+const count = () => { const n = rows.filter(r => keep.get(r.id).r).length; document.getElementById('count').textContent = n + ' of ' + rows.length + ' rated'; };
+count();
+
+document.getElementById('copy').onclick = () =>
+{
+    const lines = ['Instrument audition ratings (Overnight 9 prep)', ''];
+    for (const r of ['bad', 'okay', 'good', ''])
+    {
+        const these = rows.filter(row => (keep.get(row.id).r || '') == r);
+        if (!these.length) continue;
+        lines.push('## ' + (r || 'not rated') + ' (' + these.length + ')');
+        for (const row of these)
+        {
+            const n = keep.get(row.id).n;
+            lines.push('- ' + row.style + ' / ' + row.role + ' / ' + row.type + (n ? ': ' + n : ''));
+        }
+        lines.push('');
+    }
+    const text = lines.join('\n'), said = document.getElementById('said');
+    const done = () => said.textContent = 'Copied. Paste it to Claude.';
+    if (navigator.clipboard && window.isSecureContext)
+        navigator.clipboard.writeText(text).then(done, () => fallback());
+    else fallback();
+    function fallback() { const t = document.getElementById('clip'); t.value = text; t.select(); document.execCommand('copy'); done(); }
+};
+</script>

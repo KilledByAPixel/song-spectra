@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>Piano ear test</title>
+<style>
+:root{--bg:#07060c;--panel:#0f0d18;--line:rgba(255,255,255,.12);--text:#ece9f5;--dim:#8d88a3;--a:#4dffa6;--b:#c46bff}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;padding:32px 16px 64px}
+main{max-width:760px;margin:0 auto}
+h1{font:400 clamp(30px,6vw,48px)/1 "Archivo Black","Arial Black",Impact,sans-serif;margin:0 0 10px}
+p{color:var(--dim);margin:0 0 18px;max-width:64ch}
+button{font:inherit;color:var(--text);background:transparent;border:1px solid var(--line);border-radius:6px;padding:9px 16px;cursor:pointer}
+button:hover:not(:disabled){border-color:rgba(255,255,255,.4)}
+button:disabled{opacity:.4}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+button.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}
+.deck{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+#now{font-size:20px;font-weight:600}
+.knob{display:grid;grid-template-columns:90px 1fr 40px;gap:10px;align-items:center;color:var(--dim);font-size:13px;margin:6px 0}
+.knob input{width:100%;accent-color:var(--a)}
+#status{color:var(--dim);font-size:13px;margin-top:12px;white-space:pre-wrap}
+label.blind{color:var(--dim);font-size:13px;display:flex;gap:6px;align-items:center}
+</style>
+</head>
+<body>
+<main>
+<h1>Piano ear test</h1>
+<p>The design names two ways to make a piano. The same four bars (C major, I vi IV V, two hands), baked once each way, playing in step: switch at any moment. A is stacked harmonics, which the tool uses now. B is a vibrating-string model. The knobs apply to both.</p>
+<section class=deck>
+    <div class=row>
+        <button id=play onclick="toggle()" disabled>Play</button>
+        <button id=pickA style="--c:var(--a)" onclick="pick(0)">A</button>
+        <button id=pickB style="--c:var(--b)" onclick="pick(1)">B</button>
+        <label class=blind><input type=checkbox id=blind onchange="setBlind(this.checked)"> Blind</label>
+        <button id=reveal onclick="reveal()" hidden>Reveal</button>
+        <span id=now>baking…</span>
+    </div>
+    <div id=knobs></div>
+    <div id=status></div>
+</section>
+</main>
+
+<script src=player.js></script>
+<script>
+'use strict';
+// Both bakes go through the player itself; for B the piano type's renderSteps is pointed at
+// the string model for the length of its bake (piano.js says that is the switch).
+const $ = id => document.getElementById(id);
+const context = new AudioContext, names = ['A: stacked harmonics', 'B: vibrating string'];
+let song, voices = [], gains = [], sources = [], startTime = 0, picked = 0, swapped = 0, hidden = 0, knobs = [.5, .45, .6];
+
+function bake()
+{
+    const s = JSON.parse(JSON.stringify(song));
+    s.instruments.forEach((inst, i) => inst.knobs = knobs.map((k, j) => Math.min(1, k + (i ? .1 : 0)*(j == 0))));
+    const t = performance.now(), a = musicBake(s);
+    instrumentTypes.piano.renderSteps = function*(k, p) { return pianoStringRender(k, p); };
+    const b = musicBake(s);
+    instrumentTypes.piano.renderSteps = pianoRenderSteps;
+    voices = [a, b].map(x => { const buf = context.createBuffer(2, x.layout.length, musicRate); x.samples.forEach((c, k) => buf.getChannelData(k).set(c)); return buf; });
+    $('status').textContent = `baked both in ${performance.now() - t | 0} ms`;
+}
+
+function start()
+{
+    stop();
+    context.resume();
+    const at = context.currentTime + .05;
+    sources = voices.map((buffer, k) =>
+    {
+        const s = context.createBufferSource();
+        s.buffer = buffer; s.loop = true; s.connect(gains[k]); s.start(at);
+        return s;
+    });
+    startTime = at;
+    show();
+}
+function stop() { sources.forEach(s => s.stop()); sources = []; show(); }
+function toggle() { sources.length ? stop() : start(); }
+const voiceOf = button => button ^ swapped;
+function pick(button) { picked = button; show(); }
+function setBlind(on) { hidden = on; swapped = on ? Math.random()*2|0 : 0; picked = 0; $('reveal').hidden = !on; show(); }
+function reveal() { $('status').textContent += `\nA was ${names[voiceOf(0)]}, B was ${names[voiceOf(1)]}.`; }
+
+function show()
+{
+    const voice = voiceOf(picked);
+    gains.forEach((g, k) => g.gain.value = k == voice ? 1 : 0);
+    $('pickA').classList.toggle('on', !picked);
+    $('pickB').classList.toggle('on', !!picked);
+    $('pickA').textContent = hidden ? 'A' : names[0];
+    $('pickB').textContent = hidden ? 'B' : names[1];
+    $('play').textContent = sources.length ? 'Stop' : 'Play';
+    $('now').textContent = sources.length ? (hidden ? 'AB'[picked] : names[voice]) : 'stopped';
+}
+
+$('knobs').innerHTML = instrumentTypes.piano.knobNames.map((n, k) =>
+    `<label class=knob>${n}<input type=range min=0 max=1 step=.01 value=${knobs[k]} data-k=${k}><output>${knobs[k].toFixed(2)}</output></label>`).join('');
+$('knobs').oninput = e => e.target.nextElementSibling.textContent = (+e.target.value).toFixed(2);
+$('knobs').onchange = e =>
+{
+    knobs[e.target.dataset.k] = +e.target.value;
+    const was = sources.length;
+    $('status').textContent = 'baking…';
+    setTimeout(() => { bake(); was && start(); });
+};
+onkeydown = e =>
+{
+    if (e.target.tagName == 'INPUT') return;
+    if (e.code == 'Space') { e.preventDefault(); toggle(); }
+    if (e.code == 'KeyA') pick(0);
+    if (e.code == 'KeyB') pick(1);
+};
+
+gains = [0, 1].map(() => { const g = context.createGain(); g.connect(context.destination); return g; });
+fetch('songs/piano-phrase.json').then(r => r.json()).then(s =>
+{
+    song = s;
+    bake();
+    $('play').disabled = false;
+    show();
+});
+</script>
+</body>
+</html>
