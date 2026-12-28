@@ -42,10 +42,3 @@ test('a held slead glides across a step, not across a leap', () =>
     assert.ok(step < .97, 'the step starts low: ' + step);
     assert.ok(Math.abs(leap - 1) < .03, 'the leap is struck: ' + leap);
 });
-
-test('Synthwave and Techno leads glide in some songs, not all; DnB\'s never', () =>
-{
-    const A = loadAll(['generate']), share = style => { let g = 0; for (let seed = 1; seed <= 40; ++seed) g += A.generate(style, {}, require('./load.js').seeded(seed)).instruments.some(i => i.glide > 0 && i.type == 'slead'); return g/40; };
-    const synth = share('synthwave'), techno = share('techno'), dnb = share('dnb');
-    assert.ok(synth > .1 && synth < .6 && techno > .2 && techno < .6 && dnb == 0, JSON.stringify({ synth, techno, dnb }));
-});

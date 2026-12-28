@@ -121,7 +121,7 @@ if (require.main == module)
         const rows = {}, byType = {}, width = {};
         for (let s = 0; s < seeds; ++s)
         {
-            const stems = balanceStems(P.generate(style, {}, seeded(1001 + s)), P), lead = stems.find(x => x.k == (style == 'techno' ? 4 : 5)), ref = lead ? lead.lufs : NaN;
+            const stems = balanceStems(P.generate(style, {}, seeded(1001 + s)), P), lead = stems.find(x => x.k == 5), ref = lead ? lead.lufs : NaN;
             for (const x of stems)
             {
                 const rel = (x.drum ? x.hit : x.lufs) - (Number.isFinite(ref) ? ref : 0);

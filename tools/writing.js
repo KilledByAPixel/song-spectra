@@ -35,14 +35,18 @@ const { loadAll, seeded } = require('../tests/load.js');
 const P = loadAll(['generate', 'songValidate', 'songLayout', 'musicPedalReleases', 'instrumentInfo']);
 
 const pcOf = p => ((57 + Math.round(p))%12 + 12)%12;
+const bandStyles = new Set(['techno', 'piano', 'synthwave', 'chiptune', 'dnb', 'ambient', 'lofi', 'house', 'jazzhop']);
 
 function roles(v)
 {
     const style = v.edit && v.edit.style;
-    if (style == 'piano')
+    if (style == 'piano' && v.instruments.length == 2) // (two hands and nothing else: a song written by hand)
         return { melody: [1], accomp: [0] };
-    if (v.instruments.length == 8 && style && style != 'techno')
-        return { melody: [5], accomp: [4, 6], counter: [7] }; // (the counter-line may ride above the lead: a descant, not a collision)
+    // (band styles have 8 to 13 slots: 4 bass, 5 lead, 6 chords, 7 counter, 8 riser, 9 second voice, 10 bed, 11-12
+    // events; matched by style name, and an eight-slot song of any style but Techno as before. The counter-line and the
+    // second voice may ride above the lead: a descant, not a collision; riser, bed and events are not harmony)
+    if (v.instruments.length == 8 && style && style != 'techno' || bandStyles.has(style) && v.instruments.length >= 8)
+        return { melody: [5], accomp: [4, 6], counter: [7], second: v.instruments.length > 9 ? [9] : [] };
     const info = v.instruments.map(P.instrumentInfo);
     return { melody: [], accomp: v.instruments.map((_, k) => k).filter(k => !info[k].drum) };
 }
@@ -231,11 +235,11 @@ function batch(results)
 //   parts        the mean number of pitched instruments sounding or struck in a beat (the lead
 //                included) (REVISED with middleCover, for the same reason: a counter of short notes
 //                on the beat read as silent)
-// The lead: slot 5 in band styles, 4 and 5 in Techno. Drums (instrumentInfo drum) never count.
+// The lead: slot 5. Drums (instrumentInfo drum) never count.
 // "Fuller" here means support under the melody, not note count: never tune to it.
 function fullness(P, v, style)
 {
-    const l = P.songLayout(v), lead = style == 'techno' ? [4, 5] : [5], beat = l.beatSamples;
+    const l = P.songLayout(v), lead = [5], beat = l.beatSamples;
     const pitched = l.notes.filter(n => !P.instrumentInfo(v.instruments[n.inst]).drum && v.instruments[n.inst].type != 'none');
     return { perSection: l.sections.map(sec =>
     {

@@ -1,6 +1,6 @@
 'use strict';
 // Overnight 6, sections 3: the open filter, the section curves (section.auto), the instrument
-// movements (instrument.move), chord qualities and the section key (docs/plan-overnight-6.md).
+// movements (instrument.move), chord qualities and the section key.
 const test = require('node:test'), assert = require('node:assert');
 const P = require('./load.js').loadPlayer(['songValidate', 'songLayout', 'songUnroll', 'musicBake', 'musicBakeSteps', 'musicCurves',
     'effectFilter', 'effectFilterSteps', 'effectFilterHz', 'instrumentTypes', 'musicRate']);

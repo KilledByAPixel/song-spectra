@@ -60,15 +60,31 @@ function chordName(pcs, bassPc)
     return best.name + slash + (best.extra ? ` (+${best.extra})` : '');
 }
 
-// the roles of a song's instruments: melody, bass, accompaniment, counter, drums
+// the band styles (src/generator/studio.js): 10 slots (older songs 8 to 13), 0 kick, 1 snare, 2 hat, 3 perc,
+// 4 bass, 5 lead, 6 chords, 7 counter, 8 riser, 9 second voice, 10 bed, 11-12 events
+const bandStyles = new Set(['techno', 'piano', 'synthwave', 'chiptune', 'dnb', 'ambient', 'lofi', 'house', 'jazzhop']);
+const bandNames = ['kick', 'snare', 'hat', 'perc', 'bass', 'lead', 'chords', 'counter', 'riser', 'second', 'bed', 'event', 'event2'];
+
+// the roles of a song's instruments: melody, bass, accompaniment (chord support: the inferred
+// harmony is the accompaniment and the bass), counter and second voice (their own lines, never
+// chord support), other (pitched but not harmony: riser, bed, events), drums
 function rolesOf(v)
 {
     const style = v.edit && v.edit.style, info = v.instruments.map(P.instrumentInfo);
-    if (style == 'piano')
+    if (style == 'piano' && v.instruments.length == 2) // (two hands and nothing else: a song written by hand)
         return { 0: 'LH', 1: 'RH', melody: [1], accomp: [0], bass: [0], drums: [] };
+    // (an eight-slot song from before the riser, second voice and bed: as it always printed)
     if (v.instruments.length == 8 && style && style != 'techno')
         return { 0: 'kick', 1: 'snare', 2: 'hat', 3: 'perc', 4: 'bass', 5: 'lead', 6: 'chords', 7: 'counter',
             melody: [5], accomp: [6, 7], bass: [4], drums: [0, 1, 2, 3] };
+    if (bandStyles.has(style) && v.instruments.length >= 8)
+    {
+        const roles = { melody: [5], accomp: [6], bass: [4], counter: [7], second: [], other: [], drums: [0, 1, 2, 3] };
+        v.instruments.forEach((inst, k) => roles[k] = bandNames[k] || inst.type + k);
+        for (let k = 8; k < v.instruments.length; ++k)
+            info[k].drum ? roles.drums.push(k) : k == 9 ? roles.second.push(k) : roles.other.push(k);
+        return roles;
+    }
     // anything else: by type and register
     const roles = { melody: [], accomp: [], bass: [], drums: [] };
     v.instruments.forEach((inst, k) => { roles[k] = inst.type + k; (info[k].drum ? roles.drums : roles.accomp).push(k); });
@@ -195,7 +211,8 @@ function printScore(song, options = {})
             out.push(`  ${String(roles[k]).padEnd(7)} ${grid.join('')}`);
         }
         // pitched voices, highest role first
-        const order = [...roles.melody, ...roles.accomp.filter(k => !roles.melody.includes(k)), ...roles.bass.filter(k => !roles.accomp.includes(k) && !roles.melody.includes(k))];
+        const order = [...roles.melody, ...(roles.counter || []), ...(roles.second || []), ...roles.accomp.filter(k => !roles.melody.includes(k)), ...(roles.other || []),
+            ...roles.bass.filter(k => !roles.accomp.includes(k) && !roles.melody.includes(k))].filter(k => !options.voices || options.voices.includes(k));
         for (const k of order)
         {
             const own = notes.filter(n => n.inst == k && n.start >= first && n.start < last),
@@ -230,7 +247,7 @@ function printScore(song, options = {})
     return out.join('\n');
 }
 
-module.exports = { printScore, pitchName, chordName };
+module.exports = { printScore, pitchName, chordName, rolesOf, bandStyles };
 
 if (require.main == module)
 {

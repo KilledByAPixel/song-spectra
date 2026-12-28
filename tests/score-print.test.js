@@ -75,3 +75,76 @@ test('it prints every generated anchor-style song without failing, and flags not
         assert.match(printScore(generate(style, {}, seeded(5))), /^SCORE /);
     assert.doesNotMatch(printScore(song({ right: [[0, 9, 4, .6], [4, 8, 4, .6]], left: [[0, 0, 16, .5]] }), { expand: 'all' }), /! /);
 });
+
+// ---- band roles (Overnight 14): band styles have 8 to 13 slots, matched by style name ----
+const fs = require('fs'), path = require('path');
+const { bandSong, pianoSong } = require('./fixtures/score-print/songs.js');
+const { analyse } = require('../tools/writing.js');
+const fixture = f => fs.readFileSync(path.join(__dirname, 'fixtures/score-print', f), 'utf8').replace(/\r\n/g, '\n');
+// the summary's inferred harmony column, bar by bar
+// (4/4: the harmony is two columns, a half bar each)
+const rows = text => text.split('\n').filter(x => /^\s*\d+ .\| /.test(x)).map(x => x.split('|').map(c => c.trim()));
+const harmColumn = text => rows(text).map(r => r[3] + ' | ' + r[4]), melodyColumn = text => rows(text).map(r => r[5]);
+const otherLead = [[0, 2, 4, .7], [4, 4, 4, .7], [8, 9, 8, .7], [16, 7, 2, .7], [20, 5, 4, .7], [26, 3, 6, .7]];
+
+test('a ten-slot band song: lead, chords, bass, counter and second are labelled voices', () =>
+{
+    const text = printScore(bandSong(), { expand: 'all' });
+    assert.match(text, /VOICES .*4:bass=sbass.* 5:lead=slead 6:chords=spad.* 7:counter=pluck 8:riser=strings 9:second=strings/);
+    assert.match(bar(text, 1), /\n  lead\s+1 E4:4  2\.3 F#4:2  3 A4:4/);
+    assert.match(bar(text, 1), /\n  counter\s+1 B4:8/);
+    assert.match(bar(text, 1), /\n  second\s+1 G#5:16/);
+    assert.match(bar(text, 1), /\n  bass\s+1 A1:8/);
+    assert.deepStrictEqual(melodyColumn(text), ['E4..A4 [E4-A4] 3/6r', 'F#4..B4 [F#4-B4] 3/4r']);
+    // the harmony is the chords and the bass only: not the lead, counter, riser, second or bed
+    assert.deepStrictEqual(harmColumn(text), ['A | A', 'D | D']);
+    assert.match(printScore(bandSong({ slots: 11 }), { expand: 'all' }), /10:bed=spad/);
+    assert.deepStrictEqual(harmColumn(printScore(bandSong({ slots: 11 }))), ['A | A', 'D | D']);
+});
+
+test('a ten-slot band song: changing only the lead changes the melody and the signature, not the harmony', () =>
+{
+    const a = printScore(bandSong(), { expand: 'all' }), b = printScore(bandSong({ lead: otherLead }), { expand: 'all' });
+    assert.notDeepStrictEqual(melodyColumn(a), melodyColumn(b));
+    assert.notStrictEqual(bar(a, 1).match(/\n  lead.*/)[0], bar(b, 1).match(/\n  lead.*/)[0]);
+    assert.deepStrictEqual(harmColumn(a), harmColumn(b));
+    const sa = analyse(bandSong()), sb = analyse(bandSong({ lead: otherLead }));
+    assert.ok(sa.melodySignature.replace(/\|/g, '').length > 0, 'the lead is the melody');
+    assert.notStrictEqual(sa.melodySignature, sb.melodySignature);
+    // the counter and second voice are not chord support: changing them leaves the harmony
+    const c = printScore(bandSong({ counter: [[0, 1, 16, .5], [16, 10, 16, .5]], second: [[0, 6, 32, .5]] }));
+    assert.deepStrictEqual(harmColumn(c), harmColumn(a));
+});
+
+test('a generated house song: the lead is the melody; changing only it leaves the backing harmony', () =>
+{
+    const { loadAll, seeded } = require('./load.js'), { generate, musicClone } = loadAll(['generate', 'musicClone']);
+    const song = generate('house', {}, seeded(1001));
+    assert.ok(song.instruments.length >= 8 && song.instruments.length != 8);
+    const changed = musicClone(song);
+    changed.patterns.forEach(p => p.inst == 5 && (p.notes = p.notes.map(n => [n[0], n[1] + 2, ...n.slice(2)])));
+    const a = printScore(song), b = printScore(changed);
+    assert.match(a, /VOICES .* 4:bass=\S+ 5:lead=\S+ 6:chords=\S+/);
+    assert.ok(melodyColumn(a).some(m => !m.startsWith('—')), 'some bar has a melody');
+    assert.notDeepStrictEqual(melodyColumn(a), melodyColumn(b));
+    assert.deepStrictEqual(harmColumn(a), harmColumn(b));
+    assert.notStrictEqual(analyse(song).melodySignature, analyse(changed).melodySignature);
+});
+
+test('eight-slot bands, a two-hand Piano and unknown songs print as before', () =>
+{
+    assert.strictEqual(printScore(bandSong({ slots: 8 }), { expand: 'all' }) + '\n', fixture('legacy-8.txt'));
+    assert.strictEqual(printScore(pianoSong(), { expand: 'all' }) + '\n', fixture('piano.txt'));
+    assert.strictEqual(printScore(bandSong({ edit: false }), { expand: 'all' }) + '\n', fixture('unknown-10.txt'));
+    // an unknown style name with ten slots is not a band
+    assert.match(printScore(bandSong({ style: 'polka' })), /VOICES 0:akick0=akick/);
+});
+
+test('generated Piano and Techno songs have a band\'s roles', () =>
+{
+    const { rolesOf } = require('../tools/score-print.js'), { loadAll, seeded } = require('./load.js'), P = loadAll(['generate', 'songValidate']);
+    assert.deepStrictEqual(rolesOf(P.songValidate(P.generate('piano', {}, seeded(5)))), { 0: 'kick', 1: 'snare', 2: 'hat', 3: 'perc', 4: 'bass', 5: 'lead', 6: 'chords', 7: 'counter', 8: 'riser', 9: 'second',
+        melody: [5], accomp: [6], bass: [4], counter: [7], second: [9], other: [8], drums: [0, 1, 2, 3] });
+    const techno = rolesOf(P.songValidate(P.generate('techno', {}, seeded(5))));
+    assert.deepStrictEqual([techno.melody, techno.bass], [[5], [4]]);
+});

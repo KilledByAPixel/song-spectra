@@ -18,7 +18,7 @@
 //     pre-reference catalogue (docs/reference/pre-reference-catalogue.json: ours before any
 //     reference was read). A key 3 or more sources share is vocabulary, never flagged.
 //   - a flag is then looked for in the pre-reference generator itself (the catalogue holds seeds
-//     1001-1040 only): if the starting commit's generator (.superpowers/baseline-overnight-5 at
+//     1001-1040 only): if the starting commit's generator (notes/baseline-overnight-5 at
 //     64a7c62) writes the same key in any of seeds 1001-1500 of the same style, the pattern is ours
 //     from before any reference was read, and it stands (reported)
 //   - a flag still standing is fixed by changing the generator's rule that wrote it, then the audit
@@ -83,7 +83,7 @@ if (require.main === module)
         }
     const exempt = new Set(JSON.parse(fs.readFileSync(path.join(root, 'docs/reference/pre-reference-catalogue.json'), 'utf8')).drums);
     const shared = [...ours.keys()].filter(k => theirs.has(k));
-    const raw = copyFlags(ours, theirs, exempt), baseDir = path.join(root, '.superpowers/baseline-overnight-5');
+    const raw = copyFlags(ours, theirs, exempt), baseDir = path.join(root, 'notes/baseline-overnight-5');
     const B = fs.existsSync(baseDir) ? require(path.join(baseDir, 'tests/load.js')) : null, BP = B && B.loadAll(['generate', 'songValidate', 'songLayout', 'instrumentInfo', 'musicVelBucket']);
     const before = f =>
     {

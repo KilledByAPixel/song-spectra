@@ -1,6 +1,6 @@
 'use strict';
-// Overnight 9 (2026-12-06): the user rated every sound the generator uses
-// (.superpowers/overnight-9/instrument-ratings.md). These hold what the ratings decided.
+// Overnight 9 (2026-12-06): the user rated every sound the generator uses.
+// These hold what the ratings decided.
 const test = require('node:test'), assert = require('node:assert');
 const { loadAll, seeded } = require('./load.js');
 const P = loadAll(['generate', 'musicStyles', 'songValidate']);
@@ -56,23 +56,33 @@ test('drier drums: a snare rings in its song at most twice as long as dry (gated
 // "sounds out of key", "dissonant", "too overlapping": a pad or strings as the second voice moved
 // through a line, its slow swell and long release smearing note into note. Now it holds: one
 // note a chord, struck where the chord changes
-const A = loadAll(['arrangeLast', 'generate', 'harmonySemitone']);
+const harmonySemitone = (scale, d) => scale[(d%scale.length + scale.length)%scale.length] + 12*Math.floor(d/scale.length); // (a scale degree, as semitones)
+const A = loadAll(['arrangeLast', 'generate', 'studioLibrary']);
 test('a sustained second voice holds: one note a chord, on the change', () =>
 {
     let checked = 0, under = 0, doubled = 0;
     for (const style of ['synthwave', 'dnb', 'ambient', 'lofi', 'house', 'jazzhop'])
-        for (let seed = 1001; seed <= 1030; ++seed)
+        for (let seed = 1001; seed <= 1080; ++seed)
         {
             const song = A.generate(style, {}, seeded(seed)), trace = A.arrangeLast(), inst = song.instruments[9];
             if (!inst || !['spad', 'strings', 'brass'].includes(inst.type))
                 continue;
             song.sections.slice(0, trace.length).forEach((section, i) =>
             {
+                // (overnight 18: where the lead rests and the second voice sings the tune in its place, it is the tune, not a pad under one)
+                const plays = slot => section.patterns.some(([p]) => song.patterns[p] && song.patterns[p].inst == slot && song.patterns[p].notes.length);
+                if (!plays(5))
+                    return;
                 const changes = new Set((trace[i].events || []).filter((e, k, all) => !k || e.chord != all[k - 1].chord).map(e => e.at));
                 for (const [p, from] of section.patterns)
                 {
                     const pat = song.patterns[p];
                     if (!pat || pat.inst != 9)
+                        continue;
+                    // (overnight 19: where a section names a written answer, the pad sings that line in the tune's gaps, not the chords' changes;
+                    // and in a last chorus the second voice written for it, where the library's are lines strings can sing: secondHeld)
+                    const lib = A.studioLibrary[style], own = lib.hooks.find(h => h.id == trace.studio.hook);
+                    if (trace[i].says || trace[i].finale && lib.secondHeld && own && own.second)
                         continue;
                     const onsets = pat.notes.map(x => x[0]);
                     for (const at of onsets)
@@ -80,7 +90,11 @@ test('a sustained second voice holds: one note a chord, on the change', () =>
                     assert.strictEqual(new Set(onsets).size, onsets.length, `${style} ${seed}: two notes struck together`);
                     // (and not the counter's note: a held guide tone under a moving guide-tone line is that line, doubled.
                     // It was 34% of held onsets under a counter note; the proofreader's later repairs leave a few)
-                    const bar = song.beatsPerBar*(song.stepsPerBeat || 4), pc = n => ((A.harmonySemitone(song.scale, n[1]) + (n[4] || 0)) % 12 + 12) % 12;
+                    // (overnight 21: where a style's run goes on under the last chorus's written second voice, finalArp, they do meet: it is an
+                    // arpeggio of the chord, not a line, and touches each of its notes in turn)
+                    if (trace[i].finale && lib.finalArp)
+                        { ++checked; continue; }
+                    const bar = song.beatsPerBar*(song.stepsPerBeat || 4), pc = n => ((harmonySemitone(song.scale, n[1]) + (n[4] || 0)) % 12 + 12) % 12;
                     const counter = section.patterns.filter(([q]) => song.patterns[q] && song.patterns[q].inst == 7).flatMap(([q, f]) => song.patterns[q].notes.map(m => [m[0] + (f || 0)*bar, m]));
                     for (const n of pat.notes)
                         for (const [at, m] of counter)
@@ -148,7 +162,7 @@ test('no harsh tops: every melodic voice of every style, dry, under -35 dB brill
 const harshFound = {
     'lofi lead keys': -31, 'techno pad spad': -31.5, 'dnb counter bell': -33.5,
     'dnb lead keys': -23,
-    // (overnight 12: house counter fmpiano -31 and jazzhop lead fmpiano -33 came off, tone .3: tests/harshness-fix.test.js)
+    // (overnight 12: house counter fmpiano -31 and jazzhop lead fmpiano -33 came off, tone .3)
     // (found at the merge of tonight's fixes: its 8-seed worst moved onto a take over the line; 40 seeds read
     // -33.6 before any of tonight's changes, overnight 11's slead report)
     'dnb chords spad': -33.5,

@@ -1,6 +1,6 @@
 'use strict';
-// Overnight 4, workstream 2: the instrument cache (bake.js options.stems). The contract
-// (docs/plan-overnight-4.md): a bake with the cache, cold or warm, and after a change to one
+// Overnight 4, workstream 2: the instrument cache (bake.js options.stems). The contract:
+// a bake with the cache, cold or warm, and after a change to one
 // instrument, is the fresh bake of the same song sample for sample; a change to an
 // instrument's mix (volume, pan, sends) renders no track again.
 const test = require('node:test'), assert = require('node:assert');

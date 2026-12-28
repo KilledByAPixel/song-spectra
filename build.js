@@ -26,13 +26,11 @@ function buildPlayer()
         .join('\n');
 }
 
-// the text of generator.js: every style and the verbs (files not written yet are skipped)
+// the text of generator.js: every style and the verbs
 function buildGenerator()
 {
     return header('generator.js') + '// Needs player.js first.\n' + generatorFiles
-        .map(f => path.join(__dirname, 'src/generator', f + '.js'))
-        .filter(f => fs.existsSync(f))
-        .map(f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n'))
+        .map(f => fs.readFileSync(path.join(__dirname, 'src/generator', f + '.js'), 'utf8').replace(/\r\n/g, '\n'))
         .join('\n');
 }
 

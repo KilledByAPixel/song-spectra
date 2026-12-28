@@ -1,6 +1,6 @@
 'use strict';
 
-// A song as a text sheet and a picture, for someone who cannot hear it (docs/plan-overnight-6.md, A4).
+// A song as a text sheet and a picture, for someone who cannot hear it.
 //   node tools/song-sheet.js <style> <seed> [--tree DIR] [--out DIR] [--no-audio]
 //     writes <style>-<seed>.txt and .png to renders/overnight-6/sheets/ (or --out).
 //     --tree DIR   generate and bake with another checkout's src (through its tests/load.js)
@@ -57,8 +57,7 @@ function benchPiano(song, P)
 
 const sharps = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'],
     flats = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'],
-    bandRoles = ['kick', 'snare', 'hat', 'perc', 'bass', 'lead', 'chords', 'counter', 'riser', 'second', 'texture', 'events'],
-    technoRoles = ['kick', 'snare', 'hat', 'bass', 'lead', 'lead2', 'pad', 'openhat', 'riser'];
+    bandRoles = ['kick', 'snare', 'hat', 'perc', 'bass', 'lead', 'chords', 'counter', 'none', 'second'];
 const mod12 = x => (Math.round(x)%12 + 12)%12, pcOf = pitch => mod12(57 + pitch); // (pitch 0 is A3)
 
 // sharps or flats: whichever spells the scale on more letters (then by the key's habit)
@@ -71,7 +70,7 @@ function spelling(key, scale)
 }
 function rolesOf(v)
 {
-    const style = v.edit && v.edit.style, list = style == 'piano' ? ['LH', 'RH'] : style == 'techno' ? technoRoles : style ? bandRoles : [];
+    const style = v.edit && v.edit.style, list = style ? bandRoles : [];
     return v.instruments.map((inst, k) => list[k] || 'part' + k);
 }
 

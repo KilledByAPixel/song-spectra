@@ -70,8 +70,8 @@ test('a song with dbass bakes before its pack loads: no error, the bass sounds (
 {
     const P = dsp;
     assert.ok(!P.musicPackRegistry.has('dbass'));
-    const song = P.songValidate(P.generate('lofi', {}, seeded(1001))), bass = song.instruments.findIndex(i => i.type == 'sub' || i.type == 'sbass');
-    assert.ok(bass >= 0, 'the song has a bass');
+    const song = P.songValidate(P.generate('lofi', {}, seeded(1001))), bass = 4; // (the bass's own slot, whichever bass the draw brought)
+    assert.ok(song.instruments[bass].type != 'none', 'the song has a bass');
     song.instruments[bass] = { ...song.instruments[bass], type: 'dbass', knobs: [.5, .5, .5] };
     const whole = P.musicBake(song);
     assert.ok(whole.samples[0].length > R && whole.samples.every(c => c.every(Number.isFinite)), 'the whole song baked');

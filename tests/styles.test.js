@@ -4,8 +4,9 @@
 // clean audio, the verbs working and pinned settings kept.
 const test = require('node:test'), assert = require('node:assert');
 const { loadAll, seeded } = require('./load.js');
-const { generate, reroll, rearrange, mutate, randomizeInstrument, musicStyles, musicScales, songValidate, songLayout, musicBake, instrumentInfo, arrangeLast, harmonySemitone, instrumentType } =
-    loadAll(['generate', 'reroll', 'rearrange', 'mutate', 'randomizeInstrument', 'musicStyles', 'musicScales', 'songValidate', 'songLayout', 'musicBake', 'instrumentInfo', 'arrangeLast', 'harmonySemitone', 'instrumentType']);
+const { generate, reroll, rearrange, mutate, randomizeInstrument, musicStyles, musicScales, songValidate, songLayout, musicBake, instrumentInfo, arrangeLast, instrumentType } =
+    loadAll(['generate', 'reroll', 'rearrange', 'mutate', 'randomizeInstrument', 'musicStyles', 'musicScales', 'songValidate', 'songLayout', 'musicBake', 'instrumentInfo', 'arrangeLast', 'instrumentType']);
+const harmonySemitone = (scale, d) => scale[(d%scale.length + scale.length)%scale.length] + 12*Math.floor(d/scale.length); // (a scale degree, as semitones)
 
 const band = ['synthwave', 'chiptune', 'dnb', 'ambient', 'lofi', 'house', 'jazzhop'];
 const shape = s => ({ patterns: s.patterns.map(p => p.notes.length), sections: s.sections.map(x => [x.bars, x.patterns.length]), order: s.order });
@@ -50,12 +51,20 @@ for (const key of band)
                 const pat = valid.patterns[p], inst = valid.instruments[pat.inst];
                 if (instrumentInfo(inst).drum || !pat.fixed)
                     return;
-                for (const [step, degree, , , acc] of pat.notes)
-                    if (acc)
+                // (run 17: a walking bass or a tune may lean on a short note a half step from the next: a chromatic approach)
+                const pitch = n => harmonySemitone(valid.scale, n[1]) + (n[4] || 0), approach = (n, i) =>
+                {
+                    // (the last short note of a phrase leads out of it, to whatever section comes)
+                    const next = pat.notes[i + 1];
+                    return n[2] <= 2 && (next ? next[0] - n[0] <= 4 && Math.abs(mod(pitch(next) - pitch(n) + 6) - 6) == 1 : n[0] >= pat.bars*bar - 4);
+                };
+                // (overnight 18: or a short note says the next chord's tone just before it comes, an anticipation; or a tune's own sixteenth, a blue note)
+                for (const [i, [step, degree, len, , acc]] of pat.notes.entries())
+                    if (acc && !([4, 5].includes(pat.inst) && approach(pat.notes[i], i)))
                     {
-                        const pc = mod(harmonySemitone(valid.scale, degree) + acc), at = from*bar + step;
+                        const pc = mod(harmonySemitone(valid.scale, degree) + acc), at = from*bar + step, soon = trace[si] && (trace[si].events || []).find(e => e.at > at && e.at <= at + 2);
                         const events = trace[si] && trace[si].events, chord = events && events.filter(e => e.at <= at).pop().chord;
-                        assert.ok(chord ? chord.tones.includes(pc) || (chord.pad || []).includes(pc) : s.name == 'ending', `${key} ${k}: ${s.name} step ${at}: ${pc} is no tone of its chord`);
+                        assert.ok(chord ? chord.tones.includes(pc) || (chord.pad || []).includes(pc) || len <= 2 && soon && soon.chord.tones.includes(pc) || len == 1 && pat.inst == 5 : s.name == 'ending', `${key} ${k}: ${s.name} step ${at}: ${pc} is no tone of its chord`);
                     }
             }));
             assert.ok(l.notes.every(n => Number.isFinite(n.pitch)), 'pitches');
@@ -166,11 +175,12 @@ test('a volume is kept through rerolls, and can be given back', () =>
     const rng = seeded(7);
     for (const key of ['techno', 'lofi', 'piano'])
     {
-        const song = setVolume(generate(key, {}, rng), 1, .3);
-        assert.strictEqual(song.instruments[1].vol, .3, key);
-        assert.strictEqual(reroll(song, 'melody', rng).instruments[1].vol, .3, key);
-        assert.notStrictEqual(setVolume(song, 1, null).edit.draws.vols[1], .3);
-        assert.strictEqual(setVolume(song, 1, 9).instruments[1].vol, 2);
+        // (Piano's tune: slot 5 on the blueprint engine)
+        const slot = key == 'piano' ? 5 : 1, song = setVolume(generate(key, {}, rng), slot, .3);
+        assert.strictEqual(song.instruments[slot].vol, .3, key);
+        assert.strictEqual(reroll(song, 'melody', rng).instruments[slot].vol, .3, key);
+        assert.notStrictEqual(setVolume(song, slot, null).edit.draws.vols[slot], .3);
+        assert.strictEqual(setVolume(song, slot, 9).instruments[slot].vol, 2);
     }
 });
 

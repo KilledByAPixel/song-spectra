@@ -2,26 +2,28 @@
 
 // The proofreader as a gauge (overnight 7): what sounds together in whole songs, from the layout.
 //   node tools/proof.js [style,...] [count, 40] [first seed, 1001] [--tree DIR]
-// Defined before its first reading, 2026-12-02 (src/generator/proof.js has the definitions):
+// Defined before its first reading, 2026-12-02 (tools/proof-read.js has the definitions):
 //   every pitched note of the layout, at its own sounding pitch (keys, lifts and octaves applied),
 //   on a sixteenth grid of the song's steps; plucked and struck voices (pluck, bell, piano,
 //   mpiano, keys, chip; overnight 11: the mallets vibes, marimba, kalimba, which the player mutes at the
 //   chord change like bell) ring a beat past their written end, or to the next chord change if sooner
 //   (the player mutes them there); a mallet, to where its instrument next strikes a second away (stepDamp). Shares are of the steps where two or more pitched notes sound.
-//   The chord at a step, for the colour exemption, is the band arranger's trace where there is one.
-//   Flow, of the tune (the band lead, slot 5; Techno's 4; Piano's right hand 1): stepShare (moves of
+//   The chord at a step, for the colour exemption, is the generator's own trace of the song.
+//   Flow, of the tune (slot 5): stepShare (moves of
 //   two semitones or less). held (added 2026-12-02 from the corpus lane, before any gate was set): a clash
 //   whose two notes overlap by more than an eighth, so neither is a passing note (POP909 median 1.0%), leapShare (moves of eight or more), notes a bar, restShare (bars where it
 //   rests a beat or more). pocketLock: the bass's onsets on a kick onset or a beat.
 const path = require('path'), fs = require('fs');
-const root = path.join(__dirname, '..');
+const root = path.join(__dirname, '..'), { proofRead, proofMod } = require('./proof-read.js');
 
 function proofSong(song, P, trace, dry = [])
 {
-    const v = P.songValidate(song), l = P.songLayout(v), ss = l.stepSamples, beat = v.stepsPerBeat || 4, bar = l.barSteps;
-    const style = song.edit && song.edit.style, tuneInst = style == 'techno' ? 4 : style == 'piano' ? 1 : 5, bassInst = style == 'techno' ? 3 : style == 'piano' ? 0 : 4;
+    // (the written grid: rubato and a slowing end move whole hands together, so no two notes sound over each other that were not
+    // written so; read off the clock a chord a hair early was laid to the bar before it)
+    const v = P.songValidate({ ...song, sections: song.sections.map(({ timeMap, ritard, ...s }) => s) }), l = P.songLayout(v), ss = l.stepSamples, beat = v.stepsPerBeat || 4, bar = l.barSteps;
+    const tuneInst = 5, bassInst = 4;
     const steps = Math.ceil(l.length/ss), changes = (l.chordChanges || []).map(t => Math.round(t/ss)).sort((a, b) => a - b);
-    const ringing = ['pluck', 'bell', 'piano', 'mpiano', 'keys', 'chip', 'vibes', 'marimba', 'kalimba'].filter(t => !dry.includes(t)); // (dry: types read dry, as before overnight 11)
+    const ringing = ['pluck', 'bell', 'piano', 'mpiano', 'keys', 'chip', 'vibes', 'marimba', 'kalimba', 'fmpiano'].filter(t => !dry.includes(t)); // (dry: types read dry, as before overnight 11)
     const notes = [], kicks = new Set();
     for (const n of l.notes)
     {
@@ -34,7 +36,7 @@ function proofSong(song, P, trace, dry = [])
             continue;
         }
         const end = step + len, next = changes.find(c => c >= end) ?? Infinity;
-        const ring = ringing.includes(inst.type) ? Math.max(0, Math.min(beat, next - end)) : 0;
+        const ring = ringing.includes(inst.type) ? Math.max(0, Math.min(info.tail && info.tail(inst.knobs || []) < 1 ? 1 : beat, next - end)) : 0; // (tail: the electric piano's short setting is damped soon after its end)
         const part = n.inst == tuneInst ? 'lead' : n.inst == bassInst ? 'bass' : inst.type == 'drone' ? 'drone' : 'p' + n.inst;
         notes.push({ step, len, pitch: Math.round(n.pitch), part, ring, inst: n.inst, damp: !!info.stepDamp });
     }
@@ -46,7 +48,7 @@ function proofSong(song, P, trace, dry = [])
         const at = strikes[x.inst].find(y => y.step > x.step && Math.abs(y.pitch - x.pitch) >= 1 && Math.abs(y.pitch - x.pitch) <= 2);
         at && (x.ring = Math.max(0, Math.min(x.ring, at.step - x.step - x.len)));
     }
-    // the chord at a step, from the arranger's own trace (band songs), as pitch classes in the layout's frame
+    // the chord at a step, from the generator's own trace, as pitch classes in the layout's frame
     let chordAt = () => null;
     if (trace && trace.length)
     {
@@ -94,17 +96,15 @@ if (require.main == module)
     const args = process.argv.slice(2), t = args.indexOf('--tree'), tree = t >= 0 ? path.resolve(args.splice(t, 2)[1]) : root;
     const L = require(path.join(tree, 'tests/load.js'));
     const P = L.loadAll(['generate', 'songValidate', 'songLayout', 'instrumentInfo', 'arrangeLast']);
-    // (an older tree has no proof.js of its own: this one's)
-    if (typeof proofRead == 'undefined') { const g = new Function(fs.readFileSync(path.join(root, 'src/generator/proof.js'), 'utf8') + ';return { proofRead, proofMod };')(); global.proofRead = g.proofRead, global.proofMod = g.proofMod; }
-    const styles = (args[0] || 'synthwave,chiptune,dnb,ambient,lofi,techno,piano').split(','), count = +args[1] || 40, first = +args[2] || 1001;
+    const styles = (args[0] || 'techno,piano,synthwave,chiptune,dnb,ambient,lofi,house,jazzhop').split(','), count = +args[1] || 40, first = +args[2] || 1001;
     const med = a => { const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
     for (const style of styles)
     {
         const rows = [];
         for (let k = 0; k < count; ++k)
         {
-            const song = P.generate(style, {}, L.seeded(first + k)), trace = P.arrangeLast ? P.arrangeLast() : null;
-            rows.push(proofSong(song, P, ['piano', 'techno'].includes(style) ? null : trace));
+            const song = P.generate(style, {}, L.seeded(first + k)), trace = P.arrangeLast();
+            rows.push(proofSong(song, P, trace));
         }
         const pct = k => (100*med(rows.map(r => r.share[k]))).toFixed(1) + '%', f = k => med(rows.map(r => r.flow[k])).toFixed(2), pairs = {};
         rows.forEach(r => Object.entries(r.pairs).forEach(([k, v]) => pairs[k] = (pairs[k] || 0) + v));

@@ -7,7 +7,7 @@
 const fs = require('fs'), path = require('path');
 
 const playerFiles = ['hash', 'validate', 'instruments', 'sampler', 'piano-table', 'piano', 'synth', 'layout', 'effects', 'bake'];
-const generatorFiles = ['tables', 'blocks', 'techno', 'harmony', 'library/piano-lyrical', 'library/piano-pd-1', 'library/piano-pd', 'compose', 'library/hooks-a', 'library/hooks-b', 'library/progressions', 'library/grooves', 'library/cores-synthwave-a', 'library/cores-synthwave-b', 'library/cores-lofi-a', 'library/cores-lofi-b', 'library/cores-dnb-a', 'library/cores-dnb-b', 'library/cores-synthwave-c', 'library/cores-synthwave-d', 'library/cores-synthwave-e', 'library/cores-lofi-c', 'library/cores-lofi-d', 'library/cores-lofi-e', 'library/cores-dnb-c', 'library/cores-dnb-d', 'library/cores-dnb-e', 'library/cores-house-a', 'library/cores-house-b', 'library/cores-house-c', 'library/cores-house-d', 'library/cores-house-e', 'library/cores-jazzhop-a', 'library/cores-jazzhop-b', 'library/cores-jazzhop-c', 'library/cores-jazzhop-d', 'library/cores-jazzhop-e', 'corevary', 'theme', 'proof', 'arrange', 'arrange-sound', 'piano', 'balance-table', 'band', 'styles', 'generate'];
+const generatorFiles = ['tables', 'studio', 'library/studio-synthwave', 'library/studio-house', 'library/studio-lofi', 'library/studio-dnb', 'library/studio-jazzhop', 'library/studio-chiptune', 'library/studio-techno', 'library/studio-ambient', 'library/studio-piano', 'studio-moves', 'styles', 'generate'];
 
 function join(folder, files)
 {

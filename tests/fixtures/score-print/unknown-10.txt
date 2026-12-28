@@ -1,0 +1,30 @@
+SCORE (untitled)   120 bpm, 4/4, A major
+FORM  chorus@1(2)   loops to bar 1
+VOICES 0:akick0=akick 1:asnare1=asnare 2:ahat2=ahat 3:clap3=clap 4:sbass4=sbass-2oct 5:slead5=slead 6:spad6=spad-1oct 7:pluck7=pluck 8:strings8=strings 9:strings9=strings
+KEY   pitch names are sounding pitches; "intent" is section.chords (a scale degree, no quality); "harm" is inferred from what sounds
+
+SUMMARY  bar | section | intent | harm (each half bar) | melody first..last [low-high] notes/rests | dyn | flags
+  1 ↻| chorus    1/2 |   0 | Amaj7 (+2) | Amaj7 (+1) | — 16r                          |    | 
+  2  | chorus    2/2 |   3 | D6 (+1) | D6 (+1) | — 16r                          |    | 
+
+bar 1  [chorus 1/2]  intent 0
+  akick0  X.......X.......
+  asnare1 ....X.......X...
+  sbass4  1 A1:8  3 A1:8
+  slead5  1 E4:4  2.3 F#4:2  3 A4:4
+  spad6   1 A2+C#3+E3:16
+  pluck7  1 B4:8  3 G#4:8
+  strings8 1 B3:32→
+  strings9 1 G#5:16
+  sounds  1: Amaj7 (+2) = A1 A2 C#3 E3 B3 E4 B4 G#5   3: Amaj7 (+1) = A1 A2 C#3 E3 B3 G#4 A4 G#5   (* pedal only)
+
+bar 2  [chorus 2/2]  intent 3
+  akick0  X.......X.......
+  asnare1 ....X.......X...
+  sbass4  1 D2:8  3 D2:8
+  slead5  1 F#4:4  2.3 A4:2  3 B4:6
+  spad6   1 D3+F#3+A3:16
+  pluck7  1 G#4:8  3 B4:8
+  strings8 (B3)
+  strings9 1 G#5:16
+  sounds  1: D6 (+1) = D2 D3 F#3 A3 B3 F#4 G#4 G#5   3: D6 (+1) = D2 D3 F#3 A3 B3 B4 B4 G#5   (* pedal only)

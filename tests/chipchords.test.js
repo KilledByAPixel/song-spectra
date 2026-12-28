@@ -1,5 +1,5 @@
 'use strict';
-// Overnight 11, Task 4 (Chiptune #2, .superpowers/overnight-11/critics/chiptune.md): the chords part played
+// Overnight 11, Task 4 (Chiptune #2): the chords part played
 // one figure, straight eighths, in every section of every song. Its rhythm now changes between sections:
 // a per-song menu (styles.js chiptune chords.figures), drawn from the chords' own seed.
 const test = require('node:test'), assert = require('node:assert');
@@ -61,13 +61,15 @@ test('chiptune: the menu is wide: six chord figures or more over 40 songs, none 
 // (a chord note the tune's clash pass takes out is a stray hole, not another figure: figures are compared, not notes)
 test('chiptune: the figures are the chords\' own: a reroll of the chords changes them, of the melody or drums never', () =>
 {
+    // (overnight 19: a tune that goes low empties a whole hit, since no chord note stands above it: one figure may lack hits of the other, and has none of its own)
+    const same = (a, b) => { const p = a.split(' '), q = b.split(' '), all = (x, y) => x.split(',').every(s => y.split(',').includes(s)); return p.length == q.length && p.every((w, i) => all(w, q[i]) || all(q[i], w)); };
     let moved = 0;
     for (const seed of seeds.slice(0, 12))
     {
         const song = G.generate('chiptune', {}, seeded(seed)), fig = figures(seed).map(x => x.figure).join(' ');
         const again = (part, k) => figures(seed, () => G.reroll(song, part, seeded(seed + k))).map(x => x.figure).join(' ');
         again('chords', 7) != fig && again('chords', 8) != fig && ++moved;
-        assert.strictEqual(again('melody', 9), fig, `seed ${seed}: a melody reroll moved the chord figures`);
+        { const other = again('melody', 9); assert.ok(same(other, fig), `seed ${seed}: a melody reroll moved the chord figures: ${fig} -> ${other}`); }
         assert.strictEqual(again('drums', 10), fig, `seed ${seed}: a drums reroll moved the chord figures`);
     }
     assert.ok(moved >= 9, `a chords reroll moved the chord figures in ${moved} of 12`);

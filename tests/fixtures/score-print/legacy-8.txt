@@ -1,0 +1,32 @@
+SCORE (untitled) — synthwave   120 bpm, 4/4, A major
+FORM  chorus@1(2)   loops to bar 1
+VOICES 0:kick=akick 1:snare=asnare 2:hat=ahat 3:perc=clap 4:bass=sbass-2oct 5:lead=slead 6:chords=spad-1oct 7:counter=pluck
+KEY   pitch names are sounding pitches; "intent" is section.chords (a scale degree, no quality); "harm" is inferred from what sounds
+
+SUMMARY  bar | section | intent | harm (each half bar) | melody first..last [low-high] notes/rests | dyn | flags
+  1 ↻| chorus    1/2 |   0 | A (+1) | Amaj7   | E4..A4 [E4-A4] 3/6r            | f | 3 flags
+  2  | chorus    2/2 |   3 | D (+1) | D6      | F#4..B4 [F#4-B4] 3/4r          | f | 3 flags
+
+bar 1  [chorus 1/2]  intent 0
+  kick    X.......X.......
+  snare   ....X.......X...
+  lead    1 E4:4  2.3 F#4:2  3 A4:4
+  chords  1 A2+C#3+E3:16
+  counter 1 B4:8  3 G#4:8
+  bass    1 A1:8  3 A1:8
+  sounds  1: A (+1) = A1 A2 C#3 E3 E4 B4   3: Amaj7 = A1 A2 C#3 E3 G#4 A4   (* pedal only)
+  ! COLLIDE 1: counter B4 vs lead E4
+  ! COLLIDE 2.3: counter B4 vs lead F#4
+  ! COLLIDE 3: counter G#4 vs lead A4
+
+bar 2  [chorus 2/2]  intent 3
+  kick    X.......X.......
+  snare   ....X.......X...
+  lead    1 F#4:4  2.3 A4:2  3 B4:6
+  chords  1 D3+F#3+A3:16
+  counter 1 G#4:8  3 B4:8
+  bass    1 D2:8  3 D2:8
+  sounds  1: D (+1) = D2 D3 F#3 A3 F#4 G#4   3: D6 = D2 D3 F#3 A3 B4 B4   (* pedal only)
+  ! COLLIDE 1: counter G#4 vs lead F#4
+  ! COLLIDE 2.3: counter G#4 vs lead A4
+  ! COLLIDE 3: counter B4 vs lead B4

@@ -152,7 +152,7 @@ them); this section is their record. The packs that ship are the ones in `packs/
   `Readme.txt`. Nothing else.
 - **Stated licence:** CC0 1.0 Universal (the repository `LICENSE`, quoted in the piano entry above). The readme's
   requests (do not sell the samples on their own; credit Versilian Studios / Sam Gossner) are honoured here.
-- **Approved:** by the owner on 2026-11-26, before the run (`docs/plan-overnight-4.md`), as candidates: each pack
+- **Approved:** by the owner on 2026-11-26, before the run, as candidates: each pack
   is one commit, so either can be dropped after listening.
 - **Transform:** `tools/build-pack.js` (reusing `tools/build-piano-pack.js`'s reading, pitch measurement,
   resampling and encoding):
@@ -310,7 +310,7 @@ a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499  LICENSE
   before the onset (a swell 20 ms) with a faded pre-roll; resampled to 44.1 kHz where needed; cut to a per-register length
   (or the ring's -70 dB point) with a raised-cosine fade; mean removed; each layer at one loudness (RMS of its first 0.25 s,
   the cymbal 0.5 s, a swell its loudest 0.5 s), no layer peaking past 0.6; IMA-ADPCM 4-bit at 44.1 kHz. Checked by
-  `tools/verify-packs-o9.js` (the player's decoder and sampler); details in `.superpowers/overnight-9/packs-report.md`.
+  `tools/verify-packs-o9.js` (the player's decoder and sampler).
 - **Output:**
 
   | Pack | Size | SHA-256 | FNV-1a |
@@ -341,7 +341,7 @@ a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499  LICENSE
   (do not sell the samples on their own; credit Versilian Studios / Sam Gossner) are honoured here.
 - **Provenance:** Versilian Studios Chamber Orchestra 2, Community Edition (Sam Gossner), a solo contrabass played
   pizzicato. Sources are 44.1 kHz, 16-bit, stereo.
-- **Approved:** found before the run and approved in `docs/plan-overnight-10.md` ("Upright bass sourcing"): plucked, a
+- **Approved:** found before the run and approved with these rules: plucked, a
   sample at most 4 semitones from every key E1 to G3, at most 2 dynamic layers, every file used with a noise floor at or
   under -60 dB (the quietest 50 ms that is not digital silence: -68 to -94 dB).
 - **Source SHA-256 of the files used** (29; combined SHA-256 over these lines in path order
@@ -413,85 +413,10 @@ a3a5250bc7f561670cd429b0c72ae3b3f3de575d887c69cee48cc7f587be206e  Strings/Solo C
   Audio, Speech, and Language Processing 18(4), 2010; the stiffness check against Rigaud et al.'s inharmonicity curve
   (DAFx-11), which the measurement matches at A4 (B about 7e-4).
 
-### Public-domain piano scores (Mutopia Project): the Piano style's skeletons
+### Public-domain piano scores (Mutopia Project): no longer used
 
-- **Also used by the band styles (Overnight 5):** the same curated cells, as the `cells` melody method (`src/generator/blocks.js`): Synthwave, Lo-fi and Ambient draw a lead from them (Adventure did too, before it was retired) in about one song in five. No new source.
-- **Source:** the Mutopia Project (https://www.mutopiaproject.org), a library of free scores typeset in LilyPond.
-  Mutopia licenses each edition separately: some are dedicated to the public domain, others are CC BY or CC BY-SA.
-  **Only editions whose listing states "Public Domain" are used.** The composer's dates alone are not enough.
-- **Selection:** `tools/pd-piano-list.json`, scraped 2026-11-23 from Mutopia's piano listing (`make-table.cgi?Instrument=Piano`).
-  It keeps solo-piano pieces ("for Piano") licensed Public Domain: 259 of 788 piano-tagged pieces.
-- **Fetched:** each piece's MIDI file, which LilyPond generates from the score. They are stored in `tools/.cache/pd-piano/`
-  (git-ignored) by `tools/fetch-pd-piano.js`, with each file's SHA-256 and listing entry in `index.json`.
-- **Transform:** `tools/midi.js` (a bounded MIDI reader) and `tools/pd-skeletons.js` derive bar chords as numerals, 8-bar
-  progressions with their cadences, two-bar melodic cells as chord tones and scale steps, and left-hand patterns.
-  `tools/pd-library.js` then curates them (its header states the fixed rules) into `src/generator/library/piano-pd.js`.
-  These are skeletons, not the pieces: a cell is realized over the song's own chords in its own key.
-- **Intended use:** progressions, hooks and accompaniments for the Piano style's lyrical writing, alongside the
-  reviewed authored library. No score text, recording or typeset image is shipped.
-- **Pieces whose skeletons ship** (58, across library/piano-pd-1.js, the frozen first round, and library/piano-pd.js; the combined SHA-256 over their "sha256  id.mid" lines in id order is
-  `5eda7cd67c1073b0ca65a99d40d45b7bcd427241420f9d57a28dc81fccd19059`):
-
-| Mutopia id | Composer | Title | Licence | MIDI SHA-256 |
-|---|---|---|---|---|
-| 37 | E. Satie | Gymnopédie No. 1 | Public Domain | `09ce7337b4bf42ba…` |
-| 98 | G. F. Handel | Sonatina in B-flat Major | Public Domain | `92d59f554dfc5fb6…` |
-| 202 | J. F. F. Burgmüller | La Candeur | Public Domain | `ad185dbf3cb7e3e1…` |
-| 215 | J. F. F. Burgmüller | Progrès | Public Domain | `d28e280d333d8a97…` |
-| 216 | J. F. F. Burgmüller | Le Courant Limpide | Public Domain | `9547c21afbaa004c…` |
-| 219 | J. F. F. Burgmüller | La Petite Réunion | Public Domain | `c88010cace8858c3…` |
-| 225 | J. F. F. Burgmüller | La Styrienne | Public Domain | `99052280f7e0895f…` |
-| 228 | J. F. F. Burgmüller | Douce Plainte | Public Domain | `c2ae841112f76ee0…` |
-| 232 | F. Kuhlau | Sonatine I - Allegro | Public Domain | `d105169497a3bf92…` |
-| 296 | L. V. Beethoven | Sonata No. 8 “Pathétique” (3rd Movement: Rondo) | Public Domain | `e0e27f158b9eac07…` |
-| 341 | P. I. Tchaikovsky | Doumka | Public Domain | `4e84c44e348f9372…` |
-| 356 | W. A. Mozart | Piano Sonata in C Minor - KV. 457 (1st Movement) | Public Domain | `2361be7e5ad57016…` |
-| 358 | W. A. Mozart | Piano Sonata in C Minor - KV. 457 (3rd Movement) | Public Domain | `8854cb50a05e3704…` |
-| 449 | J. Ascher | Alice, Where Art Thou? | Public Domain | `e664871b96729064…` |
-| 471 | F. F. Chopin | Prelude: Op. 28, No. 15 | Public Domain | `bb9532e59bee378a…` |
-| 482 | S. Joplin | Solace | Public Domain | `21ef2b529c4cb2bf…` |
-| 498 | L. V. Beethoven | Rondo A Capriccio | Public Domain | `1f628f2abf5b0c19…` |
-| 535 | J. Brahms | 2. Intermezzo | Public Domain | `70a6fc324bbc38b0…` |
-| 592 | F. Mendelssohn-Bartholdy | Lied Ohne Worte - Opus 53, No. 5 - Volkslied | Public Domain | `83acfe599f76c69f…` |
-| 608 | J. P. Sousa | Hail to the Spirit of Liberty | Public Domain | `53839a27c170593d…` |
-| 609 | J. P. Sousa | Hands across the Sea | Public Domain | `b0982329d41c10e2…` |
-| 611 | J. Blumenthal | Les Deux Anges | Public Domain | `c5c02e67141bcc5e…` |
-| 623 | J. P. Sousa | The Gladiator | Public Domain | `6d0178de91290621…` |
-| 626 | J. P. Sousa | The Stars and Stripes Forever | Public Domain | `73e75e76c0708dbe…` |
-| 681 | Yaniewicz | Les Lanciers | Public Domain | `a8d2e98dde3aada8…` |
-| 776 | L. V. Beethoven | Sonata No. 20 (1st Movement: Allegro, ma non troppo) | Public Domain | `02cd2ff58d6a98c1…` |
-| 777 | L. V. Beethoven | Sonata No. 20 (2nd Movement: Tempo di Menuetto) | Public Domain | `bbc781ca46ebd2e2…` |
-| 781 | E. Grieg | Wedding-day at Troldhaugen | Public Domain | `668205876de4597a…` |
-| 794 | J. Brahms | Waltz No. 15 | Public Domain | `e081ef3fe7023cdf…` |
-| 898 | I. M. F. Albéniz | Rumores de la Caleta | Public Domain | `7ab91e79a7d48333…` |
-| 904 | L. V. Beethoven | Menuett Op. WoO 82 | Public Domain | `64cf1e5040bb857a…` |
-| 906 | L. V. Beethoven | Sonata No. 27 (1st Movement: Mit Lebhaftigkeit) | Public Domain | `1cbb47cc075054c9…` |
-| 914 | F. F. Chopin | Etüde C-Dur | Public Domain | `42c52ece86795168…` |
-| 937 | L. V. Beethoven | Sonata No. 23 “Appassionata” (3rd Movement: Allegro, ma non troppo - Presto) | Public Domain | `cba2978986da8387…` |
-| 955 | L. V. Beethoven | Sonata No. 25 (1st Movement: Presto alla tedesca) | Public Domain | `59e09a0eaa1c049b…` |
-| 993 | L. V. Beethoven | Sonata No. 6 (2nd Movement: Allegretto) | Public Domain | `b70d9b70b901c227…` |
-| 1006 | J. S. Bach | Chorale setting "Gib dich zufrieden und sei stille" in F major | Public Domain | `e93083ac39271b0b…` |
-| 1137 | L. V. Beethoven | Sonata No. 24 (1st Movement: Adagio cantabile) | Public Domain | `0aff5d53da937a86…` |
-| 1161 | L. V. Beethoven | Sonata No. 24 (2nd Movement: Allegro vivace) | Public Domain | `28123ebdf880d747…` |
-| 1214 | G. Verdi | La Traviata - N1 Introduzione | Public Domain | `c5620935fa35454a…` |
-| 1217 | G. Verdi | La Traviata - N4 Streta dell'introduzione | Public Domain | `ca71f6d2893168aa…` |
-| 1276 | L. V. Beethoven | Sonata No. 1 (3rd Movement: Allegretto) | Public Domain | `ecb927974554efdf…` |
-| 1277 | L. V. Beethoven | Sonata No. 1 (4th Movement: Prestissimo) | Public Domain | `0657fbc873711d6a…` |
-| 1379 | W. A. Mozart | Piano Sonata in C Major - KV 309 (1st Part) | Public Domain | `52ef514bf46fd437…` |
-| 1402 | G. Verdi | La Traviata - N9 Scena ed aria | Public Domain | `5c1bc33a8ef48765…` |
-| 1509 | L. V. Beethoven | Sonata No. 17 (1st Movement: Largo - Allegro) | Public Domain | `9b307607864c5b8d…` |
-| 1511 | G. Verdi | La Traviata - N10 Finale del Atto II | Public Domain | `50f1403061e7462e…` |
-| 1514 | G. Verdi | La Traviata - N13 Seguito del Finale II | Public Domain | `a658de2394a1523c…` |
-| 1516 | G. Verdi | La Traviata - N15 Scena ed Aria | Public Domain | `342842f9156842df…` |
-| 1518 | G. Verdi | La Traviata - N17 Scena e duetto | Public Domain | `969414b5aa1b0529…` |
-| 1613 | J. S. Bach | Minuet in C minor | Public Domain | `197d23ad4db1d3d6…` |
-| 1622 | J. S. Bach | Aria “Warum betrübst du dich” | Public Domain | `ca9a940503121e00…` |
-| 1628 | E. Grieg | Lualåt (The Mountaineer's Song) | Public Domain | `d888ea9380bc941e…` |
-| 1693 | F. F. Chopin | Fantaisie-Impromptu | Public Domain | `b29f6add7473b6e9…` |
-| 1777 | C. Debussy | Première Arabesque | Public Domain | `6732dc10799ec0af…` |
-| 2012 | C. Hunter | Possum And Taters | Public Domain | `e6bca1f21c1321d8…` |
-| 2034 | W. A. Mozart | Fantasy in D minor | Public Domain | `22a84b967a00f9d7…` |
-| 2078 | C. Czerny | 160 Eight-Measure Exercises, No. 13 | Public Domain | `2f28a22b1a9ca38c…` |
+Until 2026-12-25 the first Piano style drew progressions and cells derived from 58 public-domain editions of the Mutopia
+Project. That style and its library have left the project, and nothing derived from those scores ships.
 
 ## Study-only data (nothing of it ships)
 

@@ -4,7 +4,7 @@
 // dj.js - DJ mode: endless music, one generated song after another, and a visualiser
 //
 // Uses only what a game would: player.js and generator.js. Each song plays through once
-// (twice round its loop if it is short), and the next is baked meanwhile and crossfaded in
+// (twice round its loop if it is under a minute), and the next is baked meanwhile and crossfaded in
 // over three seconds. The styles to draw from are the ones lit at the top right.
 //
 // The first visual, the notes (the others are in dj-visuals.js and its kit), reads the song's
@@ -30,18 +30,22 @@ let enabled = new Set(styleKeys);
 let now = null, next = null, paused = false;
 const leaving = []; // songs fading out: each stops when the audio clock passes its stopAt
 const trails = []; // songs stopped whose last notes are still scrolling off the screen
+// the choices of each style's last twelve songs that played, so its next one brings another tune and another opening
+// (generateFresh; handOver adds to it: a song that was drawn but never started does not count)
+const heardDraws = {};
+const freshSong = style => generateFresh(style, {}, heardDraws[style] || []);
 
 // a part's colour by its instrument type
 const typeHue = { kick: 0, snare: 28, clap: 35, hat: 52, shaker: 60, cymbal: 70, crackle: 80, tom: 15, perc: 90,
     bass: 195, sub: 210, lead: 280, chip: 300, pluck: 320, bell: 170, keys: 150, pad: 140, piano: 45, custom: 100 };
 // the synth voices take their family's hue
-Object.assign(typeHue, { akick: 0, boomkick: 0, punchkick: 0, woodkick: 0, asnare: 28, boomsnare: 28, punchsnare: 28, woodsnare: 28, woodtom: 15, ahat: 52,
+Object.assign(typeHue, { tick: 90, akick: 0, boomkick: 0, punchkick: 0, woodkick: 0, asnare: 28, boomsnare: 28, punchsnare: 28, woodsnare: 28, woodtom: 15, ahat: 52,
     sbass: 195, slead: 280, brass: 265, spad: 140 });
 // (overnight 10: the voices of overnights 3 to 10, each its own signature hue)
 Object.assign(typeHue, { kitsnare: 28, kithat: 52, suscymbal: 70, reese: 205, dbass: 22, strings: 335, mpiano: 45,
     vibes: 185, marimba: 32, kalimba: 48, fmpiano: 230 });
 // each drum type's lane on the floor (kicks, snares and claps, toms, hats, the rest)
-const drumLane = { akick: 0, boomkick: 0, punchkick: 0, woodkick: 0, asnare: 1, boomsnare: 1, punchsnare: 1, woodsnare: 1, kitsnare: 1, clap: 2, tom: 3, woodtom: 3,
+const drumLane = { tick: 1, akick: 0, boomkick: 0, punchkick: 0, woodkick: 0, asnare: 1, boomsnare: 1, punchsnare: 1, woodsnare: 1, kitsnare: 1, clap: 2, tom: 3, woodtom: 3,
     ahat: 4, kithat: 4, shaker: 5, cymbal: 6, suscymbal: 6, crackle: 7 };
 const drumTypes = new Set(Object.keys(drumLane));
 
@@ -94,7 +98,7 @@ function bakeNext(quick, packWait, drawn)
     gain.connect(master);
     try
     {
-        entry.song = drawn ? drawn.song : generate(style);
+        entry.song = drawn ? drawn.song : freshSong(style);
         entry.hue = songHue(entry.song, style);
         musicWantPacks(entry.song); // (overnight 4: its orchestral packs, for the songs after it)
         const load = () =>
@@ -132,8 +136,9 @@ function begin(entry, fadeIn)
     entry.length = seconds, entry.loopStart = layout.loopStart/musicRate, entry.layout = layout;
     music.play(0);
     entry.start = t;
-    // through once; a short song goes round its loop once more
-    entry.end = t + seconds + (seconds < 75 ? loop : 0);
+    // through once; only a very short song goes round its loop once more (the generator's songs, 66 seconds and up, have
+    // an ending, and starting over after it sounds like a mistake)
+    entry.end = t + seconds + (seconds < 60 ? loop : 0);
     entry.gain.gain.cancelScheduledValues(t);
     entry.gain.gain.setValueAtTime(fadeIn ? 0 : 1, t);
     fadeIn && entry.gain.gain.linearRampToValueAtTime(1, t + fade);
@@ -172,6 +177,8 @@ function handOver()
     }
     now = next;
     begin(now, !!old);
+    const past = heardDraws[now.style] = heardDraws[now.style] || [];
+    past.push(now.song.edit.draws), past.length > 12 && past.shift();
     next = bakeNext();
     old && typeof djSongChanged == 'function' && djSongChanged(); // (the visuals: Auto visual moves on)
     return true;
@@ -441,7 +448,7 @@ let first = null;
 function drawFirst()
 {
     const keys = [...enabled], style = keys[Math.random()*keys.length|0] || 'techno';
-    first = { style, song: generate(style) };
+    first = { style, song: freshSong(style) };
     return musicWantPacks(first.song);
 }
 setTimeout(() =>

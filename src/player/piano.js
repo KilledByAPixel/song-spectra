@@ -21,7 +21,7 @@
 //
 // pianoStringRender is the other method the design names, a vibrating-string model
 // (Karplus-Strong with fractional tuning). It sounds more like a harpsichord or a guitar.
-// It is kept only for piano-test.html, where Frank compares the two by ear; to switch
+// It is kept only for piano-test.html, to compare the two by ear; to switch
 // methods, point instrumentTypes.piano.renderSteps at a generator that returns it.
 //
 // Called from: instruments.js instrumentRender (through instrumentTypes.piano).

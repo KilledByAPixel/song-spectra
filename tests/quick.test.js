@@ -266,7 +266,7 @@ test('a load taking over from another of the song playing (the bench\'s mute) cr
 test('a load taking over from another in its ending\'s ring-out carries on there, never back to the ring-out\'s start', () =>
 {
     const { musicLoad, generate } = player(), { context, log, level } = automatedAudio();
-    const song = generate('techno', {}, seeded(5));
+    const song = generate('techno', {}, seeded(1)); // (one that ends on a held chord: a stab's ring-out is under a second)
     const old = musicLoad(song, { manual: true, context, ending: true });
     while (!old.bakeStep(50));
     const seconds = old.layout.length/musicRate, end = old.samples[0].length/musicRate;

@@ -122,6 +122,9 @@ function songValidate(input)
         // overnight 6: a slow phaser (effects.js effectPhaserSteps)
         if (x.phaser > 0)
             instrument.phaser = number(x.phaser, 0, 1, 0);
+        // overnight 19: how much its filter rings at the cutoff (effects.js effectFilterSteps)
+        if (x.peak > 0)
+            instrument.peak = number(x.peak, 0, 1, 0);
         // overnight 6: soft saturation, level-matched (effects.js effectGritSteps)
         if (x.grit > 0)
             instrument.grit = number(x.grit, 0, 1, 0);
@@ -233,6 +236,9 @@ function songValidate(input)
         // section's own key, in semitones from the song's
         const qualities = list(x.qualities, songLimits.chords).map(q => text(q, 8));
         qualities.length && (section.qualities = qualities);
+        // a bar's second chord, from its half on, as 'degree|quality' ('' in a bar of one chord): layout.js chordChanges
+        const halves = list(x.halves, songLimits.chords).map(q => text(q, 12));
+        halves.some(q => q) && (section.halves = halves);
         const key = integer(x.key, -7, 7, 0);
         key && (section.key = key);
         // rubato: each phrase's time warped, its ends fixed (layout.js; overnight 2). Kept

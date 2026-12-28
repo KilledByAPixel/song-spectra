@@ -6,8 +6,7 @@
 // We cannot hear; this measures what a mix engineer listens for, so a change
 // meant to soften a harsh voice (or fix a muddy mix) can be checked in numbers.
 // Its harshness reading was calibrated against the user's own per-instrument
-// ratings (.superpowers/overnight-9/instrument-ratings.md, the dry clips in
-// renders/instruments): see calibrate() and .superpowers/overnight-9/profiler-report.md.
+// ratings (private notes, and dry clips in renders/instruments): see calibrate().
 //
 //   node tools/judge/mix-profile.js file.wav [...]      a table, one row a file
 //   node tools/judge/mix-profile.js --windows file.wav  the same, a row per 10 s
@@ -383,7 +382,7 @@ function profileFile(file, options)
 // calibration against the user's instrument ratings
 
 const INSTRUMENTS = path.join(ROOT, 'renders', 'instruments');
-const RATINGS = path.join(ROOT, '.superpowers', 'overnight-9', 'instrument-ratings.md');
+const RATINGS = path.join(ROOT, 'notes', 'overnight-9', 'instrument-ratings.md');
 const STYLE_IDS = { 'Lo-fi': 'lofi', Synthwave: 'synthwave', Techno: 'techno', DnB: 'dnb', Ambient: 'ambient',
     Piano: 'piano', Chiptune: 'chiptune' };
 const NOT_MELODIC_ROLES = ['kick', 'snare', 'hat', 'perc', 'open hat', 'clap', 'tom', 'riser', 'bed', 'event',
@@ -401,8 +400,7 @@ const MEASURES = ['sub', 'bass', 'lowmid', 'mid', 'uppermid', 'presence', 'brill
     // the one two-feature candidate, declared with the rest before looking at the data
     .concat([['harshTotal', p => (p.harshPresence + p.harshBrilliance)/2]]);
 
-// The harshness rule, fixed after the calibration of 2026-12-06 (see
-// .superpowers/overnight-9/profiler-report.md). The candidates were every measure in
+// The harshness rule, fixed after the calibration of 2026-12-06. The candidates were every measure in
 // MEASURES; this one separated the harsh-rated melodic rows from the good-rated ones
 // best (AUC 0.979, 9 harsh rows vs 21 good; 0.974 against the 13 good that are not bass).
 // Picking the best of 21 candidates is itself a fit: brilliance, slope, presence,
@@ -532,7 +530,7 @@ function buildTargets(dir = INSTRUMENTS, ratingsFile = RATINGS)
 {
     const rows = readRows(dir), ratings = readRatings(ratingsFile), read = Object.fromEntries(MEASURES);
     const targets = { _note: 'p10-p90 of each measure (tools/judge/mix-profile.js) over the dry A and B clips of ' +
-        'the rows the user rated good in .superpowers/overnight-9/instrument-ratings.md (renders/instruments, ' +
+        'the rows the user rated good in notes/overnight-9/instrument-ratings.md (renders/instruments, ' +
         'clips loudness-matched to RMS ~0.12, no reverb or master). A fixed voice should land inside its role ' +
         'group\'s range. Bands, slope, harshness and mud in dB (slope dB/octave), centroid Hz, onsetSharpness dB/ms. ' +
         'The whole drums group spans kick to hat and is too wide to steer by; use drums/kick, drums/snare, ' +

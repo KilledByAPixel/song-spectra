@@ -3,8 +3,8 @@
 ///////////////////////////////////////////////////////////////////////////////
 // fetch-sources.js - downloads the CC0 sample sources approved for Overnight 4
 //
-// The sources and folders the run may fetch (docs/plan-overnight-4.md, "Done before the
-// run": approved by the user, 2026-11-26). Each source lands in its own directory under
+// The sources and folders the run may fetch (approved by the user
+// before the run, 2026-11-26). Each source lands in its own directory under
 // tools/.cache/ (git-ignored), under its repository paths, at one pinned commit; nothing
 // outside the listed folders is fetched. As tools/fetch-piano-sources.js does it: every
 // file is checked against the git blob hash the pinned tree lists for it, and files.json

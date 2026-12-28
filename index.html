@@ -4,6 +4,21 @@
 <meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1">
 <title>Song Spectra</title>
+<meta name=description content="Free music for games, videos and anything else, made in your browser. Pick a style, press Randomize, change what you want and export a WAV. Every song is yours.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://killedbyapixel.github.io/song-spectra/">
+<meta property="og:site_name" content="Song Spectra">
+<meta property="og:title" content="Song Spectra: game music, made for you">
+<meta property="og:description" content="Free music for games, videos and anything else, made in your browser. Pick a style, press Randomize, change what you want and export a WAV. Every song is yours.">
+<meta property="og:image" content="https://killedbyapixel.github.io/song-spectra/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Song Spectra: the name in rainbow letters over a spectrum, and a song playing on its timeline">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Song Spectra: game music, made for you">
+<meta name="twitter:description" content="Free music for games, videos and anything else, made in your browser. Pick a style, press Randomize, change what you want and export a WAV. Every song is yours.">
+<meta name="twitter:image" content="https://killedbyapixel.github.io/song-spectra/preview.png">
+<link rel=icon href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2305040a'/%3E%3Cpath d='M3 9v3M6 5v7M9 7v5M12 3v9' stroke='%23b48cff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel=stylesheet href="src/bench/bench.css">
 </head>
 <body>
@@ -11,7 +26,7 @@
 <div class=titlerow><h1>SONG SPECTRA</h1><canvas id=scope aria-hidden=true></canvas></div>
 <div class=sub>
     <span class=display>game music, made for you</span> <a class=djlink href="dj.html">DJ mode ▸</a>
-    <p>Pick a style and press Randomize until you like it. Every song is a small file your game plays with one script, or a WAV to take anywhere.</p>
+    <p>Pick a style and press Randomize until you like it, change what you want, then export it as a WAV. Every song you make is yours, free to use for anything.</p>
 </div>
 
 <section class=panel aria-label="Now playing">
@@ -102,50 +117,17 @@
 <script src=src/player/bake.js></script>
 <script src=src/player/playback.js></script>
 <script src=src/generator/tables.js></script>
-<script src=src/generator/blocks.js></script>
-<script src=src/generator/techno.js></script>
-<script src=src/generator/harmony.js></script>
-<script src=src/generator/library/piano-lyrical.js></script>
-<script src=src/generator/library/piano-pd-1.js></script>
-<script src=src/generator/library/piano-pd.js></script>
-<script src=src/generator/compose.js></script>
-<script src=src/generator/library/hooks-a.js></script>
-<script src=src/generator/library/hooks-b.js></script>
-<script src=src/generator/library/progressions.js></script>
-<script src=src/generator/library/grooves.js></script>
-<script src=src/generator/library/cores-synthwave-a.js></script>
-<script src=src/generator/library/cores-synthwave-b.js></script>
-<script src=src/generator/library/cores-lofi-a.js></script>
-<script src=src/generator/library/cores-lofi-b.js></script>
-<script src=src/generator/library/cores-dnb-a.js></script>
-<script src=src/generator/library/cores-dnb-b.js></script>
-<script src=src/generator/library/cores-synthwave-c.js></script>
-<script src=src/generator/library/cores-synthwave-d.js></script>
-<script src=src/generator/library/cores-synthwave-e.js></script>
-<script src=src/generator/library/cores-lofi-c.js></script>
-<script src=src/generator/library/cores-lofi-d.js></script>
-<script src=src/generator/library/cores-lofi-e.js></script>
-<script src=src/generator/library/cores-dnb-c.js></script>
-<script src=src/generator/library/cores-dnb-d.js></script>
-<script src=src/generator/library/cores-dnb-e.js></script>
-<script src=src/generator/library/cores-house-a.js></script>
-<script src=src/generator/library/cores-house-b.js></script>
-<script src=src/generator/library/cores-house-c.js></script>
-<script src=src/generator/library/cores-house-d.js></script>
-<script src=src/generator/library/cores-house-e.js></script>
-<script src=src/generator/library/cores-jazzhop-a.js></script>
-<script src=src/generator/library/cores-jazzhop-b.js></script>
-<script src=src/generator/library/cores-jazzhop-c.js></script>
-<script src=src/generator/library/cores-jazzhop-d.js></script>
-<script src=src/generator/library/cores-jazzhop-e.js></script>
-<script src=src/generator/corevary.js></script>
-<script src=src/generator/theme.js></script>
-<script src=src/generator/proof.js></script>
-<script src=src/generator/arrange.js></script>
-<script src=src/generator/arrange-sound.js></script>
-<script src=src/generator/piano.js></script>
-<script src=src/generator/balance-table.js></script>
-<script src=src/generator/band.js></script>
+<script src=src/generator/studio.js></script>
+<script src=src/generator/library/studio-synthwave.js></script>
+<script src=src/generator/library/studio-house.js></script>
+<script src=src/generator/library/studio-lofi.js></script>
+<script src=src/generator/library/studio-dnb.js></script>
+<script src=src/generator/library/studio-jazzhop.js></script>
+<script src=src/generator/library/studio-chiptune.js></script>
+<script src=src/generator/library/studio-techno.js></script>
+<script src=src/generator/library/studio-ambient.js></script>
+<script src=src/generator/library/studio-piano.js></script>
+<script src=src/generator/studio-moves.js></script>
 <script src=src/generator/styles.js></script>
 <script src=src/generator/generate.js></script>
 <script src=src/wav.js></script>

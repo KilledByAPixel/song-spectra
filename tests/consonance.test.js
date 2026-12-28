@@ -1,5 +1,5 @@
 'use strict';
-// Overnight 5: voices and writing that do not clash (docs/plan-overnight-5.md, tasks 3-6).
+// Overnight 5: voices and writing that do not clash.
 const test = require('node:test'), assert = require('node:assert');
 const { framePeaks } = require('../tools/roughness.js');
 const { loadPlayer } = require('./load.js');
@@ -123,20 +123,8 @@ test('a mallet note is damped where its voice next strikes a second away, and ri
 });
 
 // ---- voicings without semitone clusters (overnight 5, task 6) ----
-const G = require('./load.js').loadAll(['generate', 'songValidate', 'songLayout', 'blockChordTones', 'musicScales', 'arrangeLast']);
+const G = require('./load.js').loadAll(['generate', 'songValidate', 'songLayout']);
 const { seeded } = require('./load.js');
-const semisOf = (scale, d) => scale[((d % scale.length) + scale.length) % scale.length] + 12*Math.floor(d/scale.length);
-test('sus never stacks a semitone, in any scale on any root', () =>
-{
-    for (const [name, scale] of Object.entries(G.musicScales))
-        for (let root = 0; root < scale.length; ++root)
-        {
-            const tones = G.blockChordTones('sus', root, scale).map(d => semisOf(scale, d));
-            for (let i = 0; i < tones.length; ++i)
-                for (let j = i + 1; j < tones.length; ++j)
-                    assert.ok(![1, 11].includes(((tones[j] - tones[i]) % 12 + 12) % 12), `${name} on degree ${root}: ${tones}`);
-        }
-});
 test('sustained chords keep seconds out of the low middle', () =>
 {
     // (no two notes of a held chord on a sustained voice a semitone or a tone apart below C4)

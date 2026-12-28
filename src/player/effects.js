@@ -39,17 +39,19 @@ function effectRun(steps)
 // the filter's cutoff in Hz, 0 to 1: exponential, 70 Hz to 18 kHz
 const effectFilterHz = c => 70*(18000/70)**c;
 
-// a resonant lowpass (overnight 6: the trapezoidal state variable filter Andrew Simper published,
+// a lowpass (overnight 6: the trapezoidal state variable filter Andrew Simper published,
 // stable however fast it moves; a Chamberlin filter before, which could not open past 3 kHz).
 // cutoff: a curve, or segments. A curve is a function of the sample position (called with
 // positions that only grow). Segments are [{start, end, from, to}], in samples, each a ramp.
 // The cutoff is 0 to 1 (effectFilterHz); from .98 the dry sound crossfades in, and at 1 the
 // output is the input. It is read every effectFilterGrid samples, at positions counted from the
 // buffer's start (so a shorter buffer is the same sound), the coefficients a line between.
-const effectFilterGrid = 32, effectFilterDamp = .4;
-function* effectFilterSteps(buffer, cutoff)
+// peak: 0 to 1, how much it rings at its cutoff: none at 0 (a smooth slope, -3 dB there), +8 dB at 1. (Until overnight 19 every
+// filter had all of it, and closing one made a sound harder, not softer: it is a sound's own choice now, instrument.peak)
+const effectFilterGrid = 32, effectFilterDamp = peak => Math.SQRT2 + (.4 - Math.SQRT2)*peak;
+function* effectFilterSteps(buffer, cutoff, peak = 0)
 {
-    const curve = typeof cutoff == 'function' ? cutoff : effectSegmentCurve(cutoff), k = effectFilterDamp;
+    const curve = typeof cutoff == 'function' ? cutoff : effectSegmentCurve(cutoff), k = effectFilterDamp(peak);
     // the coefficients at a position, into an object
     const read = (i, o) =>
     {
@@ -298,7 +300,7 @@ function effectEchoStereoRun(sendLeft, sendRight, left, right, from, stop, delay
 }
 const effectEcho = (...a) => effectRun(effectEchoSteps(...a));
 
-// THE MASTER BUS (overnight 4, docs/plan-overnight-4.md, workstream 1; its fourth revision,
+// THE MASTER BUS (overnight 4; its fourth revision,
 // master.mixRev = 4, overnight 9; every song's since overnight 10, the older ones gone):
 // needing no look at the whole song, so a preview is its song's opening sample for sample.
 // In order:

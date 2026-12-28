@@ -73,7 +73,7 @@ test('a preview is its song\'s opening, sample for sample (the lookahead rendere
     }
 });
 
-// THE PREVIEW CONTRACT, strengthened (docs/plan-overnight-4.md): with nothing measured over
+// THE PREVIEW CONTRACT, strengthened: with nothing measured over
 // the whole song, a preview is its song's opening sample for sample, in every style.
 test('every style: a preview is the exported song\'s opening, sample for sample', () =>
 {

@@ -9,8 +9,6 @@ const fs = require('fs'), path = require('path');
 const { loadAll, seeded } = require('./load.js');
 const P = loadAll(['songValidate', 'songLayout', 'musicBake', 'musicVelBucket', 'instrumentRender', 'instrumentVoiceMode',
     'musicRenderContext', 'generate', 'reroll', 'mutate', 'rearrange', 'repin', 'setVolume', 'setEuclid', 'musicRate']);
-const { stripRev } = require('../tools/strip-rev.js');
-const { withoutEnding } = require('./ending-strip.js'); // (the ending after the loop is new: the song before it is not)
 
 const base = (extra = {}) => ({
     v: 1, bpm: 120, key: 0, scale: [0,2,4,5,7,9,11], beatsPerBar: 4, seed: 1,
@@ -170,8 +168,10 @@ test('a revised song\'s preview is its whole bake up to the loop point, and shar
 
 test('a short intro\'s preview is the whole bake too, but for the last 100 ms before the loop\'s top, where the glue settles to meet the loop\'s end', () =>
 {
-    let song, seed = 31;
-    do song = P.generate('synthwave', {}, seeded(seed++)); while (!P.songLayout(P.songValidate(song)).loopStart || P.songLayout(P.songValidate(song)).loopStart > 6*P.musicRate);
+    // (a generated intro is longer than the window now: this one cut to two bars)
+    const song = P.generate('synthwave', {}, seeded(31));
+    song.sections[song.order[0]].bars = 2;
+    assert.ok(P.songLayout(P.songValidate(song)).loopStart > 0 && P.songLayout(P.songValidate(song)).loopStart < 6*P.musicRate);
     const whole = P.musicBake(song), until = whole.layout.loopStart, preview = P.musicBake(song, { until }), end = until - Math.round(.15*P.musicRate);
     let worst = 0;
     for (let c = 0; c < 2; ++c)
@@ -291,62 +291,14 @@ test('a revised voice\'s velocity tier changes its timbre', () =>
     }
 });
 
-// (overnight 9: an old song's sounds follow the style's tables of now (drier drums, new counter voices: the
-// user approved old songs sounding different); its notes and its form rebuild exactly)
-const notesOf = song => ({ patterns: song.patterns, sections: song.sections, order: song.order, bpm: song.bpm, key: song.key, scale: song.scale });
-test('a Synthwave song drawn before writeRev 2 rebuilds its notes exactly', () =>
-{
-    // (new Synthwave songs are written anew: overnight 2; the revision rides in the draws, no
-    // random draw spent, so a song drawn without it builds the song it always did)
-    for (const seed of [11, 23])
-    {
-        const frozen = JSON.parse(fs.readFileSync(path.join(__dirname, `fixtures/baseline/synthwave-${seed}.json`), 'utf8'));
-        assert.deepStrictEqual(notesOf(withoutEnding(P.repin(frozen, frozen.edit.pinned))), notesOf(frozen), `synthwave ${seed} (before Pass 3)`);
-        const now = JSON.parse(JSON.stringify(P.generate('synthwave', {}, seeded(seed))));
-        assert.strictEqual(now.edit.draws.writeRev, 3); // (overnight 6: planned songs; the two frozen ones still rebuild)
-        assert.ok(now.instruments.every(i => i.type == 'none' || i.voiceRev == 2));
-        // a song of Pass 3 before writeRev 2 (the old draws with the voice and mix revisions):
-        // the notes of before Pass 3, with Pass 3's sound fields
-        const draws = { ...frozen.edit.draws, voiceRev: 2, master: { ...frozen.edit.draws.master, mixRev: 2 } };
-        const old = JSON.parse(JSON.stringify(P.repin({ ...frozen, edit: { ...frozen.edit, draws } }, frozen.edit.pinned)));
-        assert.ok(old.instruments.every(i => i.type == 'none' || i.voiceRev == 2));
-        assert.deepStrictEqual(notesOf(withoutEnding(stripRev(old))), notesOf(frozen), `synthwave ${seed} (Pass 3, before writeRev 2)`);
-    }
-});
-
-test('a Piano song drawn before the lyrical writing rebuilds exactly as it was', () =>
-{
-    // (new Piano songs are written anew: Run B; an old song's choices still build the old song)
-    for (const seed of [11, 23])
-    {
-        const frozen = JSON.parse(fs.readFileSync(path.join(__dirname, `fixtures/baseline/piano-${seed}.json`), 'utf8'));
-        assert.deepStrictEqual(JSON.parse(JSON.stringify(P.repin(frozen, frozen.edit.pinned))), frozen, `piano ${seed}`);
-    }
-});
-
-test('a song drawn before Pass 3 keeps its first voices through every verb', () =>
-{
-    for (const style of ['piano', 'synthwave'])
-    {
-        const old = JSON.parse(fs.readFileSync(path.join(__dirname, `fixtures/baseline/${style}-11.json`), 'utf8')), rng = seeded(3);
-        const parts = Object.keys(old.edit.draws).length && (style == 'piano' ? ['melody', 'chords'] : ['drums', 'bass', 'melody', 'chords']);
-        const songs = [P.mutate(old, rng), P.rearrange(old, rng), P.repin(old, { bpm: 100 }), P.setVolume(old, 1, .5), ...parts.map(p => P.reroll(old, p, rng))];
-        style == 'synthwave' && songs.push(P.setEuclid(old, 'kick', [4, 16, 0]));
-        for (const s of songs)
-        {
-            const text = JSON.stringify(s);
-            assert.ok(!text.includes('voiceRev') && !text.includes('mixRev') && !text.includes('pedal'), style);
-        }
-    }
-});
-
 test('new Piano songs pedal every section, lifting at every bar, and the pedal survives validation and the verbs', () =>
 {
     const song = P.generate('piano', {}, seeded(5)), rng = seeded(9);
     for (const s of [song, P.reroll(song, 'melody', rng), P.reroll(song, 'chords', rng), P.rearrange(song, rng), P.mutate(song, rng)])
     {
         const v = P.songValidate(s), bar = v.beatsPerBar*v.stepsPerBeat;
-        for (const sec of v.sections)
+        // (the ending's one chord rings under one pedal)
+        for (const sec of v.sections.filter(x => x.name != 'ending'))
         {
             const pedal = sec.patterns.map(([p]) => v.patterns[p]).find(p => p.pedals && !p.notes.length);
             assert.ok(pedal, 'a pedal in section ' + sec.name);
@@ -354,7 +306,7 @@ test('new Piano songs pedal every section, lifting at every bar, and the pedal s
             assert.ok(pedal.pedals.every(([a, z]) => Math.floor(a/bar) == Math.floor((z - 1)/bar)));
         }
         assert.deepStrictEqual(v.patterns.map(p => p.pedals), s.patterns.map(p => p.pedals));
-        assert.ok(v.instruments.every(i => i.voiceRev == 2 && i.pedalGroup == 1));
+        assert.ok(v.instruments.filter(i => i.type != 'none').every(i => i.voiceRev == 2 && i.pedalGroup == 1));
     }
 });
 
@@ -364,8 +316,10 @@ test('the pedal never holds a melody note into a step of the melody', () =>
     // a second away, starts
     for (let seed = 50; seed < 70; ++seed)
     {
-        const v = P.songValidate(P.generate('piano', {}, seeded(seed))), l = P.songLayout(v), right = l.notes.filter(n => n.inst == 1);
-        const ped = l.pedals[1] || [];
+        const v = P.songValidate(P.generate('piano', {}, seeded(seed))), l = P.songLayout(v), tune = 5, right = l.notes.filter(n => n.inst == tune);
+        // (the tune's slot on the blueprint engine, under the left hand's pedal: one pedal for all)
+        const ped = Object.values(l.pedals).find(p => p && p.length) || [];
+        assert.ok(right.length > 30 && ped.length > 30, 'a tune and a pedal to read');
         for (let k = 1; k < right.length; ++k)
         {
             const a = right[k - 1], b = right[k], off = a.time + a.length;
@@ -373,7 +327,7 @@ test('the pedal never holds a melody note into a step of the melody', () =>
                 continue;
             const held = ped.find(([s, e]) => s < off && off < e);
             // (within the timing variation: a note may be struck up to vary.time x 20 ms early)
-            assert.ok(!held || held[1] <= b.time + v.instruments[1].vary.time*.02*P.musicRate + 1, `seed ${seed}: ${a.pitch} held into ${b.pitch}`);
+            assert.ok(!held || held[1] <= b.time + ((v.instruments[tune].vary || {}).time || 0)*.02*P.musicRate + 1, `seed ${seed}: ${a.pitch} held into ${b.pitch}`);
         }
     }
 });

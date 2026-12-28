@@ -59,7 +59,7 @@ test('a held note sounds at most twenty seconds, whatever it asks for', () =>
 });
 
 // the second pass's sounds
-const newTypes = { clap: 'drum', tom: 'drum', shaker: 'drum', cymbal: 'drum', crackle: 'drum',
+const newTypes = { clap: 'drum', tom: 'drum', shaker: 'drum', cymbal: 'drum', crackle: 'drum', tick: 'drum',
     pluck: 'shot', bell: 'shot', chip: 'hold', sub: 'hold', keys: 'hold' };
 
 test('every new type renders clean, audible sound at every knob corner', () =>

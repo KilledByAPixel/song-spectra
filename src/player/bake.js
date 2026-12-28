@@ -78,7 +78,7 @@ const musicWindowWarm = 3, musicWindowGrid = 256;
 // samples. A render taken from it is the one this bake would have made.
 const musicRenderKeep = 8e6;
 
-// THE INSTRUMENT CACHE (overnight 4; docs/plan-overnight-4.md, workstream 2): options.stems, a
+// THE INSTRUMENT CACHE (overnight 4): options.stems, a
 // Map that keeps each instrument's finished track (its notes rendered and its own effects run:
 // filter, high-pass, gate, pump; before its volume, pan, chorus and sends) from one full bake
 // to the next, up to musicStemKeep samples, the oldest out first. A track is known by
@@ -597,7 +597,7 @@ function* musicBakeSteps(input, options = {})
         // the notes. A held note is rendered no longer than the buffer has room for; each
         // render is kept only until its last note, and the bake as a whole renders and mixes
         // no more than its budgets (a small hostile file can ask for hours of sound)
-        const { drum, hold, damp, mute, whole, mono: monoVoice, stepDamp } = instrumentInfo(instrument), renders = new Map, uses = new Map, fade = Math.round(.12*musicRate),
+        const { drum, hold, damp, mute, whole, mono: monoVoice, stepDamp, tail: ringOut } = instrumentInfo(instrument), renders = new Map, uses = new Map, fade = Math.round(.12*musicRate),
             // (a sound shaped over its whole length (whole: a riser) is rendered whole even where a preview cuts it)
             held = note => whole ? note.length : Math.min(note.length, length - note.time),
             // a revised voice's render depends on the note's velocity tier as well
@@ -739,10 +739,11 @@ function* musicBakeSteps(input, options = {})
             {
                 // overnight 5: rings until the first chord change half a beat or more after its
                 // start (a pickup rings into the new chord), then is muted over 200 ms
+                // (a voice whose notes are held is never muted before a note's written end: a tune may tie over the change)
                 const changes = muteChanges, after = note.time + layout.beatSamples/2;
                 let lo = 0, hi = changes.length;
                 while (lo < hi) { const mid = (lo + hi) >> 1; changes[mid] < after ? lo = mid + 1 : hi = mid; }
-                const change = lo < changes.length ? changes[lo] : Infinity, step = stepDamp ? nextStep(k, note, change) : Infinity;
+                const change = lo < changes.length ? Math.max(changes[lo], hold ? note.time + note.length : 0) : Infinity, step = Math.min(stepDamp ? nextStep(k, note, change) : Infinity, ringOut ? note.time + note.length + ringOut(instrument.knobs || [])*musicRate : Infinity);
                 // (overnight 11: or damped sooner, where its voice next strikes a second away)
                 step < change ? musicAddCut(work, note.time, samples, amp, step - note.time, stepFade) : musicAddCut(work, note.time, samples, amp, change - note.time, muteFade);
             }
@@ -768,7 +769,7 @@ function* musicBakeSteps(input, options = {})
         // the filter: one, on whatever moves the cutoff (a curve, a movement, the section's sweep)
         if (!stem && curves.cutoff)
         {
-            yield* effectFilterSteps(work, curves.cutoff);
+            yield* effectFilterSteps(work, curves.cutoff, instrument.peak);
             yield;
         }
 

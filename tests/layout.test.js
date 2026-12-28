@@ -298,3 +298,8 @@ test('chordChanges: inside a ritardando, at the warped time of the bar', () =>
     const l = layout(base({ sections: [{ bars: 1, chords: [0], patterns: [0] }, { bars: 2, chords: [0, 3], patterns: [0], ritard: .5 }], order: [0, 1] }));
     assert.strictEqual(l.chordChanges[0], Math.round(16*STEP + 18*STEP));
 });
+test('chordChanges: the half of a bar that has a second chord, and not the bar after it if that goes on with it', () =>
+{
+    const l = layout(base({ sections: [{ bars: 4, chords: [0, 3, 4, 0], qualities: ['M', 'M', 'M', 'M'], halves: ['', '4|M', '', ''], patterns: [0] }] }));
+    assert.deepStrictEqual(l.chordChanges.slice(0, 3), [16*STEP, 24*STEP, 48*STEP]);
+});

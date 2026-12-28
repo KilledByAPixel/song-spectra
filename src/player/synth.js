@@ -338,7 +338,7 @@ function* synthHatSteps(k, pitch, seconds, velBucket, rev)
     return synthFinish(out, .4);
 }
 
-// ---- Overnight 3: the kit voices (docs/plan-overnight-3.md, workstream 1) ----
+// ---- Overnight 3: the kit voices ----
 // Circuit-informed approximations of two classic analog drum machines, not emulations: the
 // "boom" voices follow the 808-style bass drum and snare (a bridged-T resonator rung by a
 // trigger pulse: a near-sine that rings at its tuned pitch, after a short upward pitch bump),
@@ -749,6 +749,28 @@ function* synthTomSteps(k, pitch)
         const click = (((seed >>> 8) / 8388608) - 1) * Math.exp(-i / (.003 * musicRate)) * .2;
         const s = Math.sin(ph1) * Math.exp(-i / bodyTau) + .24 * Math.sin(ph2) * Math.exp(-i / overTau) + click;
         out[i] = Math.tanh(1.25 * s) * .5;
+        if ((i & 4095) === 4095) yield;
+    }
+    return synthFinish(out, .6);
+}
+
+// tick: a small dry click, a stick on wood (tone 0), a muted rim, a glass tapped with a nail (tone 1). Two or three partials that are gone in
+// 10 to 90 ms, rounded in over a millisecond and dark at the top, so that it is felt more than heard (overnight 22, Ambient's pulse)
+function* synthTickSteps(k, pitch)
+{
+    const [pKnob, len, tone] = k, shift = 2 ** ((isFinite(pitch) ? pitch : 0) / 12);
+    const f = Math.min(3200, 620 * 2 ** (1.7 * pKnob) * shift), body = (.004 + .012 * len) * (1 + 3.5 * tone) * musicRate;
+    const n = Math.round(Math.min(.5, 7 * body / musicRate + .01) * musicRate), out = new Float32Array(n), pi2 = 2 * Math.PI / musicRate;
+    const parts = [[1, 1, 1], [2.57 + .19 * tone, .38 - .1 * tone, .5], [4.95 + .45 * tone, .1 * (1 - tone), .3]].filter(([r]) => f * r < 9000);
+    const lp = 1 - Math.exp(-pi2 * 5200), rise = .001 * musicRate;
+    let low = 0;
+    for (let i = 0; i < n; ++i)
+    {
+        let s = 0;
+        for (const [r, level, stay] of parts)
+            s += level * Math.sin(i * f * r * pi2) * Math.exp(-i / (body * stay));
+        low += lp * (s * Math.min(1, i / rise) - low);
+        out[i] = low * .55;
         if ((i & 4095) === 4095) yield;
     }
     return synthFinish(out, .6);
@@ -1615,7 +1637,7 @@ const synthSoftened = (steps, hz) => function* (k, pitch, seconds, velBucket, re
     if (rev != 2 || !out)
         return out;
     // (hz may be a function of the knobs and the note's pitch: the slead's, synthLeadSoftHz)
-    const w = 2*Math.PI*(typeof hz == 'function' ? hz(k, pitch) : hz)/musicRate, c = Math.cos(w), al = Math.sin(w)/Math.SQRT2, a0 = 1 + al,
+    const w = 2*Math.PI*(typeof hz == 'function' ? hz(k, pitch, velBucket) : hz)/musicRate, c = Math.cos(w), al = Math.sin(w)/Math.SQRT2, a0 = 1 + al,
         b0 = (1 - c)/2/a0, b1 = (1 - c)/a0, a1 = -2*c/a0, a2 = (1 - al)/a0;
     for (let pass = 0; pass < 2; ++pass)
     {
@@ -1641,9 +1663,18 @@ const synthLeadSoftHz = (k, pitch) =>
     return Math.min(5000*(1 + 5*o), Math.max(5000*(1 - 5*o), cap));
 };
 
-// the FM piano's softening corner (overnight 12): its tone knob moves it, an octave a half turn: 4000 Hz at .5, as it was
+// the FM piano's softening corner (overnight 12): its tone knob moves it, an octave a half turn: 5300 Hz at .5 (4000 until overnight 19)
 // (every style's fmpiano plays .5), 2000 at 0. The Lo-fi Rhodes lead, heard harsh, plays it darker. tests/harshness-fix.test.js
-const synthFmSoftHz = k => 4000*2**(2*Math.min(.5, (k && k[0] != null ? k[0] : .5)) - 1);
+// (overnight 19: a harder touch opens it, as the recording's own hard layer did, without that layer's bark: see synthFmSteps)
+const synthFmTouch = [.75, .87, 1, 1.12], synthFmSoftHz = (k, pitch, velBucket = 2) => 5300*2**(2*Math.min(.5, (k && k[0] != null ? k[0] : .5)) - 1)*synthFmTouch[velBucket];
+
+// the FM piano (overnight 19): its warm recording at every touch. The pack's hard layer, which every note over half strength
+// played, has a second, third and fifth partial louder than the note itself, for as long as it rings: the edge heard in
+// Jazz-hop, Techno and Ambient, which no setting could take away. tests/voices19.test.js
+const synthFmSteps = function* (k, pitch, seconds, velBucket = 2, rev, pack)
+{
+    return yield* (pack ? samplerRenderSteps(pack.pack, pitch, 0, seconds) : synthKeysSteps(k, pitch, seconds, velBucket, rev));
+};
 
 // the brass's softening corner (overnight 11, Synthwave #1): the Synthwave chorus brass, an octave over its
 // phrase, read -28 dB brilliance (dry chorus stems -31 to -33), harsh. The corner falls with the register,
@@ -1689,7 +1720,9 @@ Object.assign(instrumentTypes, {
     vibes:     { mute: 'chord', stepDamp: 1, sampled: 'vibes', knobNames: ['tone', 'length', 'shimmer'], renderSteps: synthSampledSteps(synthBellSteps) },
     marimba:   { mute: 'chord', stepDamp: 1, sampled: 'marimba', knobNames: ['tone', 'length', 'shimmer'], renderSteps: synthSampledSteps(synthBellSteps) },
     kalimba:   { mute: 'chord', stepDamp: 1, sampled: 'kalimba', knobNames: ['tone', 'length', 'shimmer'], renderSteps: synthSoftened(synthSampledSteps(synthBellSteps), 3500) }, // (its tines buzz: softened)
-    fmpiano:   { hold: 1, sampled: 'fmpiano', knobNames: ['tone', 'length', 'wobble'], renderSteps: synthSoftened(synthSampledSteps(synthKeysSteps), synthFmSoftHz) }, // (bright FM: softened)
+    // (overnight 20: the recording is one whole ring, and nothing ended it at its note's end: it rings as the mallets do)
+    // (its length knob, under .45: damped that soon after a note's end)
+    fmpiano:   { hold: 1, mute: 'chord', stepDamp: 1, tail: k => k[1] < .45 ? .5*k[1] : Infinity, sampled: 'fmpiano', knobNames: ['tone', 'length', 'wobble'], renderSteps: synthSoftened(synthFmSteps, synthFmSoftHz) }, // (bright FM: softened)
     suscymbal: { drum: 1, sampled: 'cymbal', knobNames: ['length', 'bright', 'metal'], renderSteps: synthSampledSteps(synthCymbalSteps) },
     // overnight 10: the upright (double) bass, plucked (packs/dbass.mgpk, CC0 VSCO 2 CE), for Jazz-hop;
     // a warm woody pluck (synthUprightSteps) until its pack is registered. Monophonic: a note is
@@ -1703,6 +1736,7 @@ Object.assign(instrumentTypes, {
     clap:    { drum: 1, knobNames: ['tone', 'length', 'spread'],   renderSteps: synthClapSteps },
     tom:     { drum: 1, knobNames: ['pitch', 'length', 'drop'],    renderSteps: synthTomSteps },
     shaker:  { drum: 1, knobNames: ['length', 'bright', 'grain'],  renderSteps: synthShakerSteps },
+    tick:    { drum: 1, knobNames: ['pitch', 'length', 'tone'],    renderSteps: synthTickSteps },
     cymbal:  { drum: 1, knobNames: ['length', 'bright', 'metal'],  renderSteps: synthCymbalSteps },
     crackle: { drum: 1, knobNames: ['tone', 'length', 'grit'],     renderSteps: synthCrackleSteps },
     // (overnight 5: a plucked string and a struck bell ring on until the chord changes, then are

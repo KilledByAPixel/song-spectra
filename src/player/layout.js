@@ -29,7 +29,7 @@
 // not) moves by that many semitones in that section.
 //
 // CHORD CHANGES (layout.chordChanges, overnight 5): the sample times of the bar lines where the
-// chord changes (its root, its quality in section.qualities, or the section's key), through each section's own warp, and the song's end when the loop's first chord
+// chord changes (its root, its quality in section.qualities, or the section's key), and of the half of a bar that has a second one (section.halves), through each section's own warp, and the song's end when the loop's first chord
 // differs from the last (the wrap). A plucked or struck voice is muted there (bake.js).
 //
 // Pitch is in semitones from the instrument's own pitch (A3 for a pitched instrument).
@@ -144,12 +144,15 @@ function songLayout(song)
                 }
             }
         }
-        // the bar lines where the chord changes (through the same warp as the notes)
+        // the bar lines where the chord changes, and a bar's half (through the same warp as the notes)
         for (let b = 0; b < section.bars; ++b)
         {
             const c = chordOf(section, b);
             lastChord !== null && c !== lastChord && chordChanges.push(Math.round(warp(b*barSteps)));
             lastChord = c;
+            const half = section.halves && section.halves[b%section.chords.length];
+            if (half && half + '|' + (section.key || 0) !== c)
+                chordChanges.push(Math.round(warp((b + .5)*barSteps))), lastChord = half + '|' + (section.key || 0);
         }
         const steps = sectionSteps;
         sections.push({ section: sectionIndex, start: startSample, end: startSample + sectionSamples });

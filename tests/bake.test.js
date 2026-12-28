@@ -168,7 +168,7 @@ test('long notes piled on each other stay clean', () =>
 
 test('no slice of a bake takes long', () =>
 {
-    // the example song (a generated Synthwave song, over two minutes); the target on Frank's
+    // the example song (a generated Synthwave song, over two minutes); the target on the maintainer's
     // machine is 20 ms a slice, and this bound is loose for slower machines
     const song = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../songs/example.json'), 'utf8'));
     // the best of three runs: other test files run at the same time and steal the processor

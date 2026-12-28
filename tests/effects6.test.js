@@ -1,5 +1,5 @@
 'use strict';
-// Overnight 6, section 4: the effects and voices that make a sound richer (docs/plan-overnight-6.md).
+// Overnight 6, section 4: the effects and voices that make a sound richer.
 // For every effect: level within 1 dB on and off, the mono sum loses under 3 dB, absent is
 // bit-identical, zero is absent, finite, a preview is the song's opening, the tail ends.
 const test = require('node:test'), assert = require('node:assert');

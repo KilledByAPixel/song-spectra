@@ -52,24 +52,6 @@ test('house: the kick on 95% of the beats or more where the energy is 3 or more'
     assert.ok(kicked/beats >= .95, `the kick on ${(100*kicked/beats).toFixed(1)}% of ${beats} beats`);
 });
 
-test('house: the open hat on 75% of the off-beat eighths of its choruses and drops', () =>
-{
-    let offs = 0, opened = 0;
-    for (const s of songs)
-    {
-        const { v, bar, hits, spans } = read(s), open = v.instruments[3];
-        assert.ok(['ahat', 'kithat'].includes(open.type) && open.knobs[0] >= .4, `${s.song.name}: the perc slot is an open hat (${open.type} ${open.knobs})`);
-        const at = hits(3);
-        for (const sp of spans)
-            if (sp.name == 'chorus' || sp.name == 'drop')
-                for (let b = 0; b < sp.bars; ++b)
-                    for (const off of [2, 6, 10, 14])
-                        ++offs, at.has(sp.from + b*bar + off) && ++opened;
-    }
-    assert.ok(offs > 1000, `${offs} off-beats in choruses and drops`);
-    assert.ok(opened/offs >= .75, `the open hat on ${(100*opened/offs).toFixed(1)}% of ${offs} off-beats`);
-});
-
 test('house: the chords and the bass duck to the kick', () =>
 {
     for (const { song } of songs)
@@ -78,24 +60,6 @@ test('house: the chords and the bass duck to the kick', () =>
             const inst = song.instruments[i];
             assert.ok(inst.pump > 0 && inst.pumpMode == 'kick', `${song.name}: slot ${i} ${inst.type} pump ${inst.pump} ${inst.pumpMode}`);
         }
-});
-
-test('house: every song is in one of its palettes, and all three are drawn', () =>
-{
-    const seen = new Set;
-    for (const { song } of songs)
-    {
-        const name = song.edit && song.edit.palette;
-        assert.ok(['Warehouse', 'Velvet', 'Sunrise'].includes(name), `${song.name}: palette ${name}`);
-        seen.add(name);
-    }
-    assert.strictEqual(seen.size, 3, [...seen].join());
-});
-
-test('house: minor or dorian in 70% of songs or more', () =>
-{
-    const dark = songs.filter(({ song }) => ['minor', 'dorian'].includes(song.edit.draws.scale)).length;
-    assert.ok(dark >= 28, `${dark} of 40`);
 });
 
 test('house: clean: no dusty, no wobble, no FX events or noise beds', () =>

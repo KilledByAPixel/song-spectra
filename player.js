@@ -151,6 +151,9 @@ function songValidate(input)
         // overnight 6: a slow phaser (effects.js effectPhaserSteps)
         if (x.phaser > 0)
             instrument.phaser = number(x.phaser, 0, 1, 0);
+        // overnight 19: how much its filter rings at the cutoff (effects.js effectFilterSteps)
+        if (x.peak > 0)
+            instrument.peak = number(x.peak, 0, 1, 0);
         // overnight 6: soft saturation, level-matched (effects.js effectGritSteps)
         if (x.grit > 0)
             instrument.grit = number(x.grit, 0, 1, 0);
@@ -262,6 +265,9 @@ function songValidate(input)
         // section's own key, in semitones from the song's
         const qualities = list(x.qualities, songLimits.chords).map(q => text(q, 8));
         qualities.length && (section.qualities = qualities);
+        // a bar's second chord, from its half on, as 'degree|quality' ('' in a bar of one chord): layout.js chordChanges
+        const halves = list(x.halves, songLimits.chords).map(q => text(q, 12));
+        halves.some(q => q) && (section.halves = halves);
         const key = integer(x.key, -7, 7, 0);
         key && (section.key = key);
         // rubato: each phrase's time warped, its ends fixed (layout.js; overnight 2). Kept
@@ -367,7 +373,7 @@ const instrumentMaxSeconds = 20;
 function instrumentInfo(instrument)
 {
     const type = instrumentType(instrument.type) || {};
-    return { drum: !!type.drum, hold: !!type.hold, damp: !!type.damp, ...(type.whole ? { whole: true } : {}), ...(type.mute ? { mute: type.mute } : {}), ...(type.mono ? { mono: true } : {}), ...(type.stepDamp ? { stepDamp: true } : {}) };
+    return { drum: !!type.drum, hold: !!type.hold, damp: !!type.damp, ...(type.whole ? { whole: true } : {}), ...(type.mute ? { mute: type.mute } : {}), ...(type.mono ? { mono: true } : {}), ...(type.stepDamp ? { stepDamp: true } : {}), ...(type.tail ? { tail: type.tail } : {}) };
 }
 
 // ---- Pass 3: voice revisions, velocity buckets, sample packs (docs/pass-3-contracts.md) ----
@@ -915,7 +921,7 @@ const pianoTable = [[21,-6.33,0.00069,[12.3,0.284,2.69,4.9,-6.4,-63,-49.5,-40.5,
 //
 // pianoStringRender is the other method the design names, a vibrating-string model
 // (Karplus-Strong with fractional tuning). It sounds more like a harpsichord or a guitar.
-// It is kept only for piano-test.html, where Frank compares the two by ear; to switch
+// It is kept only for piano-test.html, to compare the two by ear; to switch
 // methods, point instrumentTypes.piano.renderSteps at a generator that returns it.
 //
 // Called from: instruments.js instrumentRender (through instrumentTypes.piano).
@@ -1579,7 +1585,7 @@ function* synthHatSteps(k, pitch, seconds, velBucket, rev)
     return synthFinish(out, .4);
 }
 
-// ---- Overnight 3: the kit voices (docs/plan-overnight-3.md, workstream 1) ----
+// ---- Overnight 3: the kit voices ----
 // Circuit-informed approximations of two classic analog drum machines, not emulations: the
 // "boom" voices follow the 808-style bass drum and snare (a bridged-T resonator rung by a
 // trigger pulse: a near-sine that rings at its tuned pitch, after a short upward pitch bump),
@@ -1990,6 +1996,28 @@ function* synthTomSteps(k, pitch)
         const click = (((seed >>> 8) / 8388608) - 1) * Math.exp(-i / (.003 * musicRate)) * .2;
         const s = Math.sin(ph1) * Math.exp(-i / bodyTau) + .24 * Math.sin(ph2) * Math.exp(-i / overTau) + click;
         out[i] = Math.tanh(1.25 * s) * .5;
+        if ((i & 4095) === 4095) yield;
+    }
+    return synthFinish(out, .6);
+}
+
+// tick: a small dry click, a stick on wood (tone 0), a muted rim, a glass tapped with a nail (tone 1). Two or three partials that are gone in
+// 10 to 90 ms, rounded in over a millisecond and dark at the top, so that it is felt more than heard (overnight 22, Ambient's pulse)
+function* synthTickSteps(k, pitch)
+{
+    const [pKnob, len, tone] = k, shift = 2 ** ((isFinite(pitch) ? pitch : 0) / 12);
+    const f = Math.min(3200, 620 * 2 ** (1.7 * pKnob) * shift), body = (.004 + .012 * len) * (1 + 3.5 * tone) * musicRate;
+    const n = Math.round(Math.min(.5, 7 * body / musicRate + .01) * musicRate), out = new Float32Array(n), pi2 = 2 * Math.PI / musicRate;
+    const parts = [[1, 1, 1], [2.57 + .19 * tone, .38 - .1 * tone, .5], [4.95 + .45 * tone, .1 * (1 - tone), .3]].filter(([r]) => f * r < 9000);
+    const lp = 1 - Math.exp(-pi2 * 5200), rise = .001 * musicRate;
+    let low = 0;
+    for (let i = 0; i < n; ++i)
+    {
+        let s = 0;
+        for (const [r, level, stay] of parts)
+            s += level * Math.sin(i * f * r * pi2) * Math.exp(-i / (body * stay));
+        low += lp * (s * Math.min(1, i / rise) - low);
+        out[i] = low * .55;
         if ((i & 4095) === 4095) yield;
     }
     return synthFinish(out, .6);
@@ -2856,7 +2884,7 @@ const synthSoftened = (steps, hz) => function* (k, pitch, seconds, velBucket, re
     if (rev != 2 || !out)
         return out;
     // (hz may be a function of the knobs and the note's pitch: the slead's, synthLeadSoftHz)
-    const w = 2*Math.PI*(typeof hz == 'function' ? hz(k, pitch) : hz)/musicRate, c = Math.cos(w), al = Math.sin(w)/Math.SQRT2, a0 = 1 + al,
+    const w = 2*Math.PI*(typeof hz == 'function' ? hz(k, pitch, velBucket) : hz)/musicRate, c = Math.cos(w), al = Math.sin(w)/Math.SQRT2, a0 = 1 + al,
         b0 = (1 - c)/2/a0, b1 = (1 - c)/a0, a1 = -2*c/a0, a2 = (1 - al)/a0;
     for (let pass = 0; pass < 2; ++pass)
     {
@@ -2882,9 +2910,18 @@ const synthLeadSoftHz = (k, pitch) =>
     return Math.min(5000*(1 + 5*o), Math.max(5000*(1 - 5*o), cap));
 };
 
-// the FM piano's softening corner (overnight 12): its tone knob moves it, an octave a half turn: 4000 Hz at .5, as it was
+// the FM piano's softening corner (overnight 12): its tone knob moves it, an octave a half turn: 5300 Hz at .5 (4000 until overnight 19)
 // (every style's fmpiano plays .5), 2000 at 0. The Lo-fi Rhodes lead, heard harsh, plays it darker. tests/harshness-fix.test.js
-const synthFmSoftHz = k => 4000*2**(2*Math.min(.5, (k && k[0] != null ? k[0] : .5)) - 1);
+// (overnight 19: a harder touch opens it, as the recording's own hard layer did, without that layer's bark: see synthFmSteps)
+const synthFmTouch = [.75, .87, 1, 1.12], synthFmSoftHz = (k, pitch, velBucket = 2) => 5300*2**(2*Math.min(.5, (k && k[0] != null ? k[0] : .5)) - 1)*synthFmTouch[velBucket];
+
+// the FM piano (overnight 19): its warm recording at every touch. The pack's hard layer, which every note over half strength
+// played, has a second, third and fifth partial louder than the note itself, for as long as it rings: the edge heard in
+// Jazz-hop, Techno and Ambient, which no setting could take away. tests/voices19.test.js
+const synthFmSteps = function* (k, pitch, seconds, velBucket = 2, rev, pack)
+{
+    return yield* (pack ? samplerRenderSteps(pack.pack, pitch, 0, seconds) : synthKeysSteps(k, pitch, seconds, velBucket, rev));
+};
 
 // the brass's softening corner (overnight 11, Synthwave #1): the Synthwave chorus brass, an octave over its
 // phrase, read -28 dB brilliance (dry chorus stems -31 to -33), harsh. The corner falls with the register,
@@ -2930,7 +2967,9 @@ Object.assign(instrumentTypes, {
     vibes:     { mute: 'chord', stepDamp: 1, sampled: 'vibes', knobNames: ['tone', 'length', 'shimmer'], renderSteps: synthSampledSteps(synthBellSteps) },
     marimba:   { mute: 'chord', stepDamp: 1, sampled: 'marimba', knobNames: ['tone', 'length', 'shimmer'], renderSteps: synthSampledSteps(synthBellSteps) },
     kalimba:   { mute: 'chord', stepDamp: 1, sampled: 'kalimba', knobNames: ['tone', 'length', 'shimmer'], renderSteps: synthSoftened(synthSampledSteps(synthBellSteps), 3500) }, // (its tines buzz: softened)
-    fmpiano:   { hold: 1, sampled: 'fmpiano', knobNames: ['tone', 'length', 'wobble'], renderSteps: synthSoftened(synthSampledSteps(synthKeysSteps), synthFmSoftHz) }, // (bright FM: softened)
+    // (overnight 20: the recording is one whole ring, and nothing ended it at its note's end: it rings as the mallets do)
+    // (its length knob, under .45: damped that soon after a note's end)
+    fmpiano:   { hold: 1, mute: 'chord', stepDamp: 1, tail: k => k[1] < .45 ? .5*k[1] : Infinity, sampled: 'fmpiano', knobNames: ['tone', 'length', 'wobble'], renderSteps: synthSoftened(synthFmSteps, synthFmSoftHz) }, // (bright FM: softened)
     suscymbal: { drum: 1, sampled: 'cymbal', knobNames: ['length', 'bright', 'metal'], renderSteps: synthSampledSteps(synthCymbalSteps) },
     // overnight 10: the upright (double) bass, plucked (packs/dbass.mgpk, CC0 VSCO 2 CE), for Jazz-hop;
     // a warm woody pluck (synthUprightSteps) until its pack is registered. Monophonic: a note is
@@ -2944,6 +2983,7 @@ Object.assign(instrumentTypes, {
     clap:    { drum: 1, knobNames: ['tone', 'length', 'spread'],   renderSteps: synthClapSteps },
     tom:     { drum: 1, knobNames: ['pitch', 'length', 'drop'],    renderSteps: synthTomSteps },
     shaker:  { drum: 1, knobNames: ['length', 'bright', 'grain'],  renderSteps: synthShakerSteps },
+    tick:    { drum: 1, knobNames: ['pitch', 'length', 'tone'],    renderSteps: synthTickSteps },
     cymbal:  { drum: 1, knobNames: ['length', 'bright', 'metal'],  renderSteps: synthCymbalSteps },
     crackle: { drum: 1, knobNames: ['tone', 'length', 'grit'],     renderSteps: synthCrackleSteps },
     // (overnight 5: a plucked string and a struck bell ring on until the chord changes, then are
@@ -2986,7 +3026,7 @@ Object.assign(instrumentTypes, {
 // not) moves by that many semitones in that section.
 //
 // CHORD CHANGES (layout.chordChanges, overnight 5): the sample times of the bar lines where the
-// chord changes (its root, its quality in section.qualities, or the section's key), through each section's own warp, and the song's end when the loop's first chord
+// chord changes (its root, its quality in section.qualities, or the section's key), and of the half of a bar that has a second one (section.halves), through each section's own warp, and the song's end when the loop's first chord
 // differs from the last (the wrap). A plucked or struck voice is muted there (bake.js).
 //
 // Pitch is in semitones from the instrument's own pitch (A3 for a pitched instrument).
@@ -3101,12 +3141,15 @@ function songLayout(song)
                 }
             }
         }
-        // the bar lines where the chord changes (through the same warp as the notes)
+        // the bar lines where the chord changes, and a bar's half (through the same warp as the notes)
         for (let b = 0; b < section.bars; ++b)
         {
             const c = chordOf(section, b);
             lastChord !== null && c !== lastChord && chordChanges.push(Math.round(warp(b*barSteps)));
             lastChord = c;
+            const half = section.halves && section.halves[b%section.chords.length];
+            if (half && half + '|' + (section.key || 0) !== c)
+                chordChanges.push(Math.round(warp((b + .5)*barSteps))), lastChord = half + '|' + (section.key || 0);
         }
         const steps = sectionSteps;
         sections.push({ section: sectionIndex, start: startSample, end: startSample + sectionSamples });
@@ -3242,17 +3285,19 @@ function effectRun(steps)
 // the filter's cutoff in Hz, 0 to 1: exponential, 70 Hz to 18 kHz
 const effectFilterHz = c => 70*(18000/70)**c;
 
-// a resonant lowpass (overnight 6: the trapezoidal state variable filter Andrew Simper published,
+// a lowpass (overnight 6: the trapezoidal state variable filter Andrew Simper published,
 // stable however fast it moves; a Chamberlin filter before, which could not open past 3 kHz).
 // cutoff: a curve, or segments. A curve is a function of the sample position (called with
 // positions that only grow). Segments are [{start, end, from, to}], in samples, each a ramp.
 // The cutoff is 0 to 1 (effectFilterHz); from .98 the dry sound crossfades in, and at 1 the
 // output is the input. It is read every effectFilterGrid samples, at positions counted from the
 // buffer's start (so a shorter buffer is the same sound), the coefficients a line between.
-const effectFilterGrid = 32, effectFilterDamp = .4;
-function* effectFilterSteps(buffer, cutoff)
+// peak: 0 to 1, how much it rings at its cutoff: none at 0 (a smooth slope, -3 dB there), +8 dB at 1. (Until overnight 19 every
+// filter had all of it, and closing one made a sound harder, not softer: it is a sound's own choice now, instrument.peak)
+const effectFilterGrid = 32, effectFilterDamp = peak => Math.SQRT2 + (.4 - Math.SQRT2)*peak;
+function* effectFilterSteps(buffer, cutoff, peak = 0)
 {
-    const curve = typeof cutoff == 'function' ? cutoff : effectSegmentCurve(cutoff), k = effectFilterDamp;
+    const curve = typeof cutoff == 'function' ? cutoff : effectSegmentCurve(cutoff), k = effectFilterDamp(peak);
     // the coefficients at a position, into an object
     const read = (i, o) =>
     {
@@ -3501,7 +3546,7 @@ function effectEchoStereoRun(sendLeft, sendRight, left, right, from, stop, delay
 }
 const effectEcho = (...a) => effectRun(effectEchoSteps(...a));
 
-// THE MASTER BUS (overnight 4, docs/plan-overnight-4.md, workstream 1; its fourth revision,
+// THE MASTER BUS (overnight 4; its fourth revision,
 // master.mixRev = 4, overnight 9; every song's since overnight 10, the older ones gone):
 // needing no look at the whole song, so a preview is its song's opening sample for sample.
 // In order:
@@ -4657,7 +4702,7 @@ const musicWindowWarm = 3, musicWindowGrid = 256;
 // samples. A render taken from it is the one this bake would have made.
 const musicRenderKeep = 8e6;
 
-// THE INSTRUMENT CACHE (overnight 4; docs/plan-overnight-4.md, workstream 2): options.stems, a
+// THE INSTRUMENT CACHE (overnight 4): options.stems, a
 // Map that keeps each instrument's finished track (its notes rendered and its own effects run:
 // filter, high-pass, gate, pump; before its volume, pan, chorus and sends) from one full bake
 // to the next, up to musicStemKeep samples, the oldest out first. A track is known by
@@ -5176,7 +5221,7 @@ function* musicBakeSteps(input, options = {})
         // the notes. A held note is rendered no longer than the buffer has room for; each
         // render is kept only until its last note, and the bake as a whole renders and mixes
         // no more than its budgets (a small hostile file can ask for hours of sound)
-        const { drum, hold, damp, mute, whole, mono: monoVoice, stepDamp } = instrumentInfo(instrument), renders = new Map, uses = new Map, fade = Math.round(.12*musicRate),
+        const { drum, hold, damp, mute, whole, mono: monoVoice, stepDamp, tail: ringOut } = instrumentInfo(instrument), renders = new Map, uses = new Map, fade = Math.round(.12*musicRate),
             // (a sound shaped over its whole length (whole: a riser) is rendered whole even where a preview cuts it)
             held = note => whole ? note.length : Math.min(note.length, length - note.time),
             // a revised voice's render depends on the note's velocity tier as well
@@ -5318,10 +5363,11 @@ function* musicBakeSteps(input, options = {})
             {
                 // overnight 5: rings until the first chord change half a beat or more after its
                 // start (a pickup rings into the new chord), then is muted over 200 ms
+                // (a voice whose notes are held is never muted before a note's written end: a tune may tie over the change)
                 const changes = muteChanges, after = note.time + layout.beatSamples/2;
                 let lo = 0, hi = changes.length;
                 while (lo < hi) { const mid = (lo + hi) >> 1; changes[mid] < after ? lo = mid + 1 : hi = mid; }
-                const change = lo < changes.length ? changes[lo] : Infinity, step = stepDamp ? nextStep(k, note, change) : Infinity;
+                const change = lo < changes.length ? Math.max(changes[lo], hold ? note.time + note.length : 0) : Infinity, step = Math.min(stepDamp ? nextStep(k, note, change) : Infinity, ringOut ? note.time + note.length + ringOut(instrument.knobs || [])*musicRate : Infinity);
                 // (overnight 11: or damped sooner, where its voice next strikes a second away)
                 step < change ? musicAddCut(work, note.time, samples, amp, step - note.time, stepFade) : musicAddCut(work, note.time, samples, amp, change - note.time, muteFade);
             }
@@ -5347,7 +5393,7 @@ function* musicBakeSteps(input, options = {})
         // the filter: one, on whatever moves the cutoff (a curve, a movement, the section's sweep)
         if (!stem && curves.cutoff)
         {
-            yield* effectFilterSteps(work, curves.cutoff);
+            yield* effectFilterSteps(work, curves.cutoff, instrument.peak);
             yield;
         }
 

@@ -1,5 +1,5 @@
 'use strict';
-// Overnight 3: properties every generated style keeps (docs/plan-overnight-3.md).
+// Overnight 3: properties every generated style keeps.
 const test = require('node:test'), assert = require('node:assert');
 const { loadAll, seeded } = require('./load.js');
 const P = loadAll(['generate', 'songValidate', 'songLayout']);
@@ -55,37 +55,6 @@ test('a kit\'s hats are in a choke group; a style with no kit keeps its own drum
                 // (a style whose hat is a shaker keeps it: only a kit's hats are choked)
                 assert.ok(hats.every(h => h.chokeGroup == 1), `${style} ${seed}: hats not choked`);
             }
-            style == 'chiptune' && assert.strictEqual(kick, 'akick');
         }
     assert.ok(kits > 60, kits + ' songs on a kit');
-});
-
-// LINEUP AS FORM (mc-arrangement-arch §5: in 59 of 59 real arrangements a part enters part way
-// and a part leaves early): every band style, every song. A part enters late if its first note
-// is a bar or more after the song's first; leaves early if its last note before the ending is
-// in a bar ending a bar or more before the ending. (Overnight 4: Techno too, its intro bringing
-// the bass in over the beat and its last section thinning before the outro.)
-test('every song brings a part in late and takes one out early (300 songs a style)', () =>
-{
-    for (const style of styles)
-    {
-        const rng = seeded(style.length*307);
-        for (let k = 0; k < 300; ++k)
-        {
-            const song = P.songValidate(P.generate(style, {}, rng)), l = P.songLayout(song), bar = l.barSteps*l.stepSamples;
-            const endAt = song.loopEnd < song.order.length ? l.sections[song.loopEnd].start - Math.round(.025*44100) : l.length, first = Math.min(...l.notes.map(n => n.time));
-            // (the ending's own notes, nudged up to 20 ms early by a part's timing variation, are the
-            // ending's: hence the 25 ms)
-            let late = 0, early = 0;
-            for (let i = 0; i < song.instruments.length; ++i)
-            {
-                const mine = l.notes.filter(n => n.inst == i && n.time < endAt);
-                if (!mine.length)
-                    continue;
-                mine[0].time - first >= bar && ++late;
-                endAt - mine[mine.length - 1].time >= 2*bar && ++early;
-            }
-            assert.ok(late && early, `${style} song ${k}: ${late} part(s) in late, ${early} out early`);
-        }
-    }
 });

@@ -113,7 +113,7 @@ const extendedText = () =>
 // text from a song file, made safe to put in the page's HTML
 const esc = text => String(text).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const clone = x => JSON.parse(JSON.stringify(x));
-const made = s => !!(s && s.edit && musicStyleNamed(s.edit.style) && s.edit.draws);
+const made = s => !!(s && s.edit && musicStyleNamed(s.edit.style) && s.edit.draws && s.edit.draws.studio);
 
 ///////////////////////////////////////////////////////////////////////////////
 // changes
@@ -150,9 +150,9 @@ function change(verb, kind = 'keep', sound = true)
 // the settings the person has pinned
 const pinned = () => made(song) ? clone(song.edit.pinned) : {};
 
-// THE PALETTE (overnight 11, Task 6b): the style's next palette (styles.js, overnight 9), round to the first, and
-// nothing else: the song is built again with it, as the generator draws one (its sounds, and its master EQ), and
-// only its sounds are taken. The notes stay as they are, note for note: the parts' patterns and sections, and what
+// THE PALETTE (overnight 11, Task 6b): the style's next palette (its library's), round to the first, and
+// nothing else: the song is built again with it, as the generator draws one (its sounds, their filters' moves, and its
+// master EQ), and only those are taken. The notes stay as they are, note for note: the parts' patterns and sections, and what
 // of an instrument places its notes (octave, tune, lag, vary, pedal), since a build with another palette may
 // register a line or play a chord sound's own rhythm differently.
 // (Overnight 11's review: the draws keep the palette the notes were built with, and the palette heard is the
@@ -161,10 +161,11 @@ const pinned = () => made(song) ? clone(song.edit.pinned) : {};
 // touched in most songs. Now every verb builds the notes as before the palette, and the palette heard is put on
 // what it built, the same way: keepSound.)
 const paletteKeeps = ['octave', 'tune', 'lag', 'vary', 'pedalGroup'];
+const palettesOf = s => made(s) ? styleOf(s).palettes : [];
 function nextPalette(s)
 {
-    const style = styleOf(s), list = style && style.palettes || [];
-    if (!made(s) || list.length < 2)
+    const list = palettesOf(s);
+    if (list.length < 2)
         throw new Error('this song has no other palette');
     const heard = s.edit.sound || s.edit.draws.palette;
     return withSound(s, list[(list.findIndex(p => p.name == heard) + 1)%list.length].name);
@@ -177,11 +178,10 @@ const keepSound = (was, next) => made(was) && was.edit.sound && made(next) && ne
 // (the palette the draws hold: the song as they build it, edit.sound let go)
 function withSound(s, name)
 {
-    const style = styleOf(s), pal = (style.palettes || []).find(p => p.name == name), draws = clone(s.edit.draws);
+    const style = styleOf(s), pal = palettesOf(s).find(p => p.name == name), draws = clone(s.edit.draws);
     if (!pal)
         return s;
     draws.palette = pal.name;
-    pal.eq && draws.master && draws.master.mixRev >= 4 && (draws.master.eq = [...pal.eq]);
     const built = musicBuild(style, draws, clone(s.edit.pinned)), next = clone(s);
     next.instruments = s.instruments.map((old, i) =>
     {
@@ -193,17 +193,38 @@ function withSound(s, name)
             k in old ? inst[k] = old[k] : delete inst[k];
         return inst;
     });
+    next.sections = clone(musicSoundSections(s.sections, built.sections));
     next.master = clone(built.master);
     next.edit = { ...next.edit, palette: pal.name };
     pal.name == s.edit.draws.palette ? delete next.edit.sound : next.edit.sound = pal.name;
     return next;
 }
 
+// the choices of each style's last twelve songs, so its next one brings another tune, other chords, sounds, form and opening
+// (generateFresh). Every song the page shows counts, one that the next press replaced at once too, and one that another
+// button made of it (a new arrangement, other drums, an undo), as it is when the next is asked for
+const heardDraws = {};
+function remember(s)
+{
+    if (!made(s))
+        return;
+    const past = heardDraws[s.edit.style] = heardDraws[s.edit.style] || [], last = past[past.length - 1], draws = s.edit.draws;
+    // (the same layers as the last: the song it already holds)
+    if (last && Object.keys(draws).every(k => typeof draws[k] != 'string' || draws[k] == last[k]))
+        return;
+    past.push(clone(draws)), past.length > 12 && past.shift();
+}
 function randomize()
 {
     muted = new Set, soloed = null;
     forgetStems();
-    change(() => generate($('style').value, pinned()), 'new');
+    change(() =>
+    {
+        remember(song);
+        const style = $('style').value, next = generateFresh(style, pinned(), heardDraws[style] || []);
+        remember(next);
+        return next;
+    }, 'new');
 }
 
 // new knobs for an instrument (both of the lead's voices)
@@ -410,7 +431,7 @@ function showSong()
     // (overnight 9: the sound palette the song was dressed in, where it has one; overnight 11, Task 6b: a button,
     // for the style's next palette, where the style has more than one)
     const palette = view.edit && view.edit.palette, paletteName = palette && (typeof palette == 'string' ? palette : palette.name || palette.id),
-        cycles = isMade && (styleOf(view).palettes || []).length > 1;
+        cycles = isMade && palettesOf(view).length > 1;
     $('palette').hidden = !paletteName;
     $('palette').disabled = !cycles;
     $('palette').textContent = paletteName ? `${paletteName} palette` : '';
@@ -423,30 +444,16 @@ function showSong()
 
 function showFacts()
 {
-    const d = made(view) ? view.edit.draws : {}, size = JSON.stringify(song).length;
+    const size = JSON.stringify(song).length;
     const facts = [['Song file', `${(size/1024).toFixed(1)} KB`], ['Notes', layout.notes.length],
         ['Length', seconds(layout.length/musicRate)], ['Loops from', (view.sections[view.order[view.loop]].name || 'the top') + (view.loopEnd < view.order.length ? `, then the outro (${view.order.slice(view.loopEnd).map(s => view.sections[s].name).join(' ')})` : ', no outro')], ...($('loops').checked ? [['Extended', extendedText()]] : [])];
-    if (made(view) && view.edit.style == 'piano' && d.writeRev == 2)
-        facts.push(['Writing', 'lyrical' + (d.plan ? `: ${d.plan} plan, ${d.intro} intro, ${d.feel}` : ': ' + (d.shape || []).join(' '))], ['Sections', view.order.map(i => view.sections[i].name).join(' ')], ['Hook', `${d.statement}${d.hookChanges ? `, ${d.hookChanges} change${d.hookChanges > 1 ? 's' : ''} of its own` : ''}`]);
-    else if (made(view) && view.edit.style == 'piano')
-        facts.push(['Left hand', d.leftStyle == 'oompah' ? 'bass and chord' : d.leftStyle + (d.leftStyle == 'block' ? ' chords' : d.leftStyle == 'broken' ? ' chords' : '')],
-            ['Time', d.beats + ' beats a bar']);
-    if (made(view) && d.writeRev >= 3 && d.journey)
-        facts.push(['Journey', String(d.journey).replace(/([A-Z])/g, ' $1').toLowerCase() + ', opens ' + ({ hook: 'on the hook', groove: 'on the groove', filtered: 'through a filter', call: 'with a call', pickup: 'with a pickup', bed: 'on a bed', cold: 'cold' }[d.opening] || d.opening)], ['Sections', view.order.map(i => view.sections[i].name + ' ' + view.sections[i].bars).join(', ')]);
-    else if (made(view) && styleOf(view).euclidRows && view.edit.style != 'techno')
+    // (a song made here says which of its style's layers it is made of)
+    if (made(view))
     {
-        const words = { callResponse: 'call and response', fourFloor: 'four on the floor', halfTime: 'half time', boomBap: 'boom bap',
-            twoStep: 'two-step', chipMarch: 'march', backbeat: 'backbeat', breakbeat: 'breakbeat', dembow: 'dembow', sparse: 'sparse',
-            driving: 'driving', waltz: 'waltz', comp: 'syncopated' };
-        const word = w => words[w] || w;
-        facts.push(['Groove', word(d.groove) + ', ' + d.hats + ' hats'], ['Melody', word(d.melodyA) + (d.melodyB != d.melodyA ? ' / ' + word(d.melodyB) : '')],
-            ['Bass', word(d.bassMethod)], ['Chords', d.mood + ', ' + d.chordRhythm + ' ' + d.voicing + 's'],
-            ['Swing', d.swing ? Math.round(d.swing*100) + '%' : 'none']);
+        const L = studioResolve(studioLibrary[view.edit.style], view.edit.draws);
+        facts.push(['Chords', L.loop.chords.join(' ')], ['Tune', { cell: 'a short figure that comes back', groove: 'no tune, the groove leads', bones: 'a tune with room around it' }[L.hook.strategy]],
+            ['Layers', [L.hook, L.pocket, L.bass, L.comp, L.arp].map(x => x.id.replace(/^[a-z]+-/, '')).join(' ')], ['Sections', view.order.map(i => view.sections[i].name + ' ' + view.sections[i].bars).join(', ')]);
     }
-    if (made(view) && view.edit.style == 'techno')
-        facts.push(['Groove', musicGrooves[d.groove].name], ['Lead', d.leadOn ? ['square pluck', 'triangle', 'saw'][d.timbre*2] + ', ' +
-            { 1: 'climbing', 2: 'leaping in thirds', 3: 'rocking', 4: 'leaping in fifths', 5: 'falling' }[d.stride] : 'none'],
-            ['Swing', d.swing ? Math.round(d.swing*100) + '%' : 'none']);
     // what the instruments render with (Pass 3), from the bake showing
     // (only a load made for the song showing: just after a change, the playing one is the old song)
     const load = [baking, music].find(x => x && x.forView === view), modes = load && load.voiceModes;
@@ -486,7 +493,7 @@ function showInstruments()
 function euclidDial(row)
 {
     const style = styleOf(view);
-    if (!style || !(style.euclidRows || []).includes(row))
+    if (!style || !style.euclidRows.includes(row))
         return '';
     // (a file's setting may be anything: made numbers here, as the generator makes them)
     const raw = (view.edit.draws.euclid || {})[row], set = blockEuclidSetting(raw), [h, n, r] = set || [0, 16, 0];

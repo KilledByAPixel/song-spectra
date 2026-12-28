@@ -14,15 +14,14 @@ const P = L.loadAll(['generate', 'musicBake', 'musicRate', 'musicRegisterPack', 
 for (const f of fs.readdirSync(path.join(root, 'packs')).filter(f => f.endsWith('.mgpk')))
     P.musicRegisterPack(fs.readFileSync(path.join(root, 'packs', f)));
 
-const bandRoles = ['kick', 'snare', 'hat', 'perc', 'bass', 'lead', 'chords', 'counter', 'riser', 'second', 'bed'];
-const technoRoles = ['kick', 'snare', 'hat', 'bass', 'lead', 'lead', 'pad', 'open hat', 'riser', 'second', 'perc', 'bed', 'impact', 'counter', 'clap', 'downlifter'];
-const roleOf = (style, i) => style == 'piano' ? (i == 0 ? 'left hand' : 'right hand') : (style == 'techno' ? technoRoles : bandRoles)[i] || 'event';
-const melodic = ['lead', 'counter', 'second', 'chords', 'pad', 'right hand', 'left hand'];
+const bandRoles = ['kick', 'snare', 'hat', 'perc', 'bass', 'lead', 'chords', 'counter', 'none', 'second'];
+const roleOf = (style, i) => bandRoles[i] || 'event';
+const melodic = ['lead', 'counter', 'second', 'chords'];
 
 // the dry two-bar phrase, its pitches moved up by shift semitones (the key and octave moved together, so pitch is exact)
 function phraseSong(song, inst, role, shift = 0)
 {
-    const chords = ['chords', 'pad', 'left hand'].includes(role), bars = 2,
+    const chords = role == 'chords', bars = 2,
         notes = chords ? [0, 2, 4].map(d => [0, d, 15, .7]).concat([3, 5, 7].map(d => [16, d, 14, .75])) :
             [[0, 4, 2, .8], [2, 5, 2, .65], [4, 7, 4, .9], [8, 6, 2, .7], [10, 4, 2, .75], [12, 2, 4, .8], [16, 4, 10, .9]];
     const i = { ...inst }, total = song.key + shift, key = (total%12 + 12)%12;
@@ -66,7 +65,10 @@ for (const style of styles)
     const found = new Map;
     for (let seed = 1001; seed < 1001 + seedCount; ++seed)
     {
-        const song = P.generate(style, {}, L.seeded(seed)), layout = P.songLayout(P.songValidate(JSON.parse(JSON.stringify(song))));
+        const song = P.generate(style, {}, L.seeded(seed));
+        // (a part with a slow wave has its filter set down by the wave's depth, overnight 22: its sound is read where the wave has it brightest)
+        for (const x of song.instruments.filter(x => x && x.move)) x.move.forEach(m => m.param == 'cutoff' && (x.cutoff = Math.min(1, (x.cutoff ?? 1) + m.depth))), x.move = x.move.filter(m => m.param != 'cutoff');
+        const layout = P.songLayout(P.songValidate(JSON.parse(JSON.stringify(song))));
         song.instruments.forEach((inst, k) =>
         {
             const role = roleOf(style, k);

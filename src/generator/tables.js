@@ -3,19 +3,19 @@
 ///////////////////////////////////////////////////////////////////////////////
 // tables.js - what every style draws from
 //
-// Scales, SP13KTRA's step patterns and grooves, song names, and the small random helpers
-// the styles share. A style picks from these; nothing here makes a song.
+// Scales, keys, song names, and the small helpers the generator shares: random picks and
+// Euclidean rhythms. Nothing here makes a song.
 //
-// Called from: techno.js and the other styles, generate.js, the bench.
+// Called from: studio.js, styles.js, generate.js, the bench and DJ mode.
 ///////////////////////////////////////////////////////////////////////////////
 
-// every style, by its key: each style's file adds itself (see generate.js for what a style is)
+// every style, by its key: styles.js adds them (see generate.js for what a style is)
 const musicStyles = {};
 
 // a style by its name, or nothing (a name from a file is never trusted to be one of ours)
 const musicStyleNamed = name => Object.prototype.hasOwnProperty.call(musicStyles, name) ? musicStyles[name] : undefined;
 
-// scales as semitones from the key; the first four are SP13KTRA's
+// scales as semitones from the key
 const musicScales =
 {
     minorPentatonic: [0,3,5,7,10],
@@ -40,36 +40,65 @@ const musicScaleOf = scale => Object.keys(musicScales).find(k => musicScales[k].
 const musicKeyNames = ['A','B♭','B','C','C♯','D','E♭','E','F','F♯','G','A♭'];
 const musicKeyName = key => musicKeyNames[(key%12 + 12)%12];
 
-// SP13KTRA's eight 16-step patterns: bit i is the sixteenth i of the bar
-const musicStepPatterns = [0x4444,0xAAAA,0x6DB6,0xFFFF,0x2222,0x5555,0x8888,0x9999];
-
-// SP13KTRA's grooves, a kick and a snare pattern as a pair so they agree
-const musicGrooves =
-[
-    { name: 'four on the floor', kick: 0x1111, snare: 0x1010 },
-    { name: 'two-step',          kick: 0x0401, snare: 0x1010 },
-    { name: 'half time',         kick: 0x0409, snare: 0x0100 },
-    { name: 'busy floor',        kick: 0x5111, snare: 0x9010 },
-    { name: 'electro',           kick: 0x0441, snare: 0x1010 },
-    { name: 'broken beat',       kick: 0x0821, snare: 0x9010 },
-    { name: 'heartbeat',         kick: 0x0101, snare: 0 },
-    { name: 'barely there',      kick: 0x0001, snare: 0x1000 },
-];
-
-// the steps set in a bit pattern
-const musicBits = (bits, steps = 16) => [...Array(steps).keys()].filter(i => bits>>i&1);
-
 // random helpers: an integer under n, one of a list, a number between a and b
 const musicInt = (rng, n) => rng()*n|0;
 const musicPick = (rng, list) => list[musicInt(rng, list.length)];
 const musicRange = (rng, a, b) => Math.round((a + (b - a)*rng())*1000)/1000;
 
+// a seeded random function (mulberry32)
+function musicSeeded(seed)
+{
+    let s = seed | 0;
+    return () =>
+    {
+        s = s + 0x6D2B79F5 | 0;
+        let t = Math.imul(s ^ s >>> 15, 1 | s);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0)/4294967296;
+    };
+}
+
+// a Euclidean rhythm, as bits: hits spread as evenly as possible over steps, rotated right by rotate
+function blockEuclid(hits, steps, rotate = 0)
+{
+    steps = Math.max(0, steps | 0);
+    hits = Math.max(0, Math.min(steps, hits | 0));
+    const bits = [];
+    for (let i = 0; i < steps; ++i)
+        bits.push(i*hits%steps < hits ? 1 : 0);
+    const r = steps ? ((rotate | 0)%steps + steps)%steps : 0;
+    return bits.map((b, i) => bits[(i - r + steps)%steps]);
+}
+
+// a dial's setting from anywhere made safe: [hits 0-32, steps 1-32, rotation], or null
+function blockEuclidSetting(x)
+{
+    if (!Array.isArray(x))
+        return null;
+    const [h, n, r] = x.map(v => Math.round(+v) || 0);
+    const steps = Math.max(1, Math.min(32, n));
+    return [Math.max(0, Math.min(32, h)), steps, ((r%steps) + steps)%steps];
+}
+
+// the steps that are hits
+const blockOnsets = bits => bits.reduce((list, b, i) => (b && list.push(i), list), []);
+
 // a song's name: two words
 const musicNameWords =
 [
-    ['Neon','Midnight','Velvet','Chrome','Hollow','Crystal','Signal','Static','Solar','Lunar','Electric','Silent',
-     'Golden','Distant','Broken','Frozen','Burning','Paper','Glass','Iron','Radiant','Drifting','Hidden','Wild'],
-    ['Harbor','Circuit','Garden','Engine','Horizon','Tide','Canyon','Arcade','Orbit','Relay','Lantern','Meadow',
-     'Tunnel','Station','Current','Signal','Voyage','Summit','Mirage','Pulse','Echo','Frontier','Reverie','Skyline'],
+    ['Neon', 'Midnight', 'Velvet', 'Chrome', 'Hollow', 'Crystal', 'Static', 'Solar', 'Lunar', 'Electric',
+     'Silent', 'Golden', 'Distant', 'Broken', 'Frozen', 'Burning', 'Paper', 'Glass', 'Iron', 'Radiant', 'Drifting',
+     'Hidden', 'Wild', 'Amber', 'Ashen', 'Autumn', 'Borrowed', 'Copper', 'Coral', 'Early', 'Emerald', 'Fading', 'Faraway',
+     'Gentle', 'Hazel', 'Indigo', 'Ivory', 'Jade', 'Last', 'Little', 'Marble', 'Midwinter', 'Misty', 'Moonlit',
+     'Northern', 'Open', 'Painted', 'Pale', 'Quiet', 'Restless', 'Rusted', 'Scarlet', 'Secret', 'Slow', 'Smoky', 'Soft',
+     'Southern', 'Spare', 'Starlit', 'Stolen', 'Summer', 'Sunken', 'Tidal', 'Tilted', 'Twilight', 'Unspoken', 'Violet',
+     'Wandering', 'Weightless', 'Winter'],
+    ['Harbor', 'Circuit', 'Garden', 'Engine', 'Horizon', 'Tide', 'Canyon', 'Arcade', 'Orbit', 'Relay', 'Lantern',
+     'Meadow', 'Tunnel', 'Station', 'Current', 'Signal', 'Voyage', 'Summit', 'Mirage', 'Pulse', 'Echo', 'Frontier',
+     'Reverie', 'Skyline', 'Alley', 'Anthem', 'Atlas', 'Avenue', 'Balcony', 'Beacon', 'Bridge', 'Cascade', 'Causeway',
+     'Compass', 'Corridor', 'Courtyard', 'Delta', 'Driveway', 'Ember', 'Fable', 'Ferry', 'Hours', 'Island', 'Lagoon',
+     'Ledger', 'Lighthouse', 'Mirror', 'Motel', 'Orchard', 'Parade', 'Passage', 'Pavilion', 'Postcard', 'Quarry',
+     'Rooftop', 'Season', 'Shoreline', 'Staircase', 'Stories', 'Terrace', 'Tramline', 'Valley', 'Veranda', 'Village',
+     'Window', 'Workshop'],
 ];
 const musicName = rng => musicPick(rng, musicNameWords[0]) + ' ' + musicPick(rng, musicNameWords[1]);

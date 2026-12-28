@@ -3,13 +3,27 @@
 A free, open-source music generator: pick a style, generate a song, tweak it, export it.
 **Every song you make is yours**, free to use for anything (see below).
 
+**[Make a song in your browser](https://killedbyapixel.github.io/song-spectra/)**, or let
+**[DJ mode](https://killedbyapixel.github.io/song-spectra/dj.html)** play one after another. Nothing to install.
+
 - Pick a style, press Randomize until you like it, tweak if you want.
 - Export it as a WAV.
-- No AI. The sounds are synthesized, or played from small public-domain (CC0) sample packs.
+- No AI runs when you make a song. Plain code puts each one together in your browser, and the
+  sounds are synthesized or played from small public-domain (CC0) sample packs.
 
 Nine styles: Synthwave, Techno, Drum and bass, Deep house, Chiptune, Lo-fi, Jazz-hop, Ambient
-and Piano. Each song is composed from scratch: a theme that develops, harmony, an arrangement
-that builds, and a mix.
+and Piano. Each song combines a tune, chords, drums, sounds and a song shape from its style's
+library into a full arrangement that builds, with a mix.
+
+## Where AI was used, and where it wasn't
+
+AI was used to make this tool. It wrote the code, and the built-in tunes, chords and patterns,
+under Frank Force's direction.
+
+AI is not used to make your songs. That is the difference from AI music services, where a
+generative model produces the audio each time. Here, pressing Randomize runs ordinary code that
+picks from the built-in material, arranges it and plays it. There is no model, no prompt and
+nothing sent to an AI service.
 
 ## Your songs are yours
 
@@ -23,6 +37,9 @@ libraries and sample packs. The details are in [OUTPUT.md](OUTPUT.md).
 Serve this folder with any static server and open `index.html` (the bench):
 
     npx serve .                  # or: python -m http.server
+
+Opening `index.html` straight from disk works too, but browsers don't let a page load the sample
+packs that way, so every sound is synthesized.
 
 - **The bench** (`index.html`): pick a style, Randomize, then reroll a part, rearrange, change
   the tempo, key or sounds; ▶ Audition plays one sound alone. Click a track's name in the
@@ -43,7 +60,7 @@ for now, export a WAV. `player.js` and `generator.js` are the early pieces of it
 | File | What |
 |---|---|
 | `src/player/` | The player: song format, instruments (synth.js voices, the sampled piano), effects, bake, playback |
-| `src/generator/` | The styles and the generator's verbs |
+| `src/generator/` | The generator: `studio.js` puts a song together from the layers in `library/studio-*.js`, one file a style; `styles.js` lists the nine styles; `generate.js` holds the verbs |
 | `src/bench/`, `index.html` | The bench |
 | `player.js`, `generator.js` | Built from `src/` by `node build.js`; commit them after changing `src/` |
 | `packs/` | The CC0 sample packs (piano, mallets, kit, bass) |
@@ -55,7 +72,7 @@ for now, export a WAV. `player.js` and `generator.js` are the early pieces of it
 
 ## Develop
 
-    node --test --test-concurrency=1 tests/*.test.js    # every test (about 1.5 hours)
+    node --test --test-concurrency=1 tests/*.test.js    # every test (about 45 minutes)
     node build.js        # rebuild player.js and generator.js
 
 Node 22 or newer.

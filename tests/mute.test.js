@@ -55,6 +55,7 @@ test('a muted export is the whole mix less that part, through the master; nothin
 // Ruling (overnight 11): a window's bounds, from its warm-up. 3 s (the default, the bench's longer window): under
 // 3e-4 (-70 dBFS) anywhere (measured 6.8e-5). 1 s (the bench's first window, heard within a moment of the click):
 // under 3e-2 (-30 dBFS; measured 1.2e-2, the plate's tail from before the warm-up, in the window's first moments)
+// (overnight 22: 4e-2 for the first song: the tune's last words now go into the plate at a section's end, a louder tail; measured 3.3e-2)
 // and under 2e-3 (-54 dBFS) from a second in. Cost if wrong: a mute's first half second carries a trace of the
 // reverb the part left before it, far under the mute's own change, until the longer window takes over.
 test('a window is the whole bake there, from the cache', () =>
@@ -67,7 +68,7 @@ test('a window is the whole bake there, from the cache', () =>
     {
         const exact = silence.length ? P.musicBake(song, { ...opts, silence }).samples : whole;
         for (const at of [.4, 31.3, seconds/2, seconds - 2.5])
-            for (const [warm, bound, later] of [[undefined, 3e-4, 3e-4], [1, 3e-2, 2e-3]])
+            for (const [warm, bound, later] of [[undefined, 3e-4, 3e-4], [1, 4e-2, 2e-3]])
             {
                 const from = Math.round(at*R), until = Math.min(layout.length, from + 3*R), kept = stems.size, where = `${what} at ${at.toFixed(1)} s, warm-up ${warm ?? 'default'}`;
                 const w = P.musicBake(song, { ...opts, silence, from, until, warm, mix });
