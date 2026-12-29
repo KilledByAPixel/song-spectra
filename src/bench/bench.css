@@ -149,3 +149,15 @@ kbd{font:12px ui-monospace,Consolas,monospace;border:1px solid var(--line2);bord
 .djlink{font:600 13px system-ui,sans-serif;color:var(--accent);text-decoration:none;border:1px solid var(--accentSoft);border-radius:999px;padding:3px 11px}
 .djlink:hover{background:var(--accentSoft)}
 .credit{margin-top:40px;color:var(--dim);font-size:12px}.credit a{color:inherit}
+
+/* the GitHub corner: only the triangle takes clicks; the cat waves on hover */
+.github{position:absolute;top:0;right:0;z-index:5;pointer-events:none}
+.github svg{display:block;width:80px;height:80px;fill:var(--accent)}
+.github path{pointer-events:auto}
+.github .arm,.github .cat{fill:var(--bg)}
+.github .arm{transform-origin:130px 106px}
+.github:hover svg,.github:focus-visible svg{filter:brightness(1.2)}
+.github:hover .arm{animation:wave .56s ease-in-out}
+@keyframes wave{0%,100%{transform:rotate(0)}20%,60%{transform:rotate(-25deg)}40%,80%{transform:rotate(10deg)}}
+@media (max-width:640px){.github svg{width:56px;height:56px}}
+@media (prefers-reduced-motion:reduce){.github:hover .arm{animation:none}}
