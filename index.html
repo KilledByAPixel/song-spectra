@@ -28,7 +28,7 @@
 <div class=titlerow><h1>SONG SPECTRA</h1><canvas id=scope aria-hidden=true></canvas></div>
 <div class=sub>
     <span class=display>game music, made for you</span> <a class=djlink href="dj.html">DJ mode ▸</a>
-    <p>Pick a style and press Randomize until you like it, change what you want, then export it as a WAV. Every song you make is yours, free to use for anything.</p>
+    <p>Pick a style and press Randomize until you like it, change what you want, then export it as a WAV or as MIDI. Every song you make is yours, free to use for anything.</p>
 </div>
 
 <section class=panel aria-label="Now playing">
@@ -58,6 +58,7 @@
         <button data-reroll=melody>New melody</button>
         <button data-reroll=chords>New chords</button>
         <button id=rearrange>New arrangement</button>
+        <button id=movement title="The same song, its filters opening and closing in another way">New movement</button>
         <button id=mutate title="One small change (M)">Mutate</button>
     </div>
     <div class=settings>
@@ -77,6 +78,10 @@
             <label for=scale>Scale</label>
             <div class=row><select id=scale></select><button class=pin data-pin=scale title="Keep this scale when randomizing" aria-label="Keep this scale">📌</button></div>
         </div>
+        <div class=setting>
+            <span class=label id=movelabel>Movement</span>
+            <div class="row seg" id=move role=group aria-labelledby=movelabel><button data-move=0>Still</button><button data-move=1>Normal</button><button data-move=2>Dramatic</button></div>
+        </div>
     </div>
 </section>
 
@@ -86,15 +91,16 @@
 </section>
 
 <section class=panel aria-label="Instruments">
-    <div class=panelhead><h2>INSTRUMENTS</h2><p class=hint>Three knobs and a volume each. 🎲 tries a new sound; a Euclid dial spreads a row's hits evenly over its steps.</p></div>
+    <div class=panelhead><h2>INSTRUMENTS</h2><p class=hint>Three knobs, a volume and a filter each. 🎲 tries a new sound; a Euclid dial spreads a row's hits evenly over its steps.</p></div>
     <div id=insts class=insts></div>
 </section>
 
 <section class=panel aria-label="Files">
-    <div class=panelhead><h2>EXPORT</h2><p class=hint>Export a WAV to use the music anywhere.</p></div>
+    <div class=panelhead><h2>EXPORT</h2><p class=hint>A WAV is the finished music, to use anywhere. A MIDI file has the notes only: pick your own sounds.</p></div>
     <div class=files>
         <button id=wav>Export WAV</button>
         <select id=channels aria-label="WAV channels"><option value=stereo>stereo</option><option value=mono>mono</option></select>
+        <button id=midi title="The notes, without the sounds, sweeps and mix, for any music program">Export MIDI</button>
         <label class=loops title="Repeat the song's loop as many times as fit in five minutes before the ending. Off plays it once through">Extend <input id=loops type=checkbox></label>
         <label class=loops title="Play every piano part on the sampled upright (CC0 samples) instead of the synthesized piano, the default: what you hear and export, not the song">Real piano samples <input id=realpiano type=checkbox></label>
     </div>
@@ -133,6 +139,7 @@
 <script src=src/generator/styles.js></script>
 <script src=src/generator/generate.js></script>
 <script src=src/wav.js></script>
+<script src=src/midi.js></script>
 <script src=src/bench/bench.js></script>
 </body>
 </html>

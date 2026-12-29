@@ -49,9 +49,10 @@ const musicRate = 44100;     // the sample rate of everything the player makes
 const songMaxSeconds = 300;  // a song is cut to this length
 const songLimits = { instruments: 16, patterns: 128, sections: 32, order: 64, notes: 512,
     sectionPatterns: 32, chords: 64, knobs: 8, patternBars: 16, sectionBars: 64,
-    songNotes: 100000, pedals: 64, auto: 24, autoPoints: 8, moves: 3 }; // (every list's cap together still allowed millions of notes: layout stops here; patterns 128 since 2026-11-27, where 64 was nearly reached)
+    songNotes: 100000, pedals: 64, auto: 24, autoPoints: 16, moves: 3 }; // (every list's cap together still allowed millions of notes: layout stops here; patterns 128 since 2026-11-27, where 64 was nearly reached)
 // what a curve (section.auto) or a movement (instrument.move) may move, each with its curve's range
-const songCurveRange = { cutoff: [0, 1], vol: [0, 2], pan: [-1, 1], echo: [0, 2], reverb: [0, 2] };
+// (hp, overnight 23: the bass filtered out, 0 none of it to 1, the instrument's own hp where there is no curve)
+const songCurveRange = { hp: [0, 1], cutoff: [0, 1], vol: [0, 2], pan: [-1, 1], echo: [0, 2], reverb: [0, 2] };
 const songMoveShapes = ['sine', 'tri', 'drift'];
 const songDefaultScale = [0,3,5,7,10];
 
@@ -4380,8 +4381,24 @@ function effectWobbleRun(left, right, at, stop, a1, b1, a2, b2, k1, k2, wow, flu
 }
 
 // gentle 2-pole high-pass cleanup on an instrument or reverb bus (amount 0..1 -> 45..760 Hz)
+// (amount a curve, a function of the sample, overnight 23: the bass thinning out before a drop. Where it is 0 the sound is untouched, bit for bit; the
+// first .05 of it fades from the sound as it is to the filtered one, in 6 ms or more, so nothing clicks as it leaves 0 or comes back)
 function* effectHighpassSteps(buffer, amount)
 {
+    if (typeof amount == 'function')
+    {
+        const state = new Float64Array(5); // (and how much of the filtered sound is heard)
+        state[4] = Math.min(1, amount(0)*20);
+        for (let at = 0; at < buffer.length; at += effectSlice)
+        {
+            const stop = Math.min(buffer.length, at + effectSlice);
+            if (Math.abs(state[0]) + Math.abs(state[2]) < 1e-9 && effectSilent(buffer, at, stop))
+                state.fill(0), state[4] = Math.min(1, amount(stop)*20);
+            else
+                effectHighpassMoving(buffer, at, stop, amount, state), yield;
+        }
+        return;
+    }
     if (amount <= 0)
         return;
     const fc = 45*2**(amount*4.1), a = Math.exp(-2*Math.PI*fc/musicRate);
@@ -4397,6 +4414,24 @@ function* effectHighpassSteps(buffer, amount)
         effectHighpassRun(buffer, at, stop, a, state);
         yield;
     }
+}
+
+function effectHighpassMoving(buffer, from, stop, amount, state)
+{
+    let y1 = state[0], x1 = state[1], y2 = state[2], x2 = state[3], m0 = state[4];
+    for (let at = from; at < stop; at += 64)
+    {
+        const end = Math.min(stop, at + 64), v = amount(end), m1 = Math.max(m0 - .25, Math.min(m0 + .25, 1, v*20)), a = Math.exp(-2*Math.PI*45*2**(v*4.1)/musicRate), step = (m1 - m0)/(end - at);
+        for (let i = at, m = m0; i < end; ++i, m += step)
+        {
+            const s = buffer[i];
+            y1 = a*(y1 + s - x1); x1 = s;
+            y2 = a*(y2 + y1 - x2); x2 = y1;
+            m0 == 1 && m1 == 1 ? buffer[i] = y2 : (m0 || m1) && (buffer[i] = s + (y2 - s)*m);
+        }
+        m0 = m1;
+    }
+    state[0] = y1, state[1] = x1, state[2] = y2, state[3] = x2, state[4] = m0;
 }
 
 function effectHighpassRun(buffer, from, stop, a, state)
@@ -4699,7 +4734,7 @@ const musicWindowWarm = 3, musicWindowGrid = 256;
 // list it was made from, the validated song and the finish's gain
 // options.renders: a Map to keep note renders in from one bake to the next (a preview's,
 // then its whole song's; a song, then the song with new drums), up to musicRenderKeep
-// samples. A render taken from it is the one this bake would have made.
+// samples (or the Map's own keep_). A render taken from it is the one this bake would have made.
 const musicRenderKeep = 8e6;
 
 // THE INSTRUMENT CACHE (overnight 4): options.stems, a
@@ -4735,7 +4770,7 @@ const musicStemMix = ['vol', 'pan', 'chorus', 'ensemble', 'echo', 'reverb', 'mov
 //     place in the layout, from the loop's start, so it runs on through the intro and the ending,
 //     and a preview's is its song's. drift: three sines of different whole cycles, their phases
 //     from the song's seed and the instrument's number.
-// Returns { cutoff, vol, pan, echo, reverb }, each a function of the sample giving the value
+// Returns { hp, cutoff, vol, pan, echo, reverb }, each a function of the sample giving the value
 // itself (vol in place of instrument.vol, and so on), or null for a thing that never moves (the
 // cutoff's is null only where there is nothing to filter); and cutoffKey, what makes the cutoff
 // what it is, for the instrument cache. looping: past the song's end is the loop's start again.
@@ -4769,7 +4804,7 @@ function musicCurves(song, layout, k, looping = false)
 
     for (const param of Object.keys(songCurveRange))
     {
-        const own = instrument[param], cutoff = param == 'cutoff', pan = param == 'pan', product = !cutoff && !pan, moves = (instrument.move || []).filter(m => m.param == param);
+        const low = param == 'hp', own = low ? instrument.hp || 0 : instrument[param], cutoff = param == 'cutoff', pan = param == 'pan', product = !cutoff && !pan && !low, moves = (instrument.move || []).filter(m => m.param == param);
 
         // each section's entries for this: [times, values]
         const places = sections.map(({ section }, position) =>
@@ -4811,7 +4846,7 @@ function musicCurves(song, layout, k, looping = false)
             }
             if (entries.length)
                 return line(entries[0], i);
-            if (pan)
+            if (pan || low)
                 return own;
             const { section, start, end } = sections[p], sweep = song.sections[section].sweep,
                 a = sweep ? sweep[0] + (sweep[1] - sweep[0])*Math.min(1, Math.max(0, (i - start)/(end - start))) : 1;
@@ -4836,8 +4871,10 @@ function musicCurves(song, layout, k, looping = false)
             let x = base(i);
             for (const [depth, w] of waves)
                 product ? x *= Math.max(0, 1 + depth*w(i)) : x += depth*w(i);
-            return cutoff ? Math.min(1, Math.max(0, x)) : pan ? Math.min(1, Math.max(-1, x)) : x;
+            return cutoff || low ? Math.min(1, Math.max(0, x)) : pan ? Math.min(1, Math.max(-1, x)) : x;
         };
+        if (low)
+            curves.hpKey = [sections.map((s, p) => [s.start, s.end, places[p]]), moves, [layout.loopStart, layout.loopEnd], moves.length ? [song.seed, k] : null, looping, song.loop];
         if (cutoff)
             curves.cutoffKey = [sections.map((s, p) => [s.start, s.end, song.sections[s.section].sweep || null, places[p]]), moves,
                 moves.length ? [layout.loopStart, layout.loopEnd] : null, moves.some(m => m.shape == 'drift') ? [song.seed, k] : null, looping, song.loop];
@@ -4934,7 +4971,7 @@ const musicKickTypes = ['akick', 'boomkick', 'punchkick'];
 // hash), its notes as laid out (time, pitch, length, velocity, section gain), when each lets
 // go under the pedal, where each is choked, the kick hits it pumps on, what its cutoff follows
 // (musicCurves), and the buffer's length and timing. Anything else that reaches the track belongs here.
-function musicStemKey(instrument, renderCtx, notes, release, nextChoke, kickTimes, layout, length, changes, cutoffKey, nextMono)
+function musicStemKey(instrument, renderCtx, notes, release, nextChoke, kickTimes, layout, length, changes, cutoffKey, nextMono, hpKey)
 {
     const own = {};
     for (const k of Object.keys(instrument).sort())
@@ -4944,7 +4981,7 @@ function musicStemKey(instrument, renderCtx, notes, release, nextChoke, kickTime
             instrument.chokeGroup ? nextChoke(instrument.chokeGroup, n.time) : nextMono ? nextMono(n.time) : null]),
         instrument.pump && instrument.pumpMode == 'kick' ? kickTimes : null,
         cutoffKey, instrument.phaser ? [layout.loopStart, layout.loopEnd] : null,
-        instrumentInfo(instrument).mute == 'chord' ? changes : null]);
+        instrumentInfo(instrument).mute == 'chord' ? changes : null, hpKey || null]);
 }
 
 // THE SAMPLE LOOPS (the overnight 6 performance pass): plain functions, not loops inside
@@ -5269,7 +5306,7 @@ function* musicBakeSteps(input, options = {})
 
         // the instrument cache: this track's key, and the track if it is kept (see musicStemKeep)
         const stemKey = stems && musicStemKey(instrument, renderCtx, notes, release, nextChoke, kickTimes, layout, length, muteChanges, curves.cutoffKey,
-            monoVoice ? time => nextMono(k, time) : null);
+            monoVoice ? time => nextMono(k, time) : null, curves.hpKey);
         let stem = stemKey && stems.get(stemKey);
         if (stem && (stem.render >= renderBudget || stem.mix >= mixBudget))
             stem = undefined; // (a fresh bake would have run out part way: render it as one)
@@ -5315,7 +5352,7 @@ function* musicBakeSteps(input, options = {})
                         shared.size_ = (shared.size_ || 0) + samples.length;
                         for (const [k, s] of shared)
                         {
-                            if (shared.size_ <= musicRenderKeep)
+                            if (shared.size_ <= (shared.keep_ || musicRenderKeep))
                                 break;
                             shared.delete(k);
                             shared.size_ -= s.length;
@@ -5401,8 +5438,8 @@ function* musicBakeSteps(input, options = {})
         if (!stem && instrument.phaser > 0)
             yield* effectPhaserSteps(work, instrument.phaser, 2*layout.barSteps*layout.stepSamples, layout.loopStart, layout.loopEnd);
 
-        if (!stem && instrument.hp > 0)
-            yield* effectHighpassSteps(work, instrument.hp);
+        if (!stem && (curves.hp || instrument.hp > 0))
+            yield* effectHighpassSteps(work, curves.hp || instrument.hp);
 
         // the gated reverb (overnight 3), on this instrument's own hits
         !stem && instrument.gate > 0 && (yield* effectGateSteps(work, notes.map(n => n.time).sort((a, b) => a - b), instrument.gate));
@@ -5683,6 +5720,7 @@ function musicWantPacks(song, base = 'packs/')
 //            instrument cache, overnight 4): a change to one instrument renders only that one
 //   renders  a Map to keep note renders in between bakes (bake.js), so a song changed a
 //            little bakes quicker after the one before
+//   hold     asked before each slice of the bake: true puts it off a moment (several songs baking, one before another: dj.js)
 //   onpreview  called once, quick, when the preview is baked and can play
 //   onready  called once, when the bake is done
 //   onerror  called once if the bake fails part way (music.error holds why; nothing plays)
@@ -5719,6 +5757,7 @@ function musicLoad(input, options = {})
         stall = 0, // seconds this play has waited, held, for the song (music.stalled)
         longer = false; // a second, longer preview is baking (a slow machine)
     const bakeStarted = performance.now();
+    let putOff = 0; // ms the bake waited its turn (options.hold): no part of how fast it goes
 
     const music =
     {
@@ -5844,7 +5883,7 @@ function musicLoad(input, options = {})
         preview = baked;
         music.previewFrom = windowed ? baked.from/musicRate : 0;
         music.preview = music.previewFrom + baked.samples[0].length/musicRate;
-        const took = (performance.now() - bakeStarted)/1e3, rate = took/(music.preview - music.previewFrom); // (seconds of baking a second of song, now)
+        const took = (performance.now() - bakeStarted - putOff)/1e3, rate = took/(music.preview - music.previewFrom); // (seconds of baking a second of song, now)
         // (a window's rate is no whole bake's: it reads every track from the cache, and is mostly warm-up. The
         // window plays on from where it starts as the clock goes, so it must last as long as the bakes after it
         // take, and a little)
@@ -5878,7 +5917,7 @@ function musicLoad(input, options = {})
     const finish = baked =>
     {
         Object.assign(music, baked, { notes: baked.layout.notes, ready: true });
-        musicBakeRate = (musicBakeRate + (performance.now() - bakeStarted)/seconds)/2;
+        musicBakeRate = (musicBakeRate + (performance.now() - bakeStarted - putOff)/seconds)/2;
         started ? handOver() : wanted && start();
         preview = opening = 0; // (let go)
         options.onready && options.onready(music);
@@ -6062,7 +6101,8 @@ function musicLoad(input, options = {})
         const channel = typeof MessageChannel == 'function' && new MessageChannel,
             next = () => channel ? channel.port2.postMessage(0) : setTimeout(run, 0),
             // (a window in longer slices, the first longest: heard sooner, while the page draws a few frames late)
-            run = () => music.bakeStep(windowed && !preview ? 100 : windowed && longer ? 25 : 8) || cancelled || music.error ? channel && channel.port1.close() : next();
+            wait = (from = performance.now()) => setTimeout(() => (putOff += performance.now() - from, run()), 20),
+            run = () => !cancelled && options.hold && options.hold() ? wait() : music.bakeStep(windowed && !preview ? 100 : windowed && longer ? 25 : 8) || cancelled || music.error ? channel && channel.port1.close() : next();
         channel && (channel.port1.onmessage = run);
         next();
     }

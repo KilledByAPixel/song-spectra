@@ -1594,7 +1594,10 @@ function studioBuild(t, d, pinned)
     }
 
     // (a band of keys played by hand has no filters to move)
-    const moved = d.sMove && lib.moves && !hands ? studioMovement(lib.moves, d.sMove, { sections, instruments, patterns, trace, form, sung: hook.strategy != 'groove' }) : 'still';
+    // (moves: how much it is to move, pinned.move; undefined: nothing here can)
+    const moves = d.sMove && lib.moves && !hands ? studioMoveAmount(pinned) : undefined;
+    const moved = moves ? studioMovement(lib.moves, d.sMove, { sections, instruments, patterns, trace, form, sung: hook.strategy != 'groove' }, moves) : 'still';
+    moves === 0 && studioStill({ sections, instruments });
 
     arrangeTrace = Object.assign(trace, { studio: { loop: loop.id, hook: hook.id,
         strategy: hook.strategy, pocket: pocket.id, bass: bass.id, comp: comp.id, arp: arp.id, intro: intro.id, form: L.form.id, breakdown: breakdown.id, palette: palette.name, moved, ...(seams.size ? { seams: [...seams].join(' ') } : {}) } });
@@ -1604,7 +1607,7 @@ function studioBuild(t, d, pinned)
         instruments, patterns,
         sections, order: sections.map((s, i) => i), loop: 1, loopEnd: sections.length - 1,
         master: { mixRev: 4, reverbPre: .02, eq: [0, -1.5, -2], ...musicClone(lib.master), ...musicClone(palette.master || {}), ...(palette.eq ? { eq: palette.eq.slice() } : {}) },
-        edit: { style: t.key, pinned, draws: d, palette: palette.name },
+        edit: { style: t.key, pinned, draws: d, palette: palette.name, ...(moves === undefined ? {} : { moves: true }) },
     };
 }
 

@@ -42,8 +42,41 @@ function musicBuild(style, draws, pinned)
     for (const i in vols)
         song.instruments[i] && song.instruments[i].type != 'none' && isFinite(vols[i]) && vols[i] !== null &&
             (song.instruments[i].vol = Math.max(0, Math.min(2, +vols[i])));
+    return musicFilters(song, draws.filter, style);
+}
+
+// THE PERSON'S OWN FILTER on an instrument (overnight 23; draws.filter, kept through every reroll): {offset, still} by its index.
+// offset: -1 (much darker) to 1 (brighter, as far as its sound goes well: musicFilterRoom), 0 as its sound was made; every
+// place the filter goes to in the song moves with it. still: its filter stays where it is, as open as it ever was.
+function musicFilters(song, filters, style)
+{
+    for (const i in filters && typeof filters == 'object' ? filters : {})
+    {
+        const inst = song.instruments[i], { offset = 0, still } = filters[i] || {};
+        if (!inst || inst.type == 'none')
+            continue;
+        const mine = (s, param) => (s.auto || []).filter(a => a.inst == i && a.param == param), waves = (inst.move || []).filter(w => w.param == 'cutoff');
+        if (still)
+        {
+            // (a wave's top is where its sound was made; a tune under a closing filter had been lifted, song.edit.moves)
+            waves.length && (inst.cutoff = Math.round(Math.min(1, (inst.cutoff ?? 1) + Math.max(...waves.map(w => w.depth)))*1000)/1000), inst.move = (inst.move || []).filter(w => w.param != 'cutoff');
+            inst.move.length || delete inst.move;
+            delete inst.phaser;
+            for (const s of song.sections)
+                s.auto && (s.auto = s.auto.filter(a => a.inst != i || a.param != 'cutoff' && a.param != 'hp' && !(a.param == 'vol' && mine(s, 'cutoff').length)), s.auto.length || delete s.auto);
+        }
+        const was = inst.cutoff ?? 1, off = Math.max(-1, Math.min(1, +offset || 0)), by = off < 0 ? 1 + .65*off : 1 + musicFilterRoom(song, +i, style)/was*off;
+        if (by == 1)
+            continue;
+        const scale = v => Math.round(Math.min(1, v*by)*1000)/1000;
+        inst.cutoff = scale(was);
+        (inst.move || []).forEach(w => w.param == 'cutoff' && (w.depth = scale(w.depth)));
+        song.sections.forEach(s => mine(s, 'cutoff').forEach(a => a.points = a.points.map(([b, v]) => [b, scale(v)])));
+    }
     return song;
 }
+// how far over its made place an instrument's filter may be opened: a tune's not at all (none is ever brighter than it was made), nor one with no filter
+const musicFilterRoom = (song, i, style) => (style.partInstruments.melody || []).includes(i) ? 0 : Math.max(0, Math.min(.12, 1 - (song.instruments[i].cutoff ?? 1)));
 
 // A VOICE CAP (overnight 10, the user: "the more voices we have, the more there's a chance that
 // things are going to go wrong"). In a section at most one melodic line sounds beyond the style's
@@ -206,6 +239,32 @@ function setEuclid(song, row, setting)
         draws.euclid[row] = blockEuclidSetting(setting) || [0, 16, 0];
     else
         delete draws.euclid[row];
+    return musicBuild(style, draws, musicClone(song.edit.pinned));
+}
+
+// the same song with its sound moving another way (studio-moves.js); not a note changes
+function newMovement(song, rng = Math.random)
+{
+    const style = musicStyleOf(song), draws = musicClone(song.edit.draws), heard = s => JSON.stringify([s.sections, s.instruments]);
+    if (!song.edit.moves)
+        throw new Error('nothing in this song\'s sound moves');
+    for (let tries = 0; ; ++tries)
+    {
+        draws.sMove = 1 + musicInt(rng, 999999);
+        const next = musicBuild(style, musicClone(draws), musicClone(song.edit.pinned));
+        if (heard(next) != heard(song) || tries > 20)
+            return next;
+    }
+}
+
+// an instrument's own filter, {offset: -1 to 1, still: true or not}, kept through rerolls (musicFilters; {} gives it back to the style)
+function setFilter(song, index, { offset = 0, still = false } = {})
+{
+    const style = musicStyleOf(song), draws = musicClone(song.edit.draws);
+    if (!song.instruments[index])
+        throw new Error('no instrument ' + index);
+    draws.filter ||= {};
+    offset || still ? draws.filter[index] = { offset: Math.max(-1, Math.min(1, +offset || 0)), ...(still ? { still: true } : {}) } : delete draws.filter[index];
     return musicBuild(style, draws, musicClone(song.edit.pinned));
 }
 

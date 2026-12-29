@@ -22,12 +22,16 @@ analyser.smoothingTimeConstant = .75;
 master.connect(analyser);
 analyser.connect(context.destination);
 
-const fade = 3; // seconds of crossfade
+const fade = 3, hurry = .4; // seconds of crossfade, and of a song already fading out when Next is pressed again
 const styleKeys = Object.keys(musicStyles);
 let enabled = new Set(styleKeys);
 
 // a playing song: {music, gain, start (context time), end (when to hand over), style}
 let now = null, next = null, paused = false;
+// the songs after next, their openings only (small; a whole song is some 80 MB), so Next pressed several times in a row has
+// a song each time
+let later = [];
+const laterCount = 2;
 const leaving = []; // songs fading out: each stops when the audio clock passes its stopAt
 const trails = []; // songs stopped whose last notes are still scrolling off the screen
 // the choices of each style's last twelve songs that played, so its next one brings another tune and another opening
@@ -85,15 +89,15 @@ function packsPending(song)
 
 // a new song in one of the lit styles, baking at once
 // (a song that fails to make or bake is marked failed, and tick draws another)
-// quick (the first song): it can start on its opening while the rest bakes, so a click
-// is answered by sound in a moment, not after the whole bake's several seconds of silence
+// It can start on its opening while the rest bakes (ready), so a click on start or on Next is answered in a
+// moment, not after the whole bake's several seconds; whole: all of it is baked
 // packWait (the first song): wait up to that many seconds for its sample packs before baking,
 // so song #1 plays its samples, not the DSP fallbacks (the packs preload while the start screen shows)
 // drawn: a song already made ({ style, song }: the first, made while the start screen shows)
-function bakeNext(quick, packWait, drawn)
+function bakeNext(packWait, drawn)
 {
     const keys = [...enabled], style = drawn ? drawn.style : keys[Math.random()*keys.length|0] || 'techno';
-    const gain = context.createGain(), entry = { style, gain, music: null, ready: false, failed: false };
+    const gain = context.createGain(), entry = { style, gain, music: null, ready: false, whole: false, failed: false, dropped: false };
     gain.gain.value = 0;
     gain.connect(master);
     try
@@ -103,10 +107,12 @@ function bakeNext(quick, packWait, drawn)
         musicWantPacks(entry.song); // (overnight 4: its orchestral packs, for the songs after it)
         const load = () =>
         {
+            if (entry.dropped)
+                return;
             try
             {
-                entry.music = musicLoad(entry.song, { context, destination: gain, quick, onpreview: () => entry.ready = true,
-                    onready: () => entry.ready = true, onerror: () => entry.failed = true });
+                entry.music = musicLoad(entry.song, { context, destination: gain, quick: true, hold: () => waits(entry), onpreview: () => entry.ready = true,
+                    onready: () => entry.ready = entry.whole = true, onerror: () => entry.failed = true });
             }
             catch (e)
             {
@@ -123,6 +129,31 @@ function bakeNext(quick, packWait, drawn)
     return entry;
 }
 
+// a song made ahead that is not wanted any more
+function drop(entry)
+{
+    entry.dropped = true;
+    entry.music && entry.music.cancel();
+    entry.gain.disconnect();
+}
+// the songs ahead: the next, and the ones after it
+function fill()
+{
+    next && next.failed && (drop(next), next = null);
+    later = later.filter(e => !e.failed || drop(e));
+    next ||= later.shift() || bakeNext();
+    while (later.length < laterCount)
+        later.push(bakeNext());
+}
+// whether a song's bake waits its turn: the openings ahead first, one after another, then the rest of the song playing, then
+// the rest of the next one. But the song playing goes before all, if its opening would run out before the rest is baked
+function waits(entry)
+{
+    const ahead = [next, ...later], opening = ahead.find(e => e && !e.ready && !e.failed), at = ahead.indexOf(entry),
+        short = now && !now.whole && now.music.preview - now.music.time < musicBakeRate*now.length/1e3 + 3;
+    return entry == now ? !short && !!opening : at < 0 ? false : !!short || (entry.ready ? !!opening || at > 0 || now && !now.whole : entry != opening);
+}
+
 // when a song ends: its planned end, later by any time it waited, held, for its bake (a quick start on a slow
 // machine: playback.js music.stalled; the final review), or when skip asked, on the clock (a stall must not put that off)
 const endOf = e => Math.min(e.end + (e.music.stalled || 0), e.skipAt ?? Infinity);
@@ -135,7 +166,7 @@ function begin(entry, fadeIn)
         seconds = layout.length/musicRate, loop = (layout.length - layout.loopStart)/musicRate;
     entry.length = seconds, entry.loopStart = layout.loopStart/musicRate, entry.layout = layout;
     music.play(0);
-    entry.start = t;
+    entry.start = t, entry.fadedIn = !!fadeIn;
     // through once; only a very short song goes round its loop once more (the generator's songs, 66 seconds and up, have
     // an ending, and starting over after it sounds like a mistake)
     entry.end = t + seconds + (seconds < 60 ? loop : 0);
@@ -157,7 +188,7 @@ function showSub()
     }
     const s = now.song, style = musicStyles[now.style].name, t = Math.max(0, endOf(now) - context.currentTime);
     $('sub').textContent = `${style} · ${Math.round(s.bpm)} bpm · ${musicKeyName(s.key)} ${musicScaleNames[musicScaleOf(s.scale)] || ''}`;
-    $('next').textContent = paused ? 'paused' : `next song in ${t/60|0}:${String(t%60|0).padStart(2, '0')}` + (next && !next.ready ? ' (baking it)' : '');
+    $('next').textContent = paused ? 'paused' : now.skipAt !== undefined ? 'here comes the next song…' : `next song in ${t/60|0}:${String(t%60|0).padStart(2, '0')}` + (next && !next.ready ? ' (making it)' : '');
 }
 
 // hand over to the next song: it fades in while this one fades out
@@ -170,23 +201,34 @@ function handOver()
     if (old)
     {
         old.gain.gain.cancelScheduledValues(t);
-        old.gain.gain.setValueAtTime(old.gain.gain.value, t);
+        old.gain.gain.setValueAtTime(old.fadedIn ? Math.min(1, (t - old.start)/fade) : 1, t); // (reckoned: a browser may say what was last set, not where a fade is)
         old.gain.gain.linearRampToValueAtTime(0, t + fade);
         old.stopAt = t + fade + .1; // by the audio clock, which a pause stops too
+        old.fadesFrom = [t, old.fadedIn ? Math.min(1, (t - old.start)/fade) : 1];
+        // its own bake, if it still runs, is given up, so the next songs' go faster (what is baked plays on through the fade)
+        old.music.ready || old.music.cancel(true);
+        // Next again while others still fade out: those go now, so there are never three songs at once for long
+        for (const e of leaving)
+            if (e.stopAt > t + hurry + .1)
+            {
+                const [from, level] = e.fadesFrom, gain = e.gain.gain;
+                gain.cancelScheduledValues(t), gain.setValueAtTime(level*Math.max(0, 1 - (t - from)/fade), t), gain.linearRampToValueAtTime(0, t + hurry);
+                e.stopAt = t + hurry + .1;
+            }
         leaving.push(old);
     }
     now = next;
     begin(now, !!old);
     const past = heardDraws[now.style] = heardDraws[now.style] || [];
     past.push(now.song.edit.draws), past.length > 12 && past.shift();
-    next = bakeNext();
+    next = null, fill();
     old && typeof djSongChanged == 'function' && djSongChanged(); // (the visuals: Auto visual moves on)
     return true;
 }
 
 function tick()
 {
-    next && next.failed && (next = bakeNext());
+    now && fill(); // (until the first song plays, start sees to its own)
     if (now && !paused && context.currentTime > endOf(now) - fade)
         handOver();
     // songs that have faded out let go of their audio (their notes scroll on, off the screen)
@@ -199,6 +241,9 @@ function tick()
             leaving[i].gain.disconnect();
             leaving.splice(i, 1);
         }
+    // (and are let go: only the notes visual draws them, and it may not be the one showing)
+    for (let i = trails.length; i--;)
+        context.currentTime - trails[i].stoppedAt > 12 && trails.splice(i, 1);
     showSub();
 }
 
@@ -248,9 +293,11 @@ function drawNotesView(state)
 function drawNotes(entry, begun, w, h, span, lead)
 {
     const music = entry.music;
-    if (!music || !music.notes || entry.length === undefined)
+    // (a song still baking has its notes already: entry.layout, from begin)
+    const notes = music && entry.length !== undefined && (music.notes || entry.layout.notes);
+    if (!notes)
         return 0;
-    const dpr = Math.min(2, devicePixelRatio || 1), song = music.song, rate = musicRate, x0 = w*lead, pxs = w/span,
+    const dpr = Math.min(2, devicePixelRatio || 1), song = entry.song, rate = musicRate, x0 = w*lead, pxs = w/span,
         drumLanes = h*.16, top = h*.18, bottom = h*.8 - drumLanes, back = lead*span, ahead = span*(1 - lead);
 
     // where the song is: its own clock while it plays, carried on by the audio clock once stopped
@@ -259,7 +306,7 @@ function drawNotes(entry, begun, w, h, span, lead)
     if (!entry.range)
     {
         let lo = Infinity, hi = -Infinity;
-        for (const n of music.notes)
+        for (const n of notes)
             if (!drumTypes.has(song.instruments[n.inst].type))
                 lo = Math.min(lo, n.pitch), hi = Math.max(hi, n.pitch);
         lo == Infinity && (lo = 0, hi = 12);
@@ -288,7 +335,7 @@ function drawNotes(entry, begun, w, h, span, lead)
     // begun: only notes that had started by now, or for a stopped song by when it stopped
     const last = !begun ? ahead : music.playing ? 0 : entry.stoppedTime - t;
     let shown = 0;
-    for (const n of music.notes)
+    for (const n of notes)
     {
         const inst = song.instruments[n.inst], dur = Math.max(.06, n.length/rate), d = at(n.time/rate, dur);
         if (d > last || d + dur < -back)
@@ -358,6 +405,13 @@ $('styles').onclick = e =>
     enabled.has(k) ? enabled.size > 1 && enabled.delete(k) : enabled.add(k);
     saveStyles();
     showStyles();
+    // (songs made ahead in a style switched off are let go, so Next never brings one)
+    if (now)
+    {
+        later = later.filter(e => enabled.has(e.style) || drop(e));
+        next && !enabled.has(next.style) && (drop(next), next = null);
+        fill();
+    }
     // (on the start screen, song #1 is drawn already: a style switched off draws it again, from the lit ones)
     if (!$('start').hidden && first && !enabled.has(first.style))
         try { drawFirst(); } catch (e) { first = null; }
@@ -368,11 +422,11 @@ function start()
     $('start').hidden = true;
     context.resume();
     // (song #1 in a style no longer lit is let go: bakeNext draws from the lit ones; Overnight 11, #9)
-    next = bakeNext(true, 1.5, first && enabled.has(first.style) ? first : undefined);
+    next = bakeNext(1.5, first && enabled.has(first.style) ? first : undefined);
     first = null;
     showSub();
     // the first song starts as soon as its opening is baked
-    const wait = setInterval(() => next.failed ? (next = bakeNext(true, 1.5)) : next.ready && (clearInterval(wait), handOver()), 50);
+    const wait = setInterval(() => next.failed ? (next = bakeNext(1.5)) : next.ready && (clearInterval(wait), handOver()), 50);
 }
 
 function pause()
@@ -385,12 +439,14 @@ function pause()
     $('pause').classList.toggle('on', paused);
 }
 
-// skip: the next song now, if it is baked (otherwise as soon as it is)
+// skip: the next song now, also in the middle of a change, if its opening is baked (otherwise as soon as it is)
 function skip()
 {
     if (!now)
         return;
+    paused && pause(); // (Next while paused plays the next song)
     now.skipAt = Math.min(now.skipAt ?? Infinity, context.currentTime + fade);
+    handOver() || showSub();
 }
 
 // (off, like the bench's Save song, until the song format settles: restore its button in dj.html and its onclick line)

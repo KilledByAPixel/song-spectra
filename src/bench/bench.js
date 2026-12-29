@@ -62,12 +62,14 @@ let baked;                        // the sound of the song last baked, to know a
 let playing = false, playFrom = 0;
 let note = '';                    // a message about the song showing, kept when its bake reports
 const renders = new Map;          // note renders kept between bakes (bake.js)
+(navigator.deviceMemory || 8) >= 4 && (renders.keep_ = 4e7); // (overnight 23: every note of a song with a piano, 160 MB at most, forgotten
+                                  // with the song. With less, a filter moved on one part made the part's notes again, ten seconds)
 const stems = new Map;            // each instrument's finished track, kept between bakes (bake.js, overnight 4)
 stems.keep_ = 1.2e8;              // (overnight 11: room for every track of a four-minute song of ten parts, 480 MB at
                                   // most: a mute is heard at once only from tracks at hand)
 // (overnight 12: a new song, from Randomize, a style change or a file, forgets the tracks kept for the songs before:
 // they were kept up to the cap, 480 MB in a tab after a few Randomizes. Undo back to one bakes it again)
-const forgetStems = () => (stems.clear(), stems.size_ = 0);
+const forgetStems = () => (stems.clear(), stems.size_ = 0, renders.clear(), renders.size_ = 0);
 // MUTE AND SOLO (overnight 10, Q6): a row's label in the pattern grid. Click mutes or unmutes it;
 // shift-click solos it (every other row muted); shift-click on the soloed row un-mutes everything.
 // Heard (and exported) only, the song keeps its volumes. (Overnight 11, Task 6: FAST.) A muted row is left
@@ -277,6 +279,9 @@ function show(next, kind = 'keep')
 
 // bake what is heard (the song showing, less what is muted) and play it, from the top or the place now (kind,
 // as show's); notes: what is heard as text, if it is known (a mute: the song last baked's)
+// (the notes and the voices of a song, apart from how they are mixed and filtered)
+const soundsOf = s => JSON.stringify([s.patterns, s.order, s.bpm, s.key, s.scale, s.swing, s.sections.map(({ auto, ...x }) => x), s.instruments.map(x => [x.type, x.knobs, x.octave, x.tune, x.glide, x.voiceRev, x.pack])]);
+let bakedSounds; // (the last baked song's)
 let bakedNotes; // (the song last baked, without what was muted: a change to the mute alone is heard at once)
 let mixed;      // the last whole bake's mix before the master, what it left silent and its song (bakedNotes): a
                 // mute's window starts from it (bake.js A WINDOW FROM A MIX)
@@ -293,7 +298,11 @@ function bakeHeard(kind = 'keep', notes = JSON.stringify({ ...heard, edit: undef
     }
     // (only the mute changed, the song playing: a window from the place first. Not a bake asked for again, baked
     // undefined: a sample pack has come, and the tracks and the mix kept are of the voices before it)
-    const same = notes == bakedNotes, windowed = kind == 'keep' && baked !== undefined && same && !!music && music.playing;
+    // (overnight 23: a change of volume, filter or movement too, whose notes and voices are at hand: only the tracks it touches are made again. And any other
+    // change far into the song, where a preview from the top is not worth its time)
+    const same = notes == bakedNotes, played = soundsOf(heard), late = music && music.playing && music.position > .35*layout.length/layout.beatSamples,
+        windowed = kind == 'keep' && baked !== undefined && (same || played == bakedSounds || late) && !!music && music.playing;
+    bakedSounds = played;
     baked === undefined && (mixed = undefined);
     baked = sound, bakedNotes = notes;
 
@@ -416,6 +425,12 @@ function showSong()
     for (const id of ['bpm', 'key', 'scale'])
         $(id).disabled = !isMade;
 
+    // (a piano, and a band played on keys alone, has no filters to open)
+    const moves = isMade && view.edit.moves, amount = pins.move ?? 1;
+    for (const b of document.querySelectorAll('[data-move]'))
+        b.disabled = !moves, b.classList.toggle('on', !!moves && +b.dataset.move == amount), b.setAttribute('aria-pressed', !!moves && +b.dataset.move == amount);
+    $('move').title = moves ? 'How far the filters open and close through the song. The notes stay the same; the next songs keep it too' : isMade ? 'This song is played on keys alone: it has no filters to open and close' : '';
+    $('movement').disabled = !moves || !amount;
     $('undo').disabled = at <= 0;
     $('redo').disabled = at >= history.length - 1;
 
@@ -470,9 +485,13 @@ function showFacts()
 }
 
 // the instruments: a card a part, three knobs each
+// (cardKeyed: they are worked from the keyboard, so a control keeps the focus when its card is drawn again. After a mouse, Space plays)
+let cardKeyed = false;
+$('insts').addEventListener('pointerdown', () => cardKeyed = false), $('insts').addEventListener('keydown', () => cardKeyed = true);
 function showInstruments()
 {
-    const sounding = new Set(layout.notes.map(n => n.inst));
+    const sounding = new Set(layout.notes.map(n => n.inst)), on = cardKeyed && $('insts').contains(document.activeElement) && document.activeElement,
+        same = on && [...on.attributes].filter(a => a.name.startsWith('data-')).map(a => `[${a.name}="${a.value}"]`).join('');
     $('insts').innerHTML = rowsOf(view).map(([name, group, colour]) =>
     {
         const i = group[0], inst = view.instruments[i];
@@ -484,9 +503,26 @@ function showInstruments()
             <div class=tools><button data-audition=${i} title="Hear this sound alone, dry" aria-label="Audition ${esc(name)}">▶ Audition</button><button data-dice=${i} title="A new sound" aria-label="A new ${esc(name)} sound">🎲</button></div></header>
             ${names.map((n, k) => `<label class=knob>${n}<input type=range min=0 max=1 step=.01 value=${inst.knobs[k] ?? .5} data-knob=${i} data-k=${k}><output>${(inst.knobs[k] ?? .5).toFixed(2)}</output></label>`).join('')}
             <label class="knob vol">volume<input type=range min=0 max=2 step=.05 value=${inst.vol} data-vol=${i}><output>${inst.vol.toFixed(2)}</output></label>
+            ${filterRow(i, inst)}
             ${euclidDial(name)}
         </div>`;
     }).join('');
+    const again = same ? $('insts').querySelectorAll(same) : [];
+    again.length == 1 && again[0].focus({ preventScroll: true });
+}
+
+// an instrument's own filter: a slider from much darker to as bright as its sound goes well (a tune's no brighter than it was
+// made), and for a part whose filter moves in this song, a box to keep it still. Not for drums, nor a song not made here
+const filterText = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+function filterRow(i, inst)
+{
+    if (!made(view) || (instrumentTypes[inst.type] || {}).drum)
+        return '';
+    const set = (view.edit.draws.filter || {})[i] || {}, value = Math.round(Math.max(-1, Math.min(1, +set.offset || 0))*100), tune = (styleOf(view).partInstruments.melody || []).includes(i),
+        open = value <= 0 && (inst.cutoff ?? 1)/(1 + .65*value/100) > .995; // (made with no filter: there is nothing to open)
+    const moves = set.still || (inst.move || []).some(w => w.param == 'cutoff') || view.sections.some(s => (s.auto || []).some(a => a.inst == i && a.param == 'cutoff'));
+    return `<label class="knob filt" title="Left: darker. Right: brighter, where the sound has room for it. 0 is as it was made">filter<input type=range min=-100 max=${tune || open ? 0 : 100} step=5 value=${value} data-filter=${i}><output>${filterText(value)}</output></label>
+            ${moves ? `<label class=moving title="Its filter opens and closes through the song. Off: it stays open">filter moves<input type=checkbox data-moving=${i}${set.still ? '' : ' checked'}></label>` : ''}`;
 }
 
 // a row's Euclid dial: hits over steps, turned; off gives the row back to the style
@@ -685,7 +721,7 @@ function auditionRender(name, group, renderCtx)
                     work[at + k] += samples[k]*amp;
         const run = steps => { for (const s = steps;;) if (s.next().done) break; };
         inst.grit > 0 && run(effectGritSteps(work, inst.grit));
-        inst.cutoff < 1 && run(effectFilterSteps(work, () => inst.cutoff));
+        inst.cutoff < 1 && run(effectFilterSteps(work, () => inst.cutoff, inst.peak));
         for (let k = 0; k < length; ++k)
             out[k] += work[k];
     }
@@ -796,6 +832,17 @@ function exportWav()
     });
 }
 
+// the notes as heard, the same song as the WAV's: once through or extended, without what is muted
+function exportMidi()
+{
+    const names = [], name = `${fileName()}${heard.loopEnd > view.loopEnd ? '-extended' : ''}.mid`;
+    for (const [row, group] of rowsOf(view))
+        for (const k of group)
+            names[k] = row;
+    download(midiBytes(heard, { names, silence: silenced() }), name, 'audio/midi');
+    status(`exported ${name}: the notes only, pick your own sounds in your music program`);
+}
+
 ///////////////////////////////////////////////////////////////////////////////
 // wiring
 
@@ -810,6 +857,7 @@ $('redo').onclick = () => at < history.length - 1 && (note = 'redone', show(hist
 $('randomize').onclick = randomize;
 $('rearrange').onclick = () => change(s => rearrange(s), 'new');
 $('mutate').onclick = () => change(s => mutate(s));
+$('movement').onclick = () => change(s => newMovement(s));
 $('palette').onclick = () => change(nextPalette, 'keep', false);
 for (const b of document.querySelectorAll('[data-reroll]'))
     b.onclick = () => change(s => reroll(s, b.dataset.reroll));
@@ -820,6 +868,9 @@ const repinWith = (key, value) => change(s => repin(s, { ...s.edit.pinned, [key]
 $('bpm').onchange = () => repinWith('bpm', Math.min(240, Math.max(40, Math.round(+$('bpm').value) || 120)));
 $('key').onchange = () => repinWith('key', (+$('key').value + 5)%12 - 5);
 $('scale').onchange = () => repinWith('scale', $('scale').value);
+// (how much it moves: kept for the next songs, as a pinned tempo is; Normal lets it go. Heard from where it plays)
+for (const b of document.querySelectorAll('[data-move]'))
+    b.onclick = () => made(song) && (song.edit.pinned.move ?? 1) == +b.dataset.move || change(s => { const { move, ...rest } = s.edit.pinned; return repin(s, +b.dataset.move == 1 ? rest : { ...rest, move: +b.dataset.move }); });
 for (const p of document.querySelectorAll('.pin'))
     p.onclick = () =>
     {
@@ -834,6 +885,7 @@ for (const p of document.querySelectorAll('.pin'))
 $('insts').addEventListener('input', e =>
 {
     const k = e.target.dataset.knob ?? e.target.dataset.vol;
+    e.target.dataset.filter != undefined && (e.target.nextElementSibling.textContent = filterText(+e.target.value));
     k != undefined && (e.target.nextElementSibling.textContent = (+e.target.value).toFixed(2));
 });
 $('insts').addEventListener('change', e =>
@@ -848,6 +900,13 @@ $('insts').addEventListener('change', e =>
         const next = clone(view);
         group.forEach(g => next.instruments[g].vol = value);
         return commit(next);
+    }
+    const f = e.target.dataset.filter ?? e.target.dataset.moving;
+    if (f != undefined)
+    {
+        const group = (rowsOf(view).find(p => p[1][0] == f) || [0, [+f]])[1], card = e.target.closest('.inst'), box = card.querySelector('[data-moving]'),
+            set = { offset: +card.querySelector('[data-filter]').value/100, still: box ? !box.checked : false };
+        return change(s => group.reduce((t, g) => setFilter(t, g, set), s));
     }
     const i = e.target.dataset.knob;
     if (i == undefined)
@@ -879,6 +938,7 @@ $('timeline').onclick = e =>
 };
 
 $('wav').onclick = exportWav;
+$('midi').onclick = exportMidi;
 // how many more times round the loop before the outro: a new length, the place kept
 $('loops').onchange = () => song && show(current(), 'keep');
 $('realpiano').onchange = () => song && show(current(), 'keep');

@@ -124,6 +124,7 @@ function musicWantPacks(song, base = 'packs/')
 //            instrument cache, overnight 4): a change to one instrument renders only that one
 //   renders  a Map to keep note renders in between bakes (bake.js), so a song changed a
 //            little bakes quicker after the one before
+//   hold     asked before each slice of the bake: true puts it off a moment (several songs baking, one before another: dj.js)
 //   onpreview  called once, quick, when the preview is baked and can play
 //   onready  called once, when the bake is done
 //   onerror  called once if the bake fails part way (music.error holds why; nothing plays)
@@ -160,6 +161,7 @@ function musicLoad(input, options = {})
         stall = 0, // seconds this play has waited, held, for the song (music.stalled)
         longer = false; // a second, longer preview is baking (a slow machine)
     const bakeStarted = performance.now();
+    let putOff = 0; // ms the bake waited its turn (options.hold): no part of how fast it goes
 
     const music =
     {
@@ -285,7 +287,7 @@ function musicLoad(input, options = {})
         preview = baked;
         music.previewFrom = windowed ? baked.from/musicRate : 0;
         music.preview = music.previewFrom + baked.samples[0].length/musicRate;
-        const took = (performance.now() - bakeStarted)/1e3, rate = took/(music.preview - music.previewFrom); // (seconds of baking a second of song, now)
+        const took = (performance.now() - bakeStarted - putOff)/1e3, rate = took/(music.preview - music.previewFrom); // (seconds of baking a second of song, now)
         // (a window's rate is no whole bake's: it reads every track from the cache, and is mostly warm-up. The
         // window plays on from where it starts as the clock goes, so it must last as long as the bakes after it
         // take, and a little)
@@ -319,7 +321,7 @@ function musicLoad(input, options = {})
     const finish = baked =>
     {
         Object.assign(music, baked, { notes: baked.layout.notes, ready: true });
-        musicBakeRate = (musicBakeRate + (performance.now() - bakeStarted)/seconds)/2;
+        musicBakeRate = (musicBakeRate + (performance.now() - bakeStarted - putOff)/seconds)/2;
         started ? handOver() : wanted && start();
         preview = opening = 0; // (let go)
         options.onready && options.onready(music);
@@ -503,7 +505,8 @@ function musicLoad(input, options = {})
         const channel = typeof MessageChannel == 'function' && new MessageChannel,
             next = () => channel ? channel.port2.postMessage(0) : setTimeout(run, 0),
             // (a window in longer slices, the first longest: heard sooner, while the page draws a few frames late)
-            run = () => music.bakeStep(windowed && !preview ? 100 : windowed && longer ? 25 : 8) || cancelled || music.error ? channel && channel.port1.close() : next();
+            wait = (from = performance.now()) => setTimeout(() => (putOff += performance.now() - from, run()), 20),
+            run = () => !cancelled && options.hold && options.hold() ? wait() : music.bakeStep(windowed && !preview ? 100 : windowed && longer ? 25 : 8) || cancelled || music.error ? channel && channel.port1.close() : next();
         channel && (channel.port1.onmessage = run);
         next();
     }

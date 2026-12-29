@@ -1134,8 +1134,24 @@ function effectWobbleRun(left, right, at, stop, a1, b1, a2, b2, k1, k2, wow, flu
 }
 
 // gentle 2-pole high-pass cleanup on an instrument or reverb bus (amount 0..1 -> 45..760 Hz)
+// (amount a curve, a function of the sample, overnight 23: the bass thinning out before a drop. Where it is 0 the sound is untouched, bit for bit; the
+// first .05 of it fades from the sound as it is to the filtered one, in 6 ms or more, so nothing clicks as it leaves 0 or comes back)
 function* effectHighpassSteps(buffer, amount)
 {
+    if (typeof amount == 'function')
+    {
+        const state = new Float64Array(5); // (and how much of the filtered sound is heard)
+        state[4] = Math.min(1, amount(0)*20);
+        for (let at = 0; at < buffer.length; at += effectSlice)
+        {
+            const stop = Math.min(buffer.length, at + effectSlice);
+            if (Math.abs(state[0]) + Math.abs(state[2]) < 1e-9 && effectSilent(buffer, at, stop))
+                state.fill(0), state[4] = Math.min(1, amount(stop)*20);
+            else
+                effectHighpassMoving(buffer, at, stop, amount, state), yield;
+        }
+        return;
+    }
     if (amount <= 0)
         return;
     const fc = 45*2**(amount*4.1), a = Math.exp(-2*Math.PI*fc/musicRate);
@@ -1151,6 +1167,24 @@ function* effectHighpassSteps(buffer, amount)
         effectHighpassRun(buffer, at, stop, a, state);
         yield;
     }
+}
+
+function effectHighpassMoving(buffer, from, stop, amount, state)
+{
+    let y1 = state[0], x1 = state[1], y2 = state[2], x2 = state[3], m0 = state[4];
+    for (let at = from; at < stop; at += 64)
+    {
+        const end = Math.min(stop, at + 64), v = amount(end), m1 = Math.max(m0 - .25, Math.min(m0 + .25, 1, v*20)), a = Math.exp(-2*Math.PI*45*2**(v*4.1)/musicRate), step = (m1 - m0)/(end - at);
+        for (let i = at, m = m0; i < end; ++i, m += step)
+        {
+            const s = buffer[i];
+            y1 = a*(y1 + s - x1); x1 = s;
+            y2 = a*(y2 + y1 - x2); x2 = y1;
+            m0 == 1 && m1 == 1 ? buffer[i] = y2 : (m0 || m1) && (buffer[i] = s + (y2 - s)*m);
+        }
+        m0 = m1;
+    }
+    state[0] = y1, state[1] = x1, state[2] = y2, state[3] = x2, state[4] = m0;
 }
 
 function effectHighpassRun(buffer, from, stop, a, state)

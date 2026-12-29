@@ -45,7 +45,11 @@ button.on{border-color:hsl(var(--hue,190) 90% 62%);background:hsl(var(--hue,190)
 .keys{position:fixed;left:20px;bottom:14px;color:rgba(255,255,255,.35);font-size:12px;}
 .keys a{color:inherit}
 #gl,#fade{display:none}
-#fade{pointer-events:none}
+#fade,#fx{pointer-events:none}
+#fx{display:none}
+body{touch-action:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+.filter{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);background:rgba(10,8,18,.55);border:1px solid var(--line);border-radius:7px;padding:5px 12px;backdrop-filter:blur(6px)}
+.filter input{width:170px;margin:0;accent-color:hsl(var(--hue,190) 90% 62%);cursor:ew-resize}
 body.video .hud,body.video .keys{display:none}
 body.video{cursor:none}
 #show{position:fixed;right:14px;bottom:14px;font-size:12px;padding:5px 11px;display:none;opacity:0;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
@@ -59,6 +63,7 @@ body.video.peek{cursor:auto}
 <canvas id=gl></canvas>
 <canvas id=view></canvas>
 <canvas id=fade></canvas>
+<canvas id=fx></canvas>
 <div class=hud>
     <div>
         <div id=title>…</div>
@@ -77,17 +82,22 @@ body.video.peek{cursor:auto}
             <button id=auto title="A new visual with each song">Auto visual</button>
             <button id=hide title="Hide all this for a clean video (H; H, Esc or a tap brings it back)">Hide (H)</button>
         </div>
+        <div class=row>
+            <label class=filter title="Left: the highs close. Right: the bass goes. Or drag anywhere on the picture, or use the arrow keys">Filter <input id=filter type=range min=-100 max=100 value=0 step=1 aria-label="Filter: left cuts the highs, right cuts the bass"></label>
+            <button id=hold title="Keep the filter where you leave it (or press Shift as you let go). Double-click the picture to open it">Hold</button>
+        </div>
         <div class="row styles" id=styles></div>
     </div>
 </div>
 <button id=show title="Bring back the controls (H or Esc)">Show controls</button>
 <button id=start><div><b>SONG SPECTRA DJ</b><span>Endless generated music, a new song every few minutes. Click to start.</span></div></button>
-<div class=keys>Space pause · N next · V visual · H hide for video · F full screen · Song Spectra by Frank Force · <a href="LICENSE">AGPL-3.0</a> · <a href="OUTPUT.md">songs are yours</a></div>
+<div class=keys>Space pause · N next · V visual · H hide for video · F full screen · drag or ← → filter · Song Spectra by Frank Force · <a href="LICENSE">AGPL-3.0</a> · <a href="OUTPUT.md">songs are yours</a></div>
 
 <script src=player.js></script>
 <script src=generator.js></script>
 <script src=src/bench/dj.js></script>
 <script src=src/bench/dj-visuals.js></script>
+<script src=src/bench/dj-filter.js></script>
 <script src=src/bench/dj-tunnel.js></script>
 <script src=src/bench/dj-ring.js></script>
 <script src=src/bench/dj-particles.js></script>

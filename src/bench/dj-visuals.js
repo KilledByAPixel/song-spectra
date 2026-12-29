@@ -512,8 +512,7 @@ $('visual').onclick = () => djCycle();
 $('auto').onclick = () => djSetAuto(!djAuto);
 $('hide').onclick = () => djSetVideo(true);
 $('show').onclick = () => djSetVideo(false);
-// (a pointer down anywhere in video mode, mouse, pen or touch: the corner button shows; on the button itself its click does the rest)
-addEventListener('pointerdown', e => djVideo && e.target != $('show') && djPeek(true), true);
+// (a click or tap in video mode shows the corner button; a drag plays the filter and shows nothing: dj-filter.js)
 addEventListener('keydown', e =>
 {
     if (e.ctrlKey || e.metaKey || e.altKey)

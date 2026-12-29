@@ -116,7 +116,7 @@ test('section.auto: a good entry is kept, sorted; a bad one is dropped; the list
         assert.strictEqual(of([bad]), undefined, JSON.stringify(bad));
     assert.strictEqual(P.songValidate(song()).sections[0].auto, undefined);
     assert.strictEqual(of(Array(99).fill(good)).length, 24);
-    assert.strictEqual(of([{ ...good, points: Array.from({ length: 50 }, (_, i) => [i/50, 1]) }])[0].points.length, 8);
+    assert.strictEqual(of([{ ...good, points: Array.from({ length: 50 }, (_, i) => [i/50, 1]) }])[0].points.length, 16); // (8 until overnight 23: a filter that opens in steps takes two a step)
     const clamped = of([{ inst: 0, param: 'pan', points: [[-3, -9], [99, 9]] }, { inst: 0, param: 'cutoff', points: [[0, -1], [1, 2]] },
         { inst: 0, param: 'echo', points: [[0, -1], [1, 9]] }]);
     assert.deepStrictEqual(clamped.map(e => e.points), [[[0, -1], [2, 1]], [[0, 0], [1, 1]], [[0, 0], [1, 2]]]);

@@ -7,7 +7,7 @@ A free, open-source music generator: pick a style, generate a song, tweak it, ex
 **[DJ mode](https://killedbyapixel.github.io/song-spectra/dj.html)** play one after another. Nothing to install.
 
 - Pick a style, press Randomize until you like it, tweak if you want.
-- Export it as a WAV.
+- Export it as a WAV, or as a MIDI file to use the notes in another music program.
 - No AI runs when you make a song. Plain code puts each one together in your browser, and the
   sounds are synthesized or played from small public-domain (CC0) sample packs.
 
@@ -42,12 +42,15 @@ Opening `index.html` straight from disk works too, but browsers don't let a page
 packs that way, so every sound is synthesized.
 
 - **The bench** (`index.html`): pick a style, Randomize, then reroll a part, rearrange, change
-  the tempo, key or sounds; ▶ Audition plays one sound alone. Click a track's name in the
+  the tempo, key or sounds; ▶ Audition plays one sound alone. Movement sets how far the filters
+  open and close through a song (Still, Normal, Dramatic), and each instrument has a filter of its own. Click a track's name in the
   pattern grid to mute it; shift-click to solo it (shift-click again brings everything back).
-  Export a WAV.
+  Export a WAV or a MIDI file.
 - **DJ mode** (`dj.html`): endless music, one new song after another in the styles you light,
   with visuals (notes, a shader tunnel, a radial spectrum, particles). Space pauses, N skips,
-  V changes the visual, H hides everything for a clean screen recording, F goes full screen.
+  V changes the visual, H hides everything for a clean screen recording, F goes full screen. Drag
+  across the picture to play a filter over the music: left closes the highs, right takes the bass
+  out, up and down sets how much it rings.
 
 ## Someday: music in games
 

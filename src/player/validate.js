@@ -20,9 +20,10 @@ const musicRate = 44100;     // the sample rate of everything the player makes
 const songMaxSeconds = 300;  // a song is cut to this length
 const songLimits = { instruments: 16, patterns: 128, sections: 32, order: 64, notes: 512,
     sectionPatterns: 32, chords: 64, knobs: 8, patternBars: 16, sectionBars: 64,
-    songNotes: 100000, pedals: 64, auto: 24, autoPoints: 8, moves: 3 }; // (every list's cap together still allowed millions of notes: layout stops here; patterns 128 since 2026-11-27, where 64 was nearly reached)
+    songNotes: 100000, pedals: 64, auto: 24, autoPoints: 16, moves: 3 }; // (every list's cap together still allowed millions of notes: layout stops here; patterns 128 since 2026-11-27, where 64 was nearly reached)
 // what a curve (section.auto) or a movement (instrument.move) may move, each with its curve's range
-const songCurveRange = { cutoff: [0, 1], vol: [0, 2], pan: [-1, 1], echo: [0, 2], reverb: [0, 2] };
+// (hp, overnight 23: the bass filtered out, 0 none of it to 1, the instrument's own hp where there is no curve)
+const songCurveRange = { hp: [0, 1], cutoff: [0, 1], vol: [0, 2], pan: [-1, 1], echo: [0, 2], reverb: [0, 2] };
 const songMoveShapes = ['sine', 'tri', 'drift'];
 const songDefaultScale = [0,3,5,7,10];
 
