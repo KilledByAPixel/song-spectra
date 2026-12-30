@@ -931,8 +931,8 @@ function synthBassRun(out, from, stop, voice, state, sag, fall)
             const sub = Math.sin(2 * Math.PI * pSub), x = r2 ? Math.tanh(preDrive * saws[j]) * preNorm * .75 : saws[j];
             const v3 = x - l2, v1 = a1 * l1 + a2 * v3, filtered = l2 + a2 * l1 + a3 * v3;
             l1 = 2 * v1 - l1, l2 = 2 * filtered - l2;
-            const amp = i < atkSamples ? i / atkSamples :
-                i < holdSamples ? 1 - .18 * bite * (1 - sag[i - atkSamples]) : fall[i - holdSamples];
+            // (the attack and the sag go on under the release, so it falls from the level the note had: the leads and pads below too)
+            const amp = (i < atkSamples ? i / atkSamples : 1 - .18 * bite * (1 - sag[i - atkSamples])) * (i < holdSamples ? 1 : fall[i - holdSamples]);
             out[i] = r2 ? (filtered * .62 + sub * .5) * amp * .3 :
                 Math.tanh(drive * (filtered * .72 + sub * .42)) * amp * .28;
         }
@@ -1137,8 +1137,7 @@ function synthLeadRun(out, from, stop, voice, state, bloom, fall)
         let l1 = lp.ic1, l2 = lp.ic2;
         for (let j = 0; j < count; ++j)
         {
-            const i = b + j, amp = i < atkSamples ? i / atkSamples :
-                i < holdSamples ? .78 + .22 * bloom[i - atkSamples] : fall[i - holdSamples] * .78;
+            const i = b + j, amp = (i < atkSamples ? i / atkSamples : .78 + .22 * bloom[i - atkSamples]) * (i < holdSamples ? 1 : fall[i - holdSamples]);
             const x = r2 ? Math.tanh(.7 * sum[j]) * 1.5 : sum[j], v3 = x - l2, v1 = a1 * l1 + a2 * v3, y = l2 + a2 * l1 + a3 * v3;
             l1 = 2 * v1 - l1, l2 = 2 * y - l2;
             // (rev 2: a pulse narrower than half has an offset; the blocker takes it out)
@@ -1202,9 +1201,7 @@ function* synthBrassSteps(k, pitch, seconds, velBucket, rev)
             phases[v] = p;
             s += (2 * p - 1 - synthBlep(p, dt)) * (v == 1 ? .42 : .29);
         }
-        const amp = i < atkSamples ? i / atkSamples :
-            i < holdSamples ? 1 :
-            Math.max(0, 1 - (i - holdSamples) / relSamples) ** 1.5;
+        const amp = (i < atkSamples ? i / atkSamples : 1) * (i < holdSamples ? 1 : Math.max(0, 1 - (i - holdSamples) / relSamples) ** 1.5);
 
         out[i] = r2 ? synthSVFLp(lp, Math.tanh(.7 * s) * 1.5) * amp * .2 : Math.tanh(1.25 * synthSVFLp(lp, s)) * amp * .2;
         if ((i & 4095) === 4095) yield;
@@ -1277,7 +1274,7 @@ function synthPadRun(out, from, stop, voice, state, rise, fall)
         }
         for (let j = 0; j < count; ++j)
         {
-            const i = b + j, amp = i < atkSamples ? rise[i] : i < holdSamples ? 1 : fall[i - holdSamples];
+            const i = b + j, amp = (i < atkSamples ? rise[i] : 1) * (i < holdSamples ? 1 : fall[i - holdSamples]);
             out[i] = sum[j] * amp * .14;
         }
     }
@@ -1379,7 +1376,7 @@ function synthStringsRun(out, from, stop, voice, state, d0, d1, d2, rise, fall)
             wet += line[k1 & mask]*(1 - t1) + line[(k1 + 1) & mask]*t1;
             wet += line[k2 & mask]*(1 - t2) + line[(k2 + 1) & mask]*t2;
             w = (w + 1) & mask;
-            const amp = i < atkSamples ? rise[i] : i < holdSamples ? 1 : fall[i - holdSamples], x = dry*.35 + wet*.33;
+            const amp = (i < atkSamples ? rise[i] : 1) * (i < holdSamples ? 1 : fall[i - holdSamples]), x = dry*.35 + wet*.33;
             y1 = x - x1 + dcR*y1, x1 = x;
             out[i] = y1*amp*.2;
         }
