@@ -186,7 +186,8 @@ function songValidate(input)
             .map(m => ({ param: m.param, shape: m.shape, bars: number(m.bars, .25, 64, 4), depth: number(m.depth, 0, 1, 0), phase: number(m.phase, 0, 1, 0) }))
             .filter(m => m.depth);
         moves.length && (instrument.move = moves);
-        if (typeof x.pack == 'string' && musicApprovedPacks.includes(x.pack))
+        // (overnight 24: or a person's own sound, by its mark, and only where that sound has been given in this tab: instruments.js musicRegisterOwn)
+        if (typeof x.pack == 'string' && (musicApprovedPacks.includes(x.pack) || /^user:[0-9a-f]{8}$/.test(x.pack) && musicPackRegistry.has(x.pack)))
             instrument.pack = x.pack;
         return instrument;
     });
@@ -395,6 +396,17 @@ function musicRegisterPack(bytes)
     if (!musicApprovedPacks.includes(pack.id))
         throw new Error('pack: not an approved id: ' + pack.id);
     const entry = Object.freeze({ id: pack.id, rev: pack.rev, hash: pack.hash, decoderRev: pack.decoderRev, pack });
+    musicPackRegistry.set(pack.id, entry);
+    return entry;
+}
+
+// register a person's own sound (overnight 24): a pack as src/own.js makes it, already samples, under the mark of its bytes (user:1234abcd). It is
+// never fetched and never in a song: songValidate keeps the mark only where the sound is registered. Returns its entry.
+function musicRegisterOwn(pack)
+{
+    if (!/^user:[0-9a-f]{8}$/.test(pack.id))
+        throw new Error('pack: not a mark of an own sound: ' + pack.id);
+    const entry = musicPackRegistry.get(pack.id) || Object.freeze({ id: pack.id, rev: pack.rev, hash: pack.hash, decoderRev: pack.decoderRev, pack });
     musicPackRegistry.set(pack.id, entry);
     return entry;
 }
@@ -2876,6 +2888,29 @@ const synthSampledSteps = fallback => function* (k, pitch, seconds, velBucket = 
     return yield* (pack ? samplerRenderSteps(pack.pack, pitch, velBucket, seconds) : fallback(k, pitch, seconds, velBucket, rev));
 };
 
+// OVERNIGHT 24: A PERSON'S OWN SOUND (own.js; its pack is registered by musicRegisterOwn, without it a voice of ours stands in). Its knobs: start, how far
+// in it begins, up to half of it; ring, how long it goes on past the note's end, up to 1.5 s (a drum's: how much of it is heard); soft, how slowly it
+// comes in, up to .3 s; and a fourth, its tuning, two octaves either way (.5: as it was tuned)
+const synthOwnSteps = (drum, fallback) => function* (k, pitch, seconds, velBucket = 2, rev, pack)
+{
+    if (!pack)
+        return yield* fallback(k, pitch, seconds, velBucket, rev);
+    const p = pitch + ((k[3] ?? .5) - .5)*48, zone = samplerZone(pack.pack, Math.round(p)), layer = zone.layers[0], step = 2**((p - zone.root - zone.cents/100)/12)*pack.pack.sampleRate/musicRate,
+        // (of what can be heard of it: a note without a loop is eight seconds at most, sampler.js)
+        skip = Math.floor(.5*k[0]*Math.min(8*musicRate, (layer.loopStart || layer.data.length)/step)), ring = drum ? 0 : .03 + 1.47*k[1]*k[1], held = drum ? 0 : seconds + ring,
+        whole = yield* samplerRenderSteps(pack.pack, p, velBucket, held ? held + skip/musicRate : 0),
+        length = Math.min(whole.length - skip, drum ? k[1] < 1 ? Math.round((.03 + 2*k[1]*k[1])*musicRate) : Infinity : Math.round(held*musicRate)), out = whole.slice(skip, skip + Math.max(0, length));
+    // in: 2 ms where it begins past its start, more if soft; out: over the ring (a drum's: its last third), and the last 5 ms whatever it is
+    const up = Math.round(((skip ? .002 : 0) + .3*k[2]*k[2])*musicRate), from = drum ? k[1] < 1 ? Math.round(out.length*.67) : out.length : Math.round(seconds*musicRate), last = Math.round(.005*musicRate);
+    for (let i = 0; i < up && i < out.length; ++i)
+        out[i] *= .5 - .5*Math.cos(Math.PI*i/up);
+    for (let i = from, n = out.length - from; i < out.length; ++i)
+        out[i] *= .5 + .5*Math.cos(Math.PI*(i - from + 1)/n);
+    for (let i = Math.max(0, out.length - last); i < out.length; ++i)
+        out[i] *= (out.length - i)/last;
+    return out;
+};
+
 // (overnight 9) a revised voice's top softened: its finished note through a fixed low-pass at hz,
 // two 2-pole sections (24 dB an octave; -6 dB at hz), as a speaker or a body would. The user rated these voices harsh
 // "in the higher treble area"; tools/brilliance.js measures each (the 6-12 kHz share)
@@ -2975,6 +3010,8 @@ Object.assign(instrumentTypes, {
     // overnight 10: the upright (double) bass, plucked (packs/dbass.mgpk, CC0 VSCO 2 CE), for Jazz-hop;
     // a warm woody pluck (synthUprightSteps) until its pack is registered. Monophonic: a note is
     // cut where the next begins, and damped at its own end (bake.js, mono)
+    own:       { hold: 1, own: 1, sampled: 'own', knobNames: ['start', 'ring', 'soft'], renderSteps: synthOwnSteps(false, synthBellSteps) },
+    ownhit:    { drum: 1, own: 1, sampled: 'own', knobNames: ['start', 'length', 'soft'], renderSteps: synthOwnSteps(true, synthWoodSnareSteps) },
     dbass:     { mono: 1, sampled: 'dbass', knobNames: ['tone', 'length', 'pluck'], renderSteps: synthSampledSteps(synthUprightSteps) },
     sbass:  { hold: 1, knobNames: ['grit', 'bite', 'release'],    renderSteps: synthBassSteps },
     slead:  { hold: 1, glideSpan: 5, knobNames: ['tone', 'softness', 'detune'], renderSteps: synthSoftened(synthLeadSteps, synthLeadSoftHz) },
@@ -3216,6 +3253,18 @@ function songLayout(song)
     // the order, through its warp (bake.js musicCurves)
     Object.defineProperty(layout, 'timeAt', { value: (position, bar) => maps[position].warp(bar*barSteps) });
     return Object.defineProperty(layout, 'stepAt', { value: stepAt });
+}
+
+// THE LOOP BY ITSELF (overnight 24; a file that repeats without a gap): the song up to its loop's end, laid out with the notes before the loop left out.
+// Baked round the loop (no ending) and cut at layout.loopStart, it starts with the echo and the room of its own end. (Not the loop's sections as a song of
+// their own: a note's small differences are drawn from its place in the song, so those would be other notes than the ones heard.)
+// song: validated. Returns { song, layout }, as musicBake's option laid takes them
+function songLoopOnly(song)
+{
+    const cut = { ...song, order: song.order.slice(0, song.loopEnd) }, layout = songLayout(cut);
+    // (by the section they are in: a first note played a little early is the loop's too, and begins with it)
+    layout.notes = layout.notes.filter(n => n.position >= song.loop).map(n => n.time < layout.loopStart ? { ...n, time: layout.loopStart } : n);
+    return { song: cut, layout };
 }
 
 // THE SONG AS HEARD ONCE THROUGH (a file, the tool's playing): the intro, the loop (the order
@@ -5711,7 +5760,8 @@ function musicWantPacks(song, base = 'packs/')
 //   manual   do not bake on its own: the game calls music.bakeStep(ms) every frame
 //   quick    bake the opening first and play that while the rest bakes (above)
 //   quickBeat  with quick: a beat the preview must reach well past (where a play will start)
-//   window   with quick and ending: the preview is a window from quickBeat (A WINDOW above)
+//   window   with quick and ending: the preview is a window from quickBeat (A WINDOW above); a number: its first piece so many seconds long (a change that
+//            touches every track takes longer to go on from there)
 //   silence  instruments left out of what is heard (bake.js SILENCE)
 //   keepMix  keep the whole bake's mix before the master (music.mix, music.silence: bake.js KEEPMIX)
 //   mix      a window's: an earlier load of this song (its mix and silence) to work from (bake.js A WINDOW FROM A MIX)
@@ -5740,7 +5790,7 @@ function musicLoad(input, options = {})
         // (a window: from the beat, if there is room for one before the end)
         windowFrom = Math.max(0, (options.quickBeat || 0)*plan.beatSamples/musicRate),
         windowed = !!options.quick && !!options.window && ending && windowFrom < seconds - 2,
-        quickSeconds = windowed ? Math.min(seconds, windowFrom + musicWindowFirst.seconds) : options.quick && !options.window ? (options.quickBeat || 0)*plan.beatSamples/musicRate +
+        quickSeconds = windowed ? Math.min(seconds, windowFrom + (+options.window > 1 ? +options.window : musicWindowFirst.seconds)) : options.quick && !options.window ? (options.quickBeat || 0)*plan.beatSamples/musicRate +
             Math.min(24, Math.max(6, 3 + 2*musicBakeRate*seconds/1e3)) : 0,
         quick = windowed || quickSeconds > 0 && quickSeconds < seconds,
         renderCtx = musicRenderContext(),
@@ -5752,6 +5802,8 @@ function musicLoad(input, options = {})
 
     let context, gain, whole, opening, preview, voices = [], volume = 1, wanted = 0, from = 0,
         startTime = 0, started = 0, cancelled = 0,
+        round = null, // an ending's loop to go round (music.around): { from, to } in seconds
+        around = null, // it, for a play that goes round it (one started past its end goes on to the song's end)
         held = null, // a preview that runs out first: { at: the song second it fades out at, time: the context time it does }
         resuming = null, // a hold being left: { at, time (as held's), until: the context time the song resumes, a moment ahead }
         stall = 0, // seconds this play has waited, held, for the song (music.stalled)
@@ -5794,8 +5846,8 @@ function musicLoad(input, options = {})
         // play from a beat of the song (the top by default); a song already playing
         // restarts. Before the bake is done, it starts when it is, or quick, at once on
         // the preview if that reaches the beat. other: a load of this song playing on this
-        // context, to take over from where it is (FROM ANOTHER LOAD; the beat is then its)
-        play(beat = 0, other = null)
+        // context, to take over from where it is (FROM ANOTHER LOAD; the beat is then its), so many beats further on (shift: its sections have moved)
+        play(beat = 0, other = null, shift = 0)
         {
             music.stop();
             wanted = 1;
@@ -5803,7 +5855,7 @@ function musicLoad(input, options = {})
             if (other && other.playing && audio() && context.state == 'running' && (music.ready || preview))
             {
                 buffered();
-                const at = context.currentTime + musicLead, offset = other.timeAt(at);
+                const at = context.currentTime + musicLead, offset = Math.max(0, other.timeAt(at) + shift*plan.beatSamples/musicRate);
                 from = offset*musicRate/plan.beatSamples;
                 if (music.ready || canPreview())
                     return other.stop(musicFollowFade, at), follow(at, offsetOf(from));
@@ -5816,7 +5868,7 @@ function musicLoad(input, options = {})
         stop(fade = .015, at)
         {
             wanted = started = 0;
-            held = resuming = null;
+            held = resuming = around = null;
             fadeOut(fade, at ?? (context && context.currentTime));
         },
 
@@ -5832,8 +5884,29 @@ function musicLoad(input, options = {})
 
         // (from a play until a stop, sounding or waiting on a gesture; an ending's, until it ends)
         get playing() { return !!started && !music.ended; },
+        // (overnight 24) an ending's song goes round its loop as it plays, for a tool where the loop is being chosen: [from, to] in beats, or null, and it goes
+        // on to its end. Heard at once, and it may be moved while it plays. What rings at the loop's end is cut there (a bake round the loop, a file of it by
+        // itself, carries it over: layout.js songLoopOnly)
+        get around() { return round && [round.from, round.to].map(s => s*musicRate/plan.beatSamples); },
+        set around(beats)
+        {
+            const next = beats && beats[1] > beats[0] ? { from: beats[0]*plan.beatSamples/musicRate, to: Math.min(seconds, beats[1]*plan.beatSamples/musicRate) } : null;
+            if (!ending || (next && next.from + ' ' + next.to) == (round && round.from + ' ' + round.to))
+                return;
+            round = next;
+            // (a play on the whole song goes on from where it is, on a voice that knows the loop; one on a preview, when the song takes over)
+            if (started && music.ready)
+            {
+                buffered();
+                const at = context.currentTime + musicLead, offset = songTime(at);
+                fadeOut(musicFollowFade, at), follow(at, offset);
+            }
+            else if (started)
+                goRound(songTime(context.currentTime));
+        },
+
         // an ending played to its last sample
-        get ended() { return ending && !!started && music.ready && context.currentTime - startTime >= music.samples[0].length/musicRate; },
+        get ended() { return ending && !around && !!started && music.ready && context.currentTime - startTime >= music.samples[0].length/musicRate; },
 
         get volume() { return volume; },
         set volume(v)
@@ -5866,8 +5939,11 @@ function musicLoad(input, options = {})
         // a moment ahead, until the moment it does (resuming): the time never runs backwards)
         const r = resuming && at < resuming.until ? resuming : null,
             t = r ? Math.max(0, r.at - Math.max(0, r.time - at)) : held && at >= held.time ? held.at : Math.max(0, at - startTime);
-        return t < seconds || ending ? t : loopSeconds + (t - loopSeconds)%(seconds - loopSeconds);
+        return ending ? wrapped(t) : t < seconds ? t : loopSeconds + (t - loopSeconds)%(seconds - loopSeconds);
     };
+    // the loop a play goes round from a place on (seconds), and a place past its end, round it
+    const goRound = at => around = round && at < round.to - .02 ? round : null;
+    const wrapped = t => around && t >= around.to ? around.from + (t - around.from)%(around.to - around.from) : t;
     // where a play from a beat starts, in seconds, and whether the preview reaches it (an ending's whole song: up to its
     // ring-out's end, so a load taking over in the ring-out carries on there. Overnight 11's final review: it was the
     // song's end, the ring-out's start, and a mute clicked while it rang out played the ring-out again)
@@ -5934,19 +6010,35 @@ function musicLoad(input, options = {})
     // the buffer the next voice plays: made before a time is read to start it at (a whole song's takes a while to
     // fill, a tenth of a second or more on a loaded machine: started after it, the start time had passed, and the one
     // it took over from had already faded out at it, a moment's silence)
-    const buffered = () => music.ready ? whole ||= bufferOf(music.samples) : opening ||= bufferOf(preview.samples);
+    // (a song going round a loop: a buffer of its own for that loop, the moment before the loop's end faded into the one before its start, so that what comes
+    // round is in step with what it goes on to. Never the buffer being played: a browser may have taken a copy of it)
+    const buffered = () =>
+    {
+        if (!music.ready)
+            return opening ||= bufferOf(preview.samples);
+        if (whole && seam == round)
+            return whole;
+        whole = bufferOf(music.samples), seam = round;
+        if (round)
+            for (let c = 0, n = Math.round(.012*musicRate), from = Math.round(round.from*musicRate), to = Math.round(round.to*musicRate); c < whole.numberOfChannels; ++c)
+                for (let i = 0, d = whole.getChannelData(c); i < n; ++i)
+                    d[to - n + i] = d[to - n + i]*(1 - (i + 1)/n) + (d[from - n + i] || 0)*(i + 1)/n;
+        return whole;
+    };
+    let seam = null; // (the loop the whole song's buffer was made for)
 
     // a buffer playing from an offset, through a gain of its own for fading; the whole
     // song loops, the preview plays once
     const voice = (when, offset, level) =>
     {
         const source = context.createBufferSource(), fader = context.createGain();
+        goRound(offset);
         if (music.ready)
         {
             source.buffer = buffered();
-            source.loop = !ending;
-            source.loopStart = loopSeconds;
-            source.loopEnd = seconds;
+            source.loop = !ending || !!around;
+            source.loopStart = around ? around.from : loopSeconds;
+            source.loopEnd = around ? around.to : seconds;
         }
         else
         {
@@ -6033,7 +6125,7 @@ function musicLoad(input, options = {})
         // the preview ran out and faded at a bar line: the song picks up from that bar
         if (held && at >= held.time)
         {
-            const from = held.at;
+            const from = wrapped(held.at);
             stall += at - held.time; // (counted to the resume moment: music.stalled takes off what is still to come)
             resuming = { at: from, time: held.time, until: at };
             fadeOut(.015, at);

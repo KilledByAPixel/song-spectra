@@ -1628,6 +1628,29 @@ const synthSampledSteps = fallback => function* (k, pitch, seconds, velBucket = 
     return yield* (pack ? samplerRenderSteps(pack.pack, pitch, velBucket, seconds) : fallback(k, pitch, seconds, velBucket, rev));
 };
 
+// OVERNIGHT 24: A PERSON'S OWN SOUND (own.js; its pack is registered by musicRegisterOwn, without it a voice of ours stands in). Its knobs: start, how far
+// in it begins, up to half of it; ring, how long it goes on past the note's end, up to 1.5 s (a drum's: how much of it is heard); soft, how slowly it
+// comes in, up to .3 s; and a fourth, its tuning, two octaves either way (.5: as it was tuned)
+const synthOwnSteps = (drum, fallback) => function* (k, pitch, seconds, velBucket = 2, rev, pack)
+{
+    if (!pack)
+        return yield* fallback(k, pitch, seconds, velBucket, rev);
+    const p = pitch + ((k[3] ?? .5) - .5)*48, zone = samplerZone(pack.pack, Math.round(p)), layer = zone.layers[0], step = 2**((p - zone.root - zone.cents/100)/12)*pack.pack.sampleRate/musicRate,
+        // (of what can be heard of it: a note without a loop is eight seconds at most, sampler.js)
+        skip = Math.floor(.5*k[0]*Math.min(8*musicRate, (layer.loopStart || layer.data.length)/step)), ring = drum ? 0 : .03 + 1.47*k[1]*k[1], held = drum ? 0 : seconds + ring,
+        whole = yield* samplerRenderSteps(pack.pack, p, velBucket, held ? held + skip/musicRate : 0),
+        length = Math.min(whole.length - skip, drum ? k[1] < 1 ? Math.round((.03 + 2*k[1]*k[1])*musicRate) : Infinity : Math.round(held*musicRate)), out = whole.slice(skip, skip + Math.max(0, length));
+    // in: 2 ms where it begins past its start, more if soft; out: over the ring (a drum's: its last third), and the last 5 ms whatever it is
+    const up = Math.round(((skip ? .002 : 0) + .3*k[2]*k[2])*musicRate), from = drum ? k[1] < 1 ? Math.round(out.length*.67) : out.length : Math.round(seconds*musicRate), last = Math.round(.005*musicRate);
+    for (let i = 0; i < up && i < out.length; ++i)
+        out[i] *= .5 - .5*Math.cos(Math.PI*i/up);
+    for (let i = from, n = out.length - from; i < out.length; ++i)
+        out[i] *= .5 + .5*Math.cos(Math.PI*(i - from + 1)/n);
+    for (let i = Math.max(0, out.length - last); i < out.length; ++i)
+        out[i] *= (out.length - i)/last;
+    return out;
+};
+
 // (overnight 9) a revised voice's top softened: its finished note through a fixed low-pass at hz,
 // two 2-pole sections (24 dB an octave; -6 dB at hz), as a speaker or a body would. The user rated these voices harsh
 // "in the higher treble area"; tools/brilliance.js measures each (the 6-12 kHz share)
@@ -1727,6 +1750,8 @@ Object.assign(instrumentTypes, {
     // overnight 10: the upright (double) bass, plucked (packs/dbass.mgpk, CC0 VSCO 2 CE), for Jazz-hop;
     // a warm woody pluck (synthUprightSteps) until its pack is registered. Monophonic: a note is
     // cut where the next begins, and damped at its own end (bake.js, mono)
+    own:       { hold: 1, own: 1, sampled: 'own', knobNames: ['start', 'ring', 'soft'], renderSteps: synthOwnSteps(false, synthBellSteps) },
+    ownhit:    { drum: 1, own: 1, sampled: 'own', knobNames: ['start', 'length', 'soft'], renderSteps: synthOwnSteps(true, synthWoodSnareSteps) },
     dbass:     { mono: 1, sampled: 'dbass', knobNames: ['tone', 'length', 'pluck'], renderSteps: synthSampledSteps(synthUprightSteps) },
     sbass:  { hold: 1, knobNames: ['grit', 'bite', 'release'],    renderSteps: synthBassSteps },
     slead:  { hold: 1, glideSpan: 5, knobNames: ['tone', 'softness', 'detune'], renderSteps: synthSoftened(synthLeadSteps, synthLeadSoftHz) },

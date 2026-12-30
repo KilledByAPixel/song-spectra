@@ -1708,7 +1708,7 @@ function studioBuild(t, d, pinned)
     moves === 0 && studioStill({ sections, instruments });
 
     arrangeTrace = Object.assign(trace, { studio: { loop: loop.id, hook: hook.id,
-        strategy: hook.strategy, pocket: pocket.id, bass: bass.id, comp: comp.id, arp: arp.id, intro: intro.id, form: L.form.id, breakdown: breakdown.id, palette: palette.name, moved, ...(seams.size ? { seams: [...seams].join(' ') } : {}) } });
+        strategy: hook.strategy, pocket: pocket.id, bass: bass.id, comp: comp.id, arp: arp.id, intro: intro.id, form: L.form.id, breakdown: breakdown.id, palette: palette.name, moved, ...(trace.builds && trace.builds.length ? { builds: trace.builds } : {}), ...(seams.size ? { seams: [...seams].join(' ') } : {}) } });
     return {
         v: 1, name: d.name, bpm: d.bpm, key, scale, parallel: false,
         beatsPerBar: 4, swing: d.swing, seed: d.variationSeed,
@@ -12103,25 +12103,25 @@ studioLibrary.piano =
 // first big opening is in its verses, one long one from the first bar to the first chorus, in its intro, or in the verses with the choruses
 // breathing in their second half. wave: how deep the slow waves go; bars: their lengths. beat: how often a part's filter moves in time, half
 // a bar or a bar. door: how often the band goes muffled for the bar before a chorus. phaser, pan, throws: a share of songs, a width, a height. ring: how much the chords' filter
-// sings at its edge as it opens (instrument.peak, .35: 1 dB; the tunes' never does). more: the sweeps of studioSweeps (overnight 23), below
+// sings at its edge as it opens (instrument.peak, .35: 1 dB; the tunes' never does). more: the sweeps of studioSweeps (overnight 23), below. big: the big build (overnight 24), below that
 const studioMoves =
 {
     synthwave: { ring: .35, start: { bass: .15, lead: .3, chords: .1, arp: .1, second: .2 }, plans: { verse: 2, long: 3, intro: 3, breath: 2 }, wave: .16, bars: [2, 4, 8], beat: .25, on: ['chords'], door: .35, phaser: .35, pan: .28, throws: 2,
-        more: { chorus: { breathe: 3, answer: 3, sink: 2 }, dip: 0.7, closed: 0.1, steps: .15, fall: .35, under: .3, thin: .4, hats: true } },
+        more: { chorus: { breathe: 3, answer: 3, sink: 2 }, dip: 0.7, closed: 0.1, steps: .15, fall: .35, under: .3, thin: .4, hats: true }, big: { share: .8, twice: 0, drums: 1, hold: .5 } },
     house:     { ring: .35, start: { bass: .15, lead: .28, chords: .1, arp: .1, second: .2 }, plans: { verse: 2, long: 3, intro: 3, breath: 3 }, wave: .16, bars: [2, 4, 8], beat: .45, on: ['chords'], door: .45, phaser: .35, pan: .28, throws: 2,
-        more: { chorus: { breathe: 2, answer: 3, steps: 2, sink: 1 }, dip: 0.75, closed: 0.05, steps: .3, fall: .4, under: .35, thin: .5, hats: true } },
+        more: { chorus: { breathe: 2, answer: 3, steps: 2, sink: 1 }, dip: 0.75, closed: 0.05, steps: .3, fall: .4, under: .35, thin: .5, hats: true }, big: { share: .85, twice: .15, drums: 1, hold: .6 } },
     techno:    { ring: .35, start: { bass: .15, lead: .2, chords: .1, arp: .1, second: .15 }, riff: true, plans: { verse: 2, long: 3, intro: 3, breath: 3 }, wave: .18, bars: [2, 4, 8], beat: .65, on: ['lead', 'chords'], door: .4, phaser: 0, pan: .3, throws: 2,
-        more: { chorus: { breathe: 2, answer: 3, steps: 3, sink: 1 }, dip: 0.7, closed: 0, steps: .4, fall: .4, under: .35, thin: .5, hats: true } },
+        more: { chorus: { breathe: 2, answer: 3, steps: 3, sink: 1 }, dip: 0.7, closed: 0, steps: .4, fall: .4, under: .35, thin: .5, hats: true }, big: { share: .9, twice: .35, drums: 1, hold: .6 } },
     dnb:       { ring: .35, start: { bass: .15, lead: .3, chords: .1, arp: .1, second: .2 }, plans: { verse: 2, long: 2, intro: 3, breath: 3 }, wave: .16, bars: [2, 4, 8], beat: .3, on: ['chords'], door: .4, phaser: .3, pan: .3, throws: 2,
-        more: { chorus: { breathe: 2, answer: 3, steps: 2, sink: 1 }, dip: 0.7, closed: 0.05, steps: .25, fall: .35, under: .3, thin: .45, hats: true } },
+        more: { chorus: { breathe: 2, answer: 3, steps: 2, sink: 1 }, dip: 0.7, closed: 0.05, steps: .25, fall: .35, under: .3, thin: .45, hats: true }, big: { share: .85, twice: .3, drums: 1, hold: .5 } },
     lofi:      { start: { bass: .25, lead: .32, chords: .18, arp: .2, second: .3 }, plans: { verse: 2, long: 3, intro: 3 }, wave: .12, bars: [4, 8], beat: 0, on: [], door: .25, phaser: .35, pan: .2, throws: 1.9,
-        more: { chorus: { breathe: 2, answer: 3, sink: 3 }, dip: 0.6, closed: 0.2, steps: 0, fall: .35, under: .3, thin: 0, hats: true, long: 2 } },
+        more: { chorus: { breathe: 2, answer: 3, sink: 3 }, dip: 0.6, closed: 0.2, steps: 0, fall: .35, under: .3, thin: 0, hats: true, long: 2 }, big: { share: .4, twice: 0, drums: .5, hold: 0, soft: true } },
     jazzhop:   { start: { bass: .27, lead: .35, chords: .2, arp: .2, second: .32 }, plans: { verse: 2, long: 3, intro: 3 }, wave: .1, bars: [4, 8], beat: 0, on: [], door: .2, phaser: 0, pan: .2, throws: 1.9,
-        more: { chorus: { breathe: 1, answer: 3, sink: 3 }, dip: 0.5, closed: 0.25, steps: 0, fall: .3, under: .2, thin: 0, hats: true, long: 2 } },
+        more: { chorus: { breathe: 1, answer: 3, sink: 3 }, dip: 0.5, closed: 0.25, steps: 0, fall: .3, under: .2, thin: 0, hats: true, long: 2 }, big: { share: .35, twice: 0, drums: .5, hold: 0, soft: true } },
     ambient:   { start: { bass: .22, lead: .32, chords: .17, arp: .2, second: .3 }, plans: { verse: 2, long: 3, intro: 3 }, wave: .16, bars: [8, 16], beat: 0, on: [], door: 0, phaser: .35, pan: .35, throws: 1.9,
-        more: { chorus: { answer: 3, sink: 3 }, dip: 0.5, closed: 0.1, steps: 0, fall: .4, under: .3, thin: 0 } },
+        more: { chorus: { answer: 3, sink: 3 }, dip: 0.5, closed: 0.1, steps: 0, fall: .4, under: .3, thin: 0 }, big: { share: .5, twice: 0, drums: 0, hold: 0, swell: true } },
     chiptune:  { start: { bass: .3, lead: .4, chords: .25, arp: .2, second: .35 }, plans: { verse: 2, long: 3, intro: 3 }, wave: .12, bars: [4, 8], beat: .25, on: ['chords'], door: .2, phaser: 0, pan: .2, throws: 1.7,
-        more: { chorus: { breathe: 2, answer: 3, steps: 1, sink: 1 }, dip: 0.55, closed: 0.15, steps: .1, fall: .25, under: .2, thin: 0, hats: true } },
+        more: { chorus: { breathe: 2, answer: 3, steps: 1, sink: 1 }, dip: 0.55, closed: 0.15, steps: .1, fall: .25, under: .2, thin: 0, hats: true }, big: { share: .45, twice: 0, drums: 1, hold: .3 } },
 };
 
 const studioMoveSlots = { bass: 4, lead: 5, chords: 6, arp: 7, second: 9 };
@@ -12230,7 +12230,10 @@ function studioMovement(m, seed, { sections, instruments, patterns, trace, form,
                 put(s, i, 'cutoff', [[0, own(i)], [half, own(i)], [half + .5, value(.15)], [half + 3, own(i)], [n, own(i)]]);
             }
     });
-    m.more && studioSweeps(m, seed, { sections, trace, all, sounds, peak, own, curves, put, live, starts, opens, doors, sung, thin: i => instruments[i].hp || 0 }, more);
+    const thin = i => instruments[i].hp || 0, builds = m.big ? studioBuilds(m.big, seed, { sections, trace, sounds, peak, live, own }, more) : [];
+    m.more && studioSweeps(m, seed, { sections, trace, all, sounds, peak, own, curves, put, live, starts, opens, doors, sung, thin, landed: new Set(builds.map(x => x.into)) }, more);
+    builds.forEach(x => studioBigBuild(x, m, { sections, sounds, own, curves, put, live, sung, thin }, more));
+    trace.builds = builds;
     // (an ending goes on as dark as the section before it was left)
     const tail = sections[sections.length - 1], prior = sections[sections.length - 2];
     trace[trace.length - 1].kind == 'ending' && (tail.auto || []).filter(a => a.param == 'cutoff').forEach(a =>
@@ -12264,7 +12267,7 @@ function studioMovement(m, seed, { sections, instruments, patterns, trace, form,
 //   thin: the bass, and the kick with it, thins away over the last bars before a chorus and is back on the one (section.auto hp)
 //   hats: where the band goes muffled for the bar before a chorus (door), and in a dip, hats, snare and percussion go under with it, and are bright on the one
 // closed: how far the parts close, 0 their start in an opening, 1 as open as their sound is
-function studioSweeps(m, seed, { sections, trace, all, sounds, peak, own, curves, put, live, starts, opens, doors, sung, thin }, more)
+function studioSweeps(m, seed, { sections, trace, all, sounds, peak, own, curves, put, live, starts, opens, doors, sung, thin, landed }, more)
 {
     const x = m.more, rng = musicSeeded(seed*31 + 7), crowns = sections.map((s, k) => k).filter(peak), last = crowns[crowns.length - 1], used = [];
     const under = s => all.filter(([slot, i]) => sounds(s, i) && (slot != 'lead' || m.riff || !sung) && own(i) - Math.min(own(i), starts(slot)) > .12);
@@ -12277,7 +12280,7 @@ function studioSweeps(m, seed, { sections, trace, all, sounds, peak, own, curves
 
     sections.forEach((s, k) =>
     {
-        const n = s.bars, kind = trace[k].kind, crown = peak(k), next = trace[k + 1] && trace[k + 1].kind, draw = [rng(), rng(), rng(), rng()], parts = under(s), dips = crown && draw[3] < x.dip;
+        const n = s.bars, kind = trace[k].kind, crown = peak(k), next = trace[k + 1] && trace[k + 1].kind, draw = [rng(), rng(), rng(), rng()], parts = under(s), dips = crown && draw[3] < x.dip && !landed.has(k);
         if (kind == 'ending' || n < 4)
             return;
         const open = opens.get(k), door = doors.has(k);
@@ -12374,6 +12377,85 @@ function studioSweeps(m, seed, { sections, trace, all, sounds, peak, own, curves
     });
 }
 
+// THE BIG BUILD (overnight 24; Frank: "suddenly the filter comes in and then it has like a slow build-up ... and then suddenly like it comes back on fully").
+// Before a chorus the whole band goes muffled within a beat, the drums with it, and opens over 8 bars or 16, slowly at first; it is still over a quarter closed
+// when the chorus lands, everything open at once. In some the kick and the bass are gone for the last beat or bar. One a song (twice: the share of songs with
+// a second, two choruses on at least), so that it stays an event. Where the section before the chorus is a short break, it starts in the one before that.
+//   share: of songs; drums: how far they go under, 0 to 1; hold: the share of builds whose kick and bass stop; soft: closed only half; swell: down and up
+//   again over the bars, nothing to land. Every other sweep there steps aside, and the chorus it lands in does not dip
+const studioBuildDrums = [0, 1, 2, 3], studioBuildLengths = [16, 8];
+function studioBuilds(big, seed, { sections, trace, sounds, peak, live, own }, more)
+{
+    const rng = musicSeeded(seed*17 + 5), draw = [rng(), rng(), rng(), rng()], places = [];
+    sections.forEach((s, k) =>
+    {
+        const into = k + 1;
+        if (into >= sections.length || !peak(into) || peak(k))
+            return;
+        // (how far back it can go: over sections that are no chorus and no intro)
+        let from = k, bars = s.bars;
+        while (bars < 8 && from > 0 && !peak(from - 1) && trace[from - 1].kind != 'intro')
+            bars += sections[--from].bars;
+        const length = studioBuildLengths.find(n => n <= bars && (n < 16 || draw[2] < .6));
+        // (two parts at least that have somewhere to go, from its first bar on: one alone is no band)
+        const band = at => [4, 5, 6, 7, 9].filter(i => live(i) && sounds(sections[at], i) && own(i) > (i == 5 ? .5 : .34)).length > 1;
+        trace[k].kind != 'intro' && length && band(from) && band(k) && places.push({ into, bars: length, from: k, chance: rng() });
+    });
+    if (!places.length || draw[0] >= (more ? big.soft || big.swell ? Math.min(1, big.share*(1 + more)) : 1 : big.share))
+        return [];
+    // (rather a later chorus than the first: the song has been heard by then)
+    const main = places[Math.min(places.length - 1, Math.floor(places.length*Math.pow(draw[1], .6)))], others = places.filter(p => Math.abs(places.indexOf(p) - places.indexOf(main)) > 1 || Math.abs(p.into - main.into) > 3);
+    return [main, ...(others.length && draw[3] < big.twice*(1 + more) ? [others[0]] : [])].map(p => ({ into: p.into, bars: p.bars, hold: p.chance < big.hold ? p.chance < big.hold*.4 ? 1 : .25 : 0 }));
+}
+function studioBigBuild({ into, bars, hold }, m, { sections, sounds, own, curves, put, live, sung, thin }, more)
+{
+    const big = m.big, shut = { 0: .2, 1: .16, 2: .16, 3: .16, 4: .15, 5: sung && !m.riff ? .36 : .2, 6: .16, 7: .16, 9: .24 };
+    const closed = i => { const o = own(i), low = Math.min(o, shut[i] - .03*more*(i != 5 || !sung ? 1 : 0)); return i < 4 ? o - (o - low)*big.drums : big.soft && i != 5 ? Math.min(o, low + .08) : low; };
+    // how open it is, 0 closed to 1, x of the way: still over a quarter to go when the chorus lands (the 13K game's own trick)
+    const top = big.swell ? 1 : .72 - .07*more, rise = x => top*Math.pow(x, 1.25), steps = [0, .2, .4, .6, .8, 1];
+    // the sections it goes over, the last one first: [the section, the build's bar where the section starts]
+    const over = [];
+    for (let k = into - 1, end = bars; end > 0; end -= sections[k--].bars)
+        over.unshift([sections[k], end - sections[k].bars]);
+    for (const i of [...studioBuildDrums, 4, 5, 6, 7, 9])
+    {
+        const o = own(i), low = closed(i);
+        if (!live(i) || i < 4 && !big.drums)
+            continue;
+        // (a sound made dark has nowhere to go: it stands still under the others)
+        const still = o - low < .05;
+        // (where the part comes from: as open as it was left)
+        const values = b => low + (o - low)*rise(Math.max(0, b)/bars), dive = big.swell ? 2 : .25;
+        over.forEach(([s, start], j) =>
+        {
+            if (!sounds(s, i))
+                return;
+            if (still)
+                return curves(s, i, 'cutoff').length ? put(s, i, 'cutoff', [[0, o], [s.bars, o]]) : 0;
+            const n = s.bars, zero = Math.max(0, -start), was = (curves(s, i, 'cutoff')[0] || { points: [[0, o], [n, o]] }).points, before = zero > 0 ? was.filter(p => p[0] < zero) : [];
+            const points = start > 0 ? [[0, values(start)]] : [...before, ...(zero ? [[zero, before.length ? before[before.length - 1][1] : o]] : [[0, big.swell ? o : low + (o - low)*.6]]), [zero + dive, big.swell ? low : values(dive)]];
+            for (const x of steps)
+                x*bars - start > points[points.length - 1][0] + .3 && x*bars - start < n && points.push([x*bars - start, values(x*bars)]);
+            put(s, i, 'cutoff', [...points.slice(-14), [n, values(start + n)]]);
+            // (the low end stays: the bass is there, under the filter)
+            curves(s, i, 'hp').length && put(s, i, 'hp', [[0, thin(i)], [n, thin(i)]]);
+        });
+    }
+    // what it lands in stays open for its first half: a sweep of the chorus's own waits until then
+    const chorus = sections[into], half = chorus.bars >= 8 ? chorus.bars/2 : chorus.bars;
+    for (const i of [4, 5, 6, 7, 9])
+        curves(chorus, i, 'cutoff').forEach(a => a.points = [[0, own(i)], [half, own(i)], ...a.points.filter(p => p[0] > half + .5)].concat(half < chorus.bars && a.points[a.points.length - 1][0] <= half + .5 ? [[chorus.bars, own(i)]] : []));
+    // the tune is followed under the filter; the kick and the bass stop for the last beat, or the last bar, and are back on the one
+    const [s, start] = over[over.length - 1], n = s.bars;
+    sung && sounds(s, 5) && put(s, 5, 'vol', [[0, start > 0 ? 1.15 : 1], ...(start > 0 ? [] : [[Math.max(.25, -start + .25), 1.2]]), [n, 1]]);
+    for (const i of [0, 4])
+        if (hold && !big.swell && sounds(s, i))
+        {
+            const was = (curves(s, i, 'vol')[0] || { points: [[0, 1], [n, 1]] }).points.filter(p => p[0] < n - hold), at = was.length ? was[was.length - 1][1] : 1;
+            put(s, i, 'vol', [...(was.length ? was : [[0, at]]), [n - hold, at], [n - hold, 0], [n, 0]]);
+        }
+}
+
 for (const key in studioMoves)
     studioLibrary[key].moves = studioMoves[key];
 
@@ -12449,8 +12531,119 @@ function musicBuild(style, draws, pinned)
     for (const i in vols)
         song.instruments[i] && song.instruments[i].type != 'none' && isFinite(vols[i]) && vols[i] !== null &&
             (song.instruments[i].vol = Math.max(0, Math.min(2, +vols[i])));
-    return musicFilters(song, draws.filter, style);
+    // (the swing chosen stays with the song when its pin is let go, as a tempo does)
+    pinned && pinned.swing != undefined && (draws.swung = pinned.swing);
+    return musicArranged(musicFeel(musicFilters(musicOwn(song, draws.own), draws.filter, style), { ...pinned, swing: draws.swung }));
 }
+
+// THE PERSON'S OWN ARRANGEMENT (overnight 24; draws.arrange, kept through every reroll and setting): { order, loop, loopEnd, of }: which of the song's own
+// sections plays when (a section may be there twice, or not at all), and where the loop starts and ends, as song.order, song.loop and song.loopEnd. The
+// sections themselves stay as they were made. of: the sections it was made for: a change that makes others lets it go (New arrangement does, and now
+// and then Mutate).
+const arrangeSections = song => song.sections.map(s => s.name + s.bars).join(' ');
+const arrangeOf = song => ({ order: song.order.slice(), loop: song.loop, loopEnd: song.loopEnd });
+function musicArranged(song)
+{
+    const draws = song.edit.draws, a = draws.arrange;
+    if (a && a.of == arrangeSections(song))
+        song.order = a.order.slice(), song.loop = a.loop, song.loopEnd = a.loopEnd;
+    else
+        delete draws.arrange;
+    return song;
+}
+
+// a song arranged so (null: as it was made). Throws, with a plain message, what would not fit
+function setArrange(song, arrange)
+{
+    // (nothing is built again: the sections are there, and only when they play changes. As made: each once, the first before the loop, the last after it)
+    arrange && arrangeFits(song, arrange);
+    const next = musicClone(song), last = next.sections.length - 1;
+    next.order = next.sections.map((s, i) => i), next.loop = 1, next.loopEnd = last;
+    next.edit.draws.arrange = arrange && { order: arrange.order.slice(), loop: arrange.loop, loopEnd: arrange.loopEnd, of: arrangeSections(song) };
+    return musicArranged(next);
+}
+function arrangeFits(song, { order })
+{
+    if (order.length > songLimits.order)
+        throw new Error(`no room: a song has ${songLimits.order} sections at most`);
+    if (order.reduce((sum, k) => sum + song.sections[k].bars, 0)*60/song.bpm*(song.beatsPerBar || 4) > songMaxSeconds)
+        throw new Error('no room: a song is 5 minutes long at most');
+}
+
+// one change to an arrangement { order, loop, loopEnd }, at a place in the order (at): move it to another (to), copy it (the copy right after it), delete
+// it, or have the loop start or end with it. The loop's ends go with their sections, and it always holds one. Returns the arrangement and the place (at)
+// of the section changed
+function arrangeEdit({ order, loop, loopEnd }, what, at, to = at)
+{
+    const next = order.slice(), section = order[at], inside = at >= loop && at < loopEnd;
+    if (section === undefined)
+        throw new Error('no section there');
+    if (what == 'start')
+        return { order: next, loop: at, loopEnd: Math.max(loopEnd, at + 1), at };
+    if (what == 'end')
+        return { order: next, loop: Math.min(loop, at), loopEnd: at + 1, at };
+    if (what == 'copy')
+        return next.splice(at + 1, 0, section), { order: next, loop: loop + (at < loop), loopEnd: loopEnd + (at < loopEnd), at: at + 1 };
+    if (what == 'delete' && order.length < 2)
+        throw new Error('the last section stays: a song needs one');
+    // (taken out: what is after it moves up)
+    next.splice(at, 1);
+    at < loop && --loop, at < loopEnd && --loopEnd;
+    if (what == 'delete')
+        return loop >= loopEnd && (loop = Math.min(loop, next.length - 1), loopEnd = loop + 1), { order: next, loop, loopEnd, at: Math.min(at, next.length - 1) };
+    // (and put in at its new place: at an end of the loop, on the side it came from)
+    to = Math.max(0, Math.min(next.length, to));
+    next.splice(to, 0, section);
+    if (loop == loopEnd) // (it was the whole loop: the loop goes with it)
+        return { order: next, loop: to, loopEnd: to + 1, at: to };
+    const within = to > loop && to < loopEnd || inside && (to == loop || to == loopEnd);
+    within ? ++loopEnd : to <= loop && (++loop, ++loopEnd);
+    return { order: next, loop, loopEnd, at: to };
+}
+
+// THE PERSON'S OWN SOUNDS (overnight 24; draws.own, kept through every reroll): { pack, knobs, trim } by instrument: a recording of theirs in place of the
+// part's own voice (own.js; knobs: synth.js synthOwnSteps; trim: what makes it as loud as the sound it stands for). The part plays the same notes, at its
+// own volume, side, echo and room. What coloured the voice it had (grit, chorus, phaser, glide) goes with that voice; its filter opens as far as a
+// recording needs, and still closes as far as it did. One whose sound is not in this tab is left as it was made.
+function musicOwn(song, own)
+{
+    for (const i in own && typeof own == 'object' ? own : {})
+    {
+        const x = song.instruments[i], { pack, knobs, trim = 1 } = own[i] || {};
+        if (!x || x.type == 'none' || !musicPackRegistry.has(pack))
+            continue;
+        const was = x.cutoff ?? 1, open = .96, low = .2, scale = v => was >= open || v <= low || was <= low + .02 ? was <= low + .02 ? Math.min(1, v*open/was) : v : low + (v - low)*(open - low)/(was - low), round = v => Math.round(Math.min(1, v)*1000)/1000;
+        Object.assign(x, { type: instrumentInfo(x).drum ? 'ownhit' : 'own', knobs: knobs.slice(), pack, trim, voiceRev: 2 });
+        // (a drum of theirs plays as they recorded it, not tuned as ours was)
+        x.type == 'ownhit' && (x.tune = 0);
+        for (const k of ['grit', 'chorus', 'ensemble', 'phaser', 'glide', 'peak', 'sweep'])
+            delete x[k];
+        (x.move || []).forEach(w => w.param == 'cutoff' && (w.depth = round(scale(was) - scale(Math.max(0, was - w.depth)))));
+        x.cutoff = round(scale(was));
+        song.sections.forEach(s => (s.auto || []).forEach(a => a.inst == i && a.param == 'cutoff' && (a.points = a.points.map(([b, v]) => [b, round(scale(v))]))));
+    }
+    return song;
+}
+
+// THE PERSON'S OWN SPACE AND SWING (overnight 24; pinned.space and pinned.swing: 0, 1 or 2, none as the song was made).
+// space: how much of every part but the kick and the bass goes to the echo and the reverb: dry (a fifth), as made, roomy (a part sent little goes up more
+// than one that swims already, so that every style gets about as much more room: tools/studio/space-wet.js).
+// swing: straight; light, as the song was made where it was made to swing; heavy. (In steps, as song.swing: every second step comes so much later)
+const musicSpaces = [x => x*.2, x => x, x => 1 - (1 - x)**2.7], musicSwings = made => [0, made >= .04 ? made : .12, Math.min(.3, Math.max(.22, made + .1))];
+function musicFeel(song, { space, swing })
+{
+    const wet = musicSpaces[space], round = x => Math.round(x*1000)/1000;
+    wet && song.instruments.forEach((x, i) =>
+    {
+        if (i && i != 4) // (0 the kick, 4 the bass: the low end stays clean)
+            for (const k of ['echo', 'reverb'])
+                x[k] > 0 && (x[k] = round(wet(Math.min(1, x[k]))));
+    });
+    song.swing = musicSwings(song.swing)[swing] ?? song.swing;
+    return song;
+}
+// which of the three a song swings as: the one chosen, else the nearest to how it was made
+const musicSwingLit = song => (song.edit && song.edit.draws || {}).swung ?? (song.swing < .04 ? 0 : 1);
 
 // THE PERSON'S OWN FILTER on an instrument (overnight 23; draws.filter, kept through every reroll): {offset, still} by its index.
 // offset: -1 (much darker) to 1 (brighter, as far as its sound goes well: musicFilterRoom), 0 as its sound was made; every
@@ -12652,16 +12845,38 @@ function setEuclid(song, row, setting)
 // the same song with its sound moving another way (studio-moves.js); not a note changes
 function newMovement(song, rng = Math.random)
 {
-    const style = musicStyleOf(song), draws = musicClone(song.edit.draws), heard = s => JSON.stringify([s.sections, s.instruments]);
+    const style = musicStyleOf(song), draws = musicClone(song.edit.draws), pinned = musicClone(song.edit.pinned), heard = s => JSON.stringify([s.sections, s.instruments]);
     if (!song.edit.moves)
         throw new Error('nothing in this song\'s sound moves');
+    // (asked for while the sweeps are off: they are wanted again)
+    pinned.move === 0 && delete pinned.move;
     for (let tries = 0; ; ++tries)
     {
         draws.sMove = 1 + musicInt(rng, 999999);
-        const next = musicBuild(style, musicClone(draws), musicClone(song.edit.pinned));
+        const next = musicBuild(style, musicClone(draws), musicClone(pinned));
         if (heard(next) != heard(song) || tries > 20)
             return next;
     }
+}
+
+// a person's own sound on an instrument, { pack, knobs (four, 0 to 1), trim }, kept through rerolls (musicOwn; null gives the part back its own voice). What is not said
+// stays as it is. The pack must be registered (musicRegisterOwn)
+function setOwn(song, index, own)
+{
+    const style = musicStyleOf(song), draws = musicClone(song.edit.draws), x = song.instruments[index];
+    if (!x || x.type == 'none')
+        throw new Error('no instrument ' + index);
+    draws.own ||= {};
+    if (own)
+    {
+        const next = { knobs: instrumentInfo(x).drum ? [0, 1, 0, .5] : [0, .3, 0, .5], trim: 1, ...draws.own[index], ...own };
+        if (!musicPackRegistry.has(next.pack))
+            throw new Error('that sound is not here');
+        draws.own[index] = { pack: next.pack, knobs: next.knobs.slice(0, 4).map(v => Math.max(0, Math.min(1, +v || 0))), trim: Math.max(.05, Math.min(16, +next.trim || 1)) };
+    }
+    else
+        delete draws.own[index];
+    return musicBuild(style, draws, musicClone(song.edit.pinned));
 }
 
 // an instrument's own filter, {offset: -1 to 1, still: true or not}, kept through rerolls (musicFilters; {} gives it back to the style)

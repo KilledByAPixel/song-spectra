@@ -46,11 +46,11 @@ const typeHue = { kick: 0, snare: 28, clap: 35, hat: 52, shaker: 60, cymbal: 70,
 Object.assign(typeHue, { tick: 90, akick: 0, boomkick: 0, punchkick: 0, woodkick: 0, asnare: 28, boomsnare: 28, punchsnare: 28, woodsnare: 28, woodtom: 15, ahat: 52,
     sbass: 195, slead: 280, brass: 265, spad: 140 });
 // (overnight 10: the voices of overnights 3 to 10, each its own signature hue)
-Object.assign(typeHue, { kitsnare: 28, kithat: 52, suscymbal: 70, reese: 205, dbass: 22, strings: 335, mpiano: 45,
+Object.assign(typeHue, { kitsnare: 28, kithat: 52, suscymbal: 70, reese: 205, dbass: 22, strings: 335, mpiano: 45, own: 100, ownhit: 90,
     vibes: 185, marimba: 32, kalimba: 48, fmpiano: 230 });
 // each drum type's lane on the floor (kicks, snares and claps, toms, hats, the rest)
 const drumLane = { tick: 1, akick: 0, boomkick: 0, punchkick: 0, woodkick: 0, asnare: 1, boomsnare: 1, punchsnare: 1, woodsnare: 1, kitsnare: 1, clap: 2, tom: 3, woodtom: 3,
-    ahat: 4, kithat: 4, shaker: 5, cymbal: 6, suscymbal: 6, crackle: 7 };
+    ahat: 4, kithat: 4, shaker: 5, ownhit: 5, cymbal: 6, suscymbal: 6, crackle: 7 };
 const drumTypes = new Set(Object.keys(drumLane));
 
 // a song's own colour (overnight 10): its style's, nudged a little by its name so no two songs

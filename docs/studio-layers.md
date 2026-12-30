@@ -195,7 +195,9 @@ struck sound and holds on strings, pads and brass. The song's last word is the h
 
 **Movement** (`src/generator/studio-moves.js`): the filters of the bass, tune, chords, arpeggio and second voice open and close over a section, with slow
 waves, a muffled bar before some choruses, and a phrase's last words thrown into the echo. One row a style in `studioMoves`; it changes no note. The
-draw is `sMove` (0: the same song standing still). A library with `hands` has none.
+draw is `sMove` (0: the same song standing still). A library with `hands` has none. On the page: Filter sweeps (`pinned.move` 0, 1, 2) and New filters.
+**Space and Swing** (`musicFeel` in `generate.js`, overnight 24): `pinned.space` scales every part's echo and reverb but the kick's and the bass's;
+`pinned.swing` (kept with the song as `draws.swung`) is straight, light (as made, where the style swings) or heavy.
 **`library.pulses`** (Ambient): `{ id, row, peak }`, a sparse line of clicks from the first verse on, counted from the song's start so that a row of
 three or five bars keeps turning; `peak` is for choruses. The draw is `sPulse` (0: none, one song in five). The voice is `tick`.
 **`intros.mark: true`**: until the kick or the snare states the beat, a soft kick marks it (one and three, or all four where the groove has them). For the

@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const { loadAll, seeded } = require('./load.js');
 
-const names = ['musicStyles', 'generate', 'songValidate', 'songLayout', 'songUnroll', 'instrumentTypes', 'instrumentInfo', 'musicRate'], g = loadAll(names);
+const names = ['musicStyles', 'generate', 'songValidate', 'songLayout', 'songLoopOnly', 'songUnroll', 'instrumentTypes', 'instrumentInfo', 'musicRate'], g = loadAll(names);
 const { midiBytes, midiDrums, midiPrograms, midiDrumKey } = new Function(...names, fs.readFileSync(path.join(__dirname, '../src/midi.js'), 'utf8') + '\nreturn { midiBytes, midiDrums, midiPrograms, midiDrumKey };')(...names.map(n => g[n]));
 
 // a MIDI file read back, by a reader of its own: {ticks, tracks: [{name, notes, controls, program, markers, tempo, meter, key, end}]}

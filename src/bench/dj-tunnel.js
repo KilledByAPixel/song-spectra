@@ -118,7 +118,7 @@ void main()
     const s = { flow: 0, t: 0, rot: 0, hA: 190, hB: 190, hC: 300, ring: 2, ringKick: 0, kickPrev: 0, bass: 0, energy: .5 };
 
     djVisuals.push({
-        id: 'tunnel', name: 'Tunnel', gl: true, maxPixels: 1.4e6,
+        id: 'tunnel', name: 'Tunnel', gl: true, suits: ['techno', 'dnb', 'house'], maxPixels: 1.4e6,
         // (its program is made once, ahead (the kit warms it while the start screen shows: a
         // shader compile can take a moment), and again only after a lost context)
         warm(gl)

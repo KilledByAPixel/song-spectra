@@ -10,14 +10,22 @@
 //     init: called when the visual is shown, ctx { gl, glCanvas, c, canvas }; false: it can't run
 //     here, and the kit moves on. dispose: called when another visual takes over.
 //     warm(gl) (a WebGL visual's, optional): make its programs ahead of time, so the first switch
-//     to it doesn't stall on a shader compile; the kit calls it once the page has loaded.
+//     to it doesn't stall on a shader compile; the kit calls it once the page has loaded, one visual
+//     after another (djWarmAll), and a switch waits for it with the old visual still drawing.
 //   djState(): { dt (capped at .1 s), time, w, h, dpr (capped at 2), hue, freq, wave, kick (0..1,
 //     decaying), bass (0..1), struck: [{ type, hue, pitch01, vel, drum, lane, inst }] (notes begun
 //     since the last frame), sounding: [the same, for notes now sounding], chordChanged,
 //     chordHue (the hue of the chord now, from the pitch classes sounding just after its change:
-//     the layout's chordChanges are times only), energy (0..1, the section's, smoothed), entry }
+//     the layout's chordChanges are times only), energy (0..1, the section's, smoothed), entry,
+//     filter: { x, ring: the control (dj-filter.js); lp, hp: how far the highs are closed and the bass is cut, 0..1, smoothed. lp is the hand's or the
+//     song's own big build's, whichever is more } }
 //   energy: the playing section's busyness against the song's others (notes a second and parts
 //   playing, from music.layout.sections and the notes), so a chorus or a drop is near 1.
+//
+// The filter shows in every visual (overnight 24, djLook): as the highs close the picture dims and blurs, and its light comes back as they open; as the
+// bass goes it thins out, hard and pale, and the kick's light goes with it.
+//
+// Auto visual (djAutoNext) takes the visuals that suit the song's style first (suits: [style...]), and still goes through them all before one comes again.
 //
 // Switching (the Visual button, V, Auto visual on each song change) crossfades: the last frame
 // of the old visual is held on <canvas id=fade> and faded out over .35 s over the new one.
@@ -55,7 +63,7 @@ if (!djNoGL)
         e.preventDefault();
         djGLLost = true;
         for (const v of djVisuals)
-            v.gl && (v.ready = false); // (its buffers and programs went with the context)
+            v.gl && (v.ready = v.warmed = false, v.made = null); // (its buffers and programs went with the context)
         const showing = djPending || djActive;
         if (showing && showing.gl)
         {
@@ -63,7 +71,8 @@ if (!djNoGL)
             djSwitch(djNextVisual(djVisualIndexOf(showing.id)), false, true);
         }
     });
-    djGlCanvas.addEventListener('webglcontextrestored', () => djGLLost = false);
+    // (an extension is asked for again in a new context, or its questions have no answer)
+    djGlCanvas.addEventListener('webglcontextrestored', () => { djGLLost = false, djGL.getExtension('KHR_parallel_shader_compile'), setTimeout(djWarmAll, 100); });
 }
 
 const djRenderer = () =>
@@ -74,7 +83,11 @@ const djRenderer = () =>
     return String(info ? djGL.getParameter(info.UNMASKED_RENDERER_WEBGL) : djGL.getParameter(djGL.RENDERER));
 };
 
-// a WebGL program from two shader sources (throws with the log on a failure)
+// a WebGL program from two shader sources; p.u: its uniforms' places by name. (Overnight 24: the shaders of five visuals took the page 2.6 s while it loaded,
+// far longer on a busy computer, and nothing answered meanwhile. The browser can make them on the side, where it has KHR_parallel_shader_compile; but asking
+// how it went waits until it is done. So that is asked at the first look at p.u, which throws, with the log, if it failed)
+const djSide = djGL && djGL.getExtension('KHR_parallel_shader_compile');
+let djMade = []; // (the programs made since the kit last looked)
 function djProgram(gl, vs, fs)
 {
     const shader = (type, src) =>
@@ -82,24 +95,55 @@ function djProgram(gl, vs, fs)
         const s = gl.createShader(type);
         gl.shaderSource(s, src);
         gl.compileShader(s);
-        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost())
-            throw new Error('dj shader: ' + gl.getShaderInfoLog(s));
         return s;
     };
-    const p = gl.createProgram();
-    gl.attachShader(p, shader(gl.VERTEX_SHADER, vs));
-    gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs));
+    const p = gl.createProgram(), both = [shader(gl.VERTEX_SHADER, vs), shader(gl.FRAGMENT_SHADER, fs)];
+    both.forEach(s => gl.attachShader(p, s));
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost())
-        throw new Error('dj program: ' + gl.getProgramInfoLog(p));
-    p.u = {};
-    const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0;
-    for (let i = 0; i < n; ++i)
+    let u = null;
+    Object.defineProperty(p, 'u', { get()
     {
-        const name = gl.getActiveUniform(p, i).name;
-        p.u[name] = gl.getUniformLocation(p, name);
-    }
+        if (u)
+            return u;
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost())
+            throw new Error('dj program: ' + both.map(s => gl.getShaderInfoLog(s) || '').join(' ') + gl.getProgramInfoLog(p));
+        u = {};
+        const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0;
+        for (let i = 0; i < n; ++i)
+        {
+            const name = gl.getActiveUniform(p, i).name;
+            u[name] = gl.getUniformLocation(p, name);
+        }
+        return u;
+    } });
+    djMade.push(p);
     return p;
+}
+
+// a visual's programs under way, if they are not yet; are they done? (No waiting. One that cannot be made is broken, and the kit moves on)
+function djWarm(v)
+{
+    if (!v.gl || !v.warm || v.warmed || !djUsable(v))
+        return true;
+    try
+    {
+        v.made || (djMade = [], v.warm(djGL), v.made = djMade);
+        if (djSide && !v.made.every(p => djGL.getProgramParameter(p, djSide.COMPLETION_STATUS_KHR)))
+            return false;
+        v.made.forEach(p => p.u), v.warmed = true;
+    }
+    catch (e)
+    {
+        console.warn(e);
+        v.broken = true;
+    }
+    return true;
+}
+// every visual's, one after another: a computer with a song to make as well is not asked for all of them at once
+function djWarmAll()
+{
+    const v = djVisuals.find(v => v.gl && v.warm && !v.warmed && djUsable(v));
+    v && setTimeout(djWarmAll, djWarm(v) ? 100 : 30);
 }
 
 // a full-screen triangle pair, its vertex shader passing uv (0..1, y up)
@@ -135,7 +179,7 @@ function djHueToward(from, to, k)
 // the state of the music, each frame
 
 const djWave = new Uint8Array(analyser.fftSize);
-const djS = { lastClock: -1, time: 0, hue: 190, kick: 0, energy: .5, chordHue: 190, chordTarget: 190, entry: null };
+const djS = { lastClock: -1, time: 0, hue: 190, kick: 0, energy: .5, chordHue: 190, chordTarget: 190, entry: null, lp: 0, hp: 0 };
 
 // per song, once: the energy of each section of its layout, and its pitch range
 function djSongInfo(entry)
@@ -229,6 +273,17 @@ function djFollow(entry, struck, sounding, gain)
     return { changed, energy, info, t };
 }
 
+// how far a song's own big build has closed its sound at a sample time, 0..1: its kick's filter, which nothing else moves (studio-moves.js studioBigBuild)
+function djBuild(entry, t)
+{
+    const layout = entry.layout, s = layout.sections.find(s => t >= s.start && t < s.end), auto = s && (entry.song.sections[s.section].auto || []).find(a => a.inst == 0 && a.param == 'cutoff');
+    if (!auto)
+        return 0;
+    const bar = (layout.stepAt(t) - layout.stepAt(s.start))/layout.barSteps, p = auto.points, j = p.findIndex(q => q[0] > bar), own = entry.song.instruments[0].cutoff ?? 1,
+        v = j < 0 ? p[p.length - 1][1] : !j ? p[0][1] : p[j - 1][1] + (p[j][1] - p[j - 1][1])*(bar - p[j - 1][0])/(p[j][0] - p[j - 1][0]);
+    return Math.max(0, Math.min(1, (own - v)/(own*.8)));
+}
+
 // the hue of the chord just begun: from the lowest pitched note sounding just after the change
 // (by its pitch class round the circle of fifths, so a change by a fifth is a small turn)
 function djChordHue(info, t, base)
@@ -258,7 +313,7 @@ function djState()
     analyser.getByteTimeDomainData(djWave);
 
     const struck = [], sounding = [];
-    let changed = false, energy = .35, entryNow = now;
+    let changed = false, energy = .35, entryNow = now, built = 0;
     if (now)
     {
         if (djS.entry != now)
@@ -267,6 +322,7 @@ function djState()
         if (followed)
         {
             energy = followed.energy;
+            built = djBuild(now, followed.t);
             if (followed.changed)
             {
                 changed = true;
@@ -287,10 +343,14 @@ function djState()
     let bass = 0;
     for (let i = 1; i < 8; ++i)
         bass += freq[i];
+    // (the control's own middle is off: dj-filter.js's djFilterDead)
+    const x = typeof djF == 'undefined' ? 0 : djF.x, u = Math.max(0, Math.abs(x) - .025)/.975, soon = 1 - Math.exp(-dt*14);
+    djS.lp += (Math.max(x < 0 ? u : 0, built) - djS.lp)*soon;
+    djS.hp += ((x > 0 ? u : 0) - djS.hp)*soon;
     paused && (djS.kick = 0);
 
     const w = Math.max(1, innerWidth*dpr|0), h = Math.max(1, innerHeight*dpr|0);
-    return djLastState = { dt, time: djS.time, w, h, dpr, hue: djS.hue, freq, wave: djWave, kick: djS.kick, bass: bass/7/255,
+    return djLastState = { dt, time: djS.time, w, h, dpr, hue: djS.hue, freq, wave: djWave, kick: djS.kick*(1 - .8*djS.hp), filter: { x, ring: x ? djF.ring : 0, lp: djS.lp, hp: djS.hp }, bass: bass/7/255,
         struck: paused ? [] : struck, sounding, chordChanged: changed, chordHue: djS.chordHue, energy: djS.energy, entry: entryNow, paused };
 }
 
@@ -333,10 +393,19 @@ function djSetVisual(id)
     return !!v && djUsable(v) && djSwitch(v);
 }
 const djCycle = () => djSwitch(djNextVisual(djVisualIndexOf(djVisualId())));
-// (a song change: Auto visual moves on)
+// (a song change: Auto visual moves on, to one that suits the new song's style if one is still to come in this round, else the next one to come)
+let djSeen = [];
+function djAutoNext()
+{
+    const here = djVisualId(), usable = djVisuals.filter(djUsable);
+    djSeen = djSeen.filter(id => id != here).concat(here);
+    let left = usable.filter(v => !djSeen.includes(v.id));
+    left.length || (djSeen = [here], left = usable.filter(v => v.id != here));
+    return left.find(v => now && (v.suits || []).includes(now.style)) || left[0] || usable[0];
+}
 function djSongChanged()
 {
-    djAuto && djCycle();
+    djAuto && djSwitch(djAutoNext());
 }
 function djSetAuto(on)
 {
@@ -414,6 +483,15 @@ function djTakeOver(state)
 ///////////////////////////////////////////////////////////////////////////////
 // the frames
 
+// the filter on the picture, whichever visual draws it: nothing at all while it is open
+let djLookNow = '';
+function djLook({ lp, hp })
+{
+    const a = Math.round(lp*50)/50, b = Math.round(hp*50)/50, look = !a && !b ? '' : `brightness(${((1 - .66*a**.8)*(1 + .12*b)).toFixed(3)}) saturate(${(1 - .3*a - .6*b).toFixed(3)}) contrast(${(1 + .3*b).toFixed(3)})` +
+        (a > .05 ? ` blur(${(a*a*innerHeight/75).toFixed(1)}px)` : '');
+    look != djLookNow && (djGlCanvas.style.filter = canvas.style.filter = djFade.style.filter = djLookNow = look);
+}
+
 function djSize(state)
 {
     if (canvas.width != state.w || canvas.height != state.h)
@@ -437,10 +515,12 @@ function djFrame()
         const saved = djVisuals[djVisualIndexOf(djSavedVisual())];
         djSwitch(saved && djUsable(saved) ? saved : djNextVisual(-1), false, true);
     }
-    djPending && djTakeOver(state);
+    // (a visual not ready yet: the one before it goes on)
+    djPending && djWarm(djPending) && djTakeOver(state);
     if (!djActive || djActive.gl && djGLLost)
         return;
     djSize(state);
+    djLook(state.filter);
     const t2 = performance.now();
     try
     {
@@ -502,7 +582,7 @@ function djFrameStats(reset)
 ///////////////////////////////////////////////////////////////////////////////
 // the notes: the first visual, the default
 
-djVisuals.push({ id: 'notes', name: 'Notes', gl: false, init: () => true, frame: drawNotesView, dispose() {} });
+djVisuals.push({ id: 'notes', name: 'Notes', gl: false, suits: ['chiptune', 'jazzhop', 'piano'], init: () => true, frame: drawNotesView, dispose() {} });
 
 ///////////////////////////////////////////////////////////////////////////////
 // wiring
@@ -527,10 +607,5 @@ addEventListener('DOMContentLoaded', () =>
 {
     djShowButton();
     requestAnimationFrame(djFrame);
-    setTimeout(() =>
-    {
-        for (const v of djVisuals)
-            if (v.gl && v.warm && djUsable(v))
-                try { v.warm(djGL); } catch (e) { console.warn(e); v.broken = true; }
-    }, 100);
+    setTimeout(djWarmAll, 100);
 });

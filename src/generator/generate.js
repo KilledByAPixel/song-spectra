@@ -42,8 +42,119 @@ function musicBuild(style, draws, pinned)
     for (const i in vols)
         song.instruments[i] && song.instruments[i].type != 'none' && isFinite(vols[i]) && vols[i] !== null &&
             (song.instruments[i].vol = Math.max(0, Math.min(2, +vols[i])));
-    return musicFilters(song, draws.filter, style);
+    // (the swing chosen stays with the song when its pin is let go, as a tempo does)
+    pinned && pinned.swing != undefined && (draws.swung = pinned.swing);
+    return musicArranged(musicFeel(musicFilters(musicOwn(song, draws.own), draws.filter, style), { ...pinned, swing: draws.swung }));
 }
+
+// THE PERSON'S OWN ARRANGEMENT (overnight 24; draws.arrange, kept through every reroll and setting): { order, loop, loopEnd, of }: which of the song's own
+// sections plays when (a section may be there twice, or not at all), and where the loop starts and ends, as song.order, song.loop and song.loopEnd. The
+// sections themselves stay as they were made. of: the sections it was made for: a change that makes others lets it go (New arrangement does, and now
+// and then Mutate).
+const arrangeSections = song => song.sections.map(s => s.name + s.bars).join(' ');
+const arrangeOf = song => ({ order: song.order.slice(), loop: song.loop, loopEnd: song.loopEnd });
+function musicArranged(song)
+{
+    const draws = song.edit.draws, a = draws.arrange;
+    if (a && a.of == arrangeSections(song))
+        song.order = a.order.slice(), song.loop = a.loop, song.loopEnd = a.loopEnd;
+    else
+        delete draws.arrange;
+    return song;
+}
+
+// a song arranged so (null: as it was made). Throws, with a plain message, what would not fit
+function setArrange(song, arrange)
+{
+    // (nothing is built again: the sections are there, and only when they play changes. As made: each once, the first before the loop, the last after it)
+    arrange && arrangeFits(song, arrange);
+    const next = musicClone(song), last = next.sections.length - 1;
+    next.order = next.sections.map((s, i) => i), next.loop = 1, next.loopEnd = last;
+    next.edit.draws.arrange = arrange && { order: arrange.order.slice(), loop: arrange.loop, loopEnd: arrange.loopEnd, of: arrangeSections(song) };
+    return musicArranged(next);
+}
+function arrangeFits(song, { order })
+{
+    if (order.length > songLimits.order)
+        throw new Error(`no room: a song has ${songLimits.order} sections at most`);
+    if (order.reduce((sum, k) => sum + song.sections[k].bars, 0)*60/song.bpm*(song.beatsPerBar || 4) > songMaxSeconds)
+        throw new Error('no room: a song is 5 minutes long at most');
+}
+
+// one change to an arrangement { order, loop, loopEnd }, at a place in the order (at): move it to another (to), copy it (the copy right after it), delete
+// it, or have the loop start or end with it. The loop's ends go with their sections, and it always holds one. Returns the arrangement and the place (at)
+// of the section changed
+function arrangeEdit({ order, loop, loopEnd }, what, at, to = at)
+{
+    const next = order.slice(), section = order[at], inside = at >= loop && at < loopEnd;
+    if (section === undefined)
+        throw new Error('no section there');
+    if (what == 'start')
+        return { order: next, loop: at, loopEnd: Math.max(loopEnd, at + 1), at };
+    if (what == 'end')
+        return { order: next, loop: Math.min(loop, at), loopEnd: at + 1, at };
+    if (what == 'copy')
+        return next.splice(at + 1, 0, section), { order: next, loop: loop + (at < loop), loopEnd: loopEnd + (at < loopEnd), at: at + 1 };
+    if (what == 'delete' && order.length < 2)
+        throw new Error('the last section stays: a song needs one');
+    // (taken out: what is after it moves up)
+    next.splice(at, 1);
+    at < loop && --loop, at < loopEnd && --loopEnd;
+    if (what == 'delete')
+        return loop >= loopEnd && (loop = Math.min(loop, next.length - 1), loopEnd = loop + 1), { order: next, loop, loopEnd, at: Math.min(at, next.length - 1) };
+    // (and put in at its new place: at an end of the loop, on the side it came from)
+    to = Math.max(0, Math.min(next.length, to));
+    next.splice(to, 0, section);
+    if (loop == loopEnd) // (it was the whole loop: the loop goes with it)
+        return { order: next, loop: to, loopEnd: to + 1, at: to };
+    const within = to > loop && to < loopEnd || inside && (to == loop || to == loopEnd);
+    within ? ++loopEnd : to <= loop && (++loop, ++loopEnd);
+    return { order: next, loop, loopEnd, at: to };
+}
+
+// THE PERSON'S OWN SOUNDS (overnight 24; draws.own, kept through every reroll): { pack, knobs, trim } by instrument: a recording of theirs in place of the
+// part's own voice (own.js; knobs: synth.js synthOwnSteps; trim: what makes it as loud as the sound it stands for). The part plays the same notes, at its
+// own volume, side, echo and room. What coloured the voice it had (grit, chorus, phaser, glide) goes with that voice; its filter opens as far as a
+// recording needs, and still closes as far as it did. One whose sound is not in this tab is left as it was made.
+function musicOwn(song, own)
+{
+    for (const i in own && typeof own == 'object' ? own : {})
+    {
+        const x = song.instruments[i], { pack, knobs, trim = 1 } = own[i] || {};
+        if (!x || x.type == 'none' || !musicPackRegistry.has(pack))
+            continue;
+        const was = x.cutoff ?? 1, open = .96, low = .2, scale = v => was >= open || v <= low || was <= low + .02 ? was <= low + .02 ? Math.min(1, v*open/was) : v : low + (v - low)*(open - low)/(was - low), round = v => Math.round(Math.min(1, v)*1000)/1000;
+        Object.assign(x, { type: instrumentInfo(x).drum ? 'ownhit' : 'own', knobs: knobs.slice(), pack, trim, voiceRev: 2 });
+        // (a drum of theirs plays as they recorded it, not tuned as ours was)
+        x.type == 'ownhit' && (x.tune = 0);
+        for (const k of ['grit', 'chorus', 'ensemble', 'phaser', 'glide', 'peak', 'sweep'])
+            delete x[k];
+        (x.move || []).forEach(w => w.param == 'cutoff' && (w.depth = round(scale(was) - scale(Math.max(0, was - w.depth)))));
+        x.cutoff = round(scale(was));
+        song.sections.forEach(s => (s.auto || []).forEach(a => a.inst == i && a.param == 'cutoff' && (a.points = a.points.map(([b, v]) => [b, round(scale(v))]))));
+    }
+    return song;
+}
+
+// THE PERSON'S OWN SPACE AND SWING (overnight 24; pinned.space and pinned.swing: 0, 1 or 2, none as the song was made).
+// space: how much of every part but the kick and the bass goes to the echo and the reverb: dry (a fifth), as made, roomy (a part sent little goes up more
+// than one that swims already, so that every style gets about as much more room: tools/studio/space-wet.js).
+// swing: straight; light, as the song was made where it was made to swing; heavy. (In steps, as song.swing: every second step comes so much later)
+const musicSpaces = [x => x*.2, x => x, x => 1 - (1 - x)**2.7], musicSwings = made => [0, made >= .04 ? made : .12, Math.min(.3, Math.max(.22, made + .1))];
+function musicFeel(song, { space, swing })
+{
+    const wet = musicSpaces[space], round = x => Math.round(x*1000)/1000;
+    wet && song.instruments.forEach((x, i) =>
+    {
+        if (i && i != 4) // (0 the kick, 4 the bass: the low end stays clean)
+            for (const k of ['echo', 'reverb'])
+                x[k] > 0 && (x[k] = round(wet(Math.min(1, x[k]))));
+    });
+    song.swing = musicSwings(song.swing)[swing] ?? song.swing;
+    return song;
+}
+// which of the three a song swings as: the one chosen, else the nearest to how it was made
+const musicSwingLit = song => (song.edit && song.edit.draws || {}).swung ?? (song.swing < .04 ? 0 : 1);
 
 // THE PERSON'S OWN FILTER on an instrument (overnight 23; draws.filter, kept through every reroll): {offset, still} by its index.
 // offset: -1 (much darker) to 1 (brighter, as far as its sound goes well: musicFilterRoom), 0 as its sound was made; every
@@ -245,16 +356,38 @@ function setEuclid(song, row, setting)
 // the same song with its sound moving another way (studio-moves.js); not a note changes
 function newMovement(song, rng = Math.random)
 {
-    const style = musicStyleOf(song), draws = musicClone(song.edit.draws), heard = s => JSON.stringify([s.sections, s.instruments]);
+    const style = musicStyleOf(song), draws = musicClone(song.edit.draws), pinned = musicClone(song.edit.pinned), heard = s => JSON.stringify([s.sections, s.instruments]);
     if (!song.edit.moves)
         throw new Error('nothing in this song\'s sound moves');
+    // (asked for while the sweeps are off: they are wanted again)
+    pinned.move === 0 && delete pinned.move;
     for (let tries = 0; ; ++tries)
     {
         draws.sMove = 1 + musicInt(rng, 999999);
-        const next = musicBuild(style, musicClone(draws), musicClone(song.edit.pinned));
+        const next = musicBuild(style, musicClone(draws), musicClone(pinned));
         if (heard(next) != heard(song) || tries > 20)
             return next;
     }
+}
+
+// a person's own sound on an instrument, { pack, knobs (four, 0 to 1), trim }, kept through rerolls (musicOwn; null gives the part back its own voice). What is not said
+// stays as it is. The pack must be registered (musicRegisterOwn)
+function setOwn(song, index, own)
+{
+    const style = musicStyleOf(song), draws = musicClone(song.edit.draws), x = song.instruments[index];
+    if (!x || x.type == 'none')
+        throw new Error('no instrument ' + index);
+    draws.own ||= {};
+    if (own)
+    {
+        const next = { knobs: instrumentInfo(x).drum ? [0, 1, 0, .5] : [0, .3, 0, .5], trim: 1, ...draws.own[index], ...own };
+        if (!musicPackRegistry.has(next.pack))
+            throw new Error('that sound is not here');
+        draws.own[index] = { pack: next.pack, knobs: next.knobs.slice(0, 4).map(v => Math.max(0, Math.min(1, +v || 0))), trim: Math.max(.05, Math.min(16, +next.trim || 1)) };
+    }
+    else
+        delete draws.own[index];
+    return musicBuild(style, draws, musicClone(song.edit.pinned));
 }
 
 // an instrument's own filter, {offset: -1 to 1, still: true or not}, kept through rerolls (musicFilters; {} gives it back to the style)

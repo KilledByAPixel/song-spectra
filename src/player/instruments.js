@@ -64,6 +64,17 @@ function musicRegisterPack(bytes)
     return entry;
 }
 
+// register a person's own sound (overnight 24): a pack as src/own.js makes it, already samples, under the mark of its bytes (user:1234abcd). It is
+// never fetched and never in a song: songValidate keeps the mark only where the sound is registered. Returns its entry.
+function musicRegisterOwn(pack)
+{
+    if (!/^user:[0-9a-f]{8}$/.test(pack.id))
+        throw new Error('pack: not a mark of an own sound: ' + pack.id);
+    const entry = musicPackRegistry.get(pack.id) || Object.freeze({ id: pack.id, rev: pack.rev, hash: pack.hash, decoderRev: pack.decoderRev, pack });
+    musicPackRegistry.set(pack.id, entry);
+    return entry;
+}
+
 // what a bake renders with, taken once before it begins and never changed: the packs
 // registered at that moment
 function musicRenderContext()

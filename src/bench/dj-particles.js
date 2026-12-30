@@ -170,7 +170,7 @@ void main()
     }
 
     djVisuals.push({
-        id: 'particles', name: 'Particles', gl: true, maxPixels: 4e6,
+        id: 'particles', name: 'Particles', gl: true, maxPixels: 4e6, suits: ['ambient', 'piano', 'lofi', 'jazzhop'],
         // (its programs and buffers are made once, ahead, and again only after a lost context)
         warm(gl)
         {

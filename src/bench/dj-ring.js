@@ -41,7 +41,7 @@
     }
 
     djVisuals.push({
-        id: 'ring', name: 'Ring', gl: false,
+        id: 'ring', name: 'Ring', gl: false, suits: ['house', 'lofi', 'synthwave'],
         init()
         {
             level.fill(0), peak.fill(0), hold.fill(0), halo.fill(0);

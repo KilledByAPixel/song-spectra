@@ -60,6 +60,9 @@ let heard;                        // the song as heard and exported: view once t
 let music, baking, bakeStarted;   // the song playing (or to play), and a bake in progress
 let baked;                        // the sound of the song last baked, to know a change it cannot hear
 let playing = false, playFrom = 0;
+// the section picked on the timeline (its place in the song's order), whether the loop is gone round, and how many beats on the song showing has the place
+// that sounds now (its sections moved, the song before them still playing)
+let picked = null, goingRound = false, shifted = 0;
 let note = '';                    // a message about the song showing, kept when its bake reports
 const renders = new Map;          // note renders kept between bakes (bake.js)
 (navigator.deviceMemory || 8) >= 4 && (renders.keep_ = 4e7); // (overnight 23: every note of a song with a piano, 160 MB at most, forgotten
@@ -124,7 +127,10 @@ const made = s => !!(s && s.edit && musicStyleNamed(s.edit.style) && s.edit.draw
 // (from the top, at once) or 'keep' (the place kept)
 function commit(next, message = '', kind = 'keep')
 {
-    note = message;
+    // (a slower tempo may take a long arrangement past the limit: validate.js cuts its end)
+    const cut = made(next) ? next.order.length - songValidate(next).order.length : 0;
+    note = cut > 0 ? (message ? message + '; ' : '') + `at this tempo the song is over five minutes: its last ${cut > 1 ? cut + ' sections are' : 'section is'} cut (Undo brings ${cut > 1 ? 'them' : 'it'} back)` : message;
+    kind == 'new' && (picked = null);
     history = history.slice(0, at + 1);
     kinds = kinds.slice(0, at + 1);
     history.push(next);
@@ -140,8 +146,9 @@ function change(verb, kind = 'keep', sound = true)
 {
     try
     {
-        const was = current(), next = verb(was);
-        commit(sound ? keepSound(was, next) : next, '', kind);
+        const was = current(), next = verb(was), own = s => made(s) && s.edit.draws.arrange;
+        // (the same song still: a tempo far from the one before may give it other sections)
+        commit(sound ? keepSound(was, next) : next, own(was) && !own(next) && ownSong(was) == ownSong(next) && sound ? 'your own arrangement is gone: this change made other sections (Undo brings it back)' : '', kind);
     }
     catch (e)
     {
@@ -164,14 +171,6 @@ const pinned = () => made(song) ? clone(song.edit.pinned) : {};
 // what it built, the same way: keepSound.)
 const paletteKeeps = ['octave', 'tune', 'lag', 'vary', 'pedalGroup'];
 const palettesOf = s => made(s) ? styleOf(s).palettes : [];
-function nextPalette(s)
-{
-    const list = palettesOf(s);
-    if (list.length < 2)
-        throw new Error('this song has no other palette');
-    const heard = s.edit.sound || s.edit.draws.palette;
-    return withSound(s, list[(list.findIndex(p => p.name == heard) + 1)%list.length].name);
-}
 // a verb's song (next, from was): the palette was heard in, if it is the same song in another state (its style and
 // its variation's seed: a new song draws a new one), on what the verb built
 const keepSound = (was, next) => made(was) && was.edit.sound && made(next) && next !== was && next.edit.style == was.edit.style &&
@@ -225,7 +224,7 @@ function randomize()
         remember(song);
         const style = $('style').value, next = generateFresh(style, pinned(), heardDraws[style] || []);
         remember(next);
-        return next;
+        return ownCarry(next);
     }, 'new');
 }
 
@@ -235,6 +234,8 @@ function setKnobs(index, knobs)
     // (a song made here is edited as it is; one from elsewhere as validated, so every
     // instrument is there to take the knobs)
     const next = clone(made(song) ? song : view), group = (rowsOf(view).find(p => p[1][0] == index) || [0, [index]])[1];
+    if (ownOf(index)) // (a sound of the person's own keeps its own knobs)
+        return ownKept[index] && (ownKept[index].knobs = knobs.slice()), ownChange(s => group.reduce((t, g) => setOwn(t, g, { knobs }), s));
     for (const i of group)
         next.instruments[i] && (next.instruments[i].knobs = knobs.slice());
     made(next) && (next.edit.draws.knobs[index] = knobs.slice());
@@ -247,6 +248,7 @@ function setKnobs(index, knobs)
 // show a song: the page at once, the sound as soon as it can play
 function show(next, kind = 'keep')
 {
+    zzfxmStop();
     try
     {
         const shown = songValidate(next);
@@ -280,7 +282,7 @@ function show(next, kind = 'keep')
 // bake what is heard (the song showing, less what is muted) and play it, from the top or the place now (kind,
 // as show's); notes: what is heard as text, if it is known (a mute: the song last baked's)
 // (the notes and the voices of a song, apart from how they are mixed and filtered)
-const soundsOf = s => JSON.stringify([s.patterns, s.order, s.bpm, s.key, s.scale, s.swing, s.sections.map(({ auto, ...x }) => x), s.instruments.map(x => [x.type, x.knobs, x.octave, x.tune, x.glide, x.voiceRev, x.pack])]);
+const soundsOf = s => JSON.stringify([s.patterns, s.order, s.bpm, s.key, s.scale, s.sections.map(({ auto, ...x }) => x), s.instruments.map(x => [x.type, x.knobs, x.octave, x.tune, x.glide, x.voiceRev, x.pack])]);
 let bakedSounds; // (the last baked song's)
 let bakedNotes; // (the song last baked, without what was muted: a change to the mute alone is heard at once)
 let mixed;      // the last whole bake's mix before the master, what it left silent and its song (bakedNotes): a
@@ -301,7 +303,8 @@ function bakeHeard(kind = 'keep', notes = JSON.stringify({ ...heard, edit: undef
     // (overnight 23: a change of volume, filter or movement too, whose notes and voices are at hand: only the tracks it touches are made again. And any other
     // change far into the song, where a preview from the top is not worth its time)
     const same = notes == bakedNotes, played = soundsOf(heard), late = music && music.playing && music.position > .35*layout.length/layout.beatSamples,
-        windowed = kind == 'keep' && baked !== undefined && (same || played == bakedSounds || late) && !!music && music.playing;
+        windowed = kind == 'keep' && baked !== undefined && (same || played == bakedSounds || late || arranging) && !!music && music.playing;
+    const before = bakedSounds;
     bakedSounds = played;
     baked === undefined && (mixed = undefined);
     baked = sound, bakedNotes = notes;
@@ -314,7 +317,7 @@ function bakeHeard(kind = 'keep', notes = JSON.stringify({ ...heard, edit: undef
     const old = music, lay = layout, beats = lay.length/lay.beatSamples,
         placeOf = fallback =>
         {
-            const at = old && old.playing ? old.position : fallback;
+            const at = old && old.playing ? old.position + shifted : fallback;
             return kind == 'new' ? 0 : at >= beats ? (old && old.playing ? at : 0) : at % beats;
         },
         here = placeOf(playFrom), place = () => placeOf(here),
@@ -344,9 +347,11 @@ function bakeHeard(kind = 'keep', notes = JSON.stringify({ ...heard, edit: undef
         follow || old && old.stop();
         music = m;
         playFrom = beat;
-        playing && m.play(beat, follow ? old : null);
+        goRound();
+        playing && m.play(beat, follow ? old : null, shifted);
+        shifted = 0;
     };
-    m = musicLoad(heard, { ending: true, context, destination: master, renders, stems, silence, quick, quickBeat: here, window: windowed, laid: { song: heard, layout },
+    m = musicLoad(heard, { ending: true, context, destination: master, renders, stems, silence, quick, quickBeat: here, window: windowed && (same || played == before ? true : 9), laid: { song: heard, layout },
         keepMix: true, mix: windowed && mixed && mixed.notes == notes ? mixed : undefined,
         // (the preview takes over only if it reaches well past the place: a window, which a longer one follows, past
         // where it can play from)
@@ -374,11 +379,14 @@ function bakeHeard(kind = 'keep', notes = JSON.stringify({ ...heard, edit: undef
 
 function play(beat = 0)
 {
+    zzfxmStop();
     playing = true;
     playFrom = beat;
     context.resume();
     // (a song still baking starts when it can: on its preview, or when it is baked)
     baking && music != baking && (music && music.stop(), music = baking);
+    shifted = 0;
+    goRound();
     music && music.play(beat);
     showPlay();
 }
@@ -386,7 +394,7 @@ function play(beat = 0)
 function stop()
 {
     playing = false;
-    playFrom = 0;
+    playFrom = shifted = 0;
     music && music.stop();
     showPlay();
 }
@@ -424,33 +432,34 @@ function showSong()
         p.classList.toggle('on', pins[p.dataset.pin] != undefined);
     for (const id of ['bpm', 'key', 'scale'])
         $(id).disabled = !isMade;
+    // (the sets of sounds of the song's style, the one it is heard on chosen)
+    const worn = view.edit && view.edit.palette, sound = worn && (typeof worn == 'string' ? worn : worn.name || worn.id), sets = palettesOf(view).map(p => p.name);
+    $('sounds').innerHTML = (sets.length ? sets : [sound || '']).map(n => `<option${n == sound ? ' selected' : ''}>${esc(n)}</option>`).join('');
+    $('sounds').disabled = sets.length < 2;
 
     // (a piano, and a band played on keys alone, has no filters to open)
-    const moves = isMade && view.edit.moves, amount = pins.move ?? 1;
-    for (const b of document.querySelectorAll('[data-move]'))
-        b.disabled = !moves, b.classList.toggle('on', !!moves && +b.dataset.move == amount), b.setAttribute('aria-pressed', !!moves && +b.dataset.move == amount);
-    $('move').title = moves ? 'How far the filters open and close through the song. The notes stay the same; the next songs keep it too' : isMade ? 'This song is played on keys alone: it has no filters to open and close' : '';
-    $('movement').disabled = !moves || !amount;
+    const moves = isMade && view.edit.moves, keys = 'This song is played on keys alone: it has no filters to open and close';
+    for (const [key, can, lit] of [['move', moves, pins.move ?? 1], ['space', isMade, pins.space ?? 1], ['swing', isMade, musicSwingLit(view)]])
+        for (const b of document.querySelectorAll(`[data-${key}]`))
+            b.disabled = !can, b.classList.toggle('on', !!can && +b.dataset[key] == lit), b.setAttribute('aria-pressed', !!can && +b.dataset[key] == lit);
+    $('move').title = moves ? 'How far the filters open and close through the song. The notes stay the same; the next songs keep it too' : isMade ? keys : '';
+    $('movement').disabled = !moves;
+    $('movement').title = moves ? 'The same song, its filters opening and closing in another way' : isMade ? keys : '';
     $('undo').disabled = at <= 0;
     $('redo').disabled = at >= history.length - 1;
 
-    // the timeline: a block a section, the loop's start marked
+    // the timeline: a block a section, the loop over it (Extend's times round again are only shown)
+    picked = picked === null ? null : Math.min(picked, view.order.length - 1);
     const total = layout.length;
     $('timeline').querySelectorAll('.sec').forEach(e => e.remove());
     $('timeline').insertAdjacentHTML('afterbegin', layout.sections.map((s, i) =>
     {
         const section = view.sections[s.section], bars = +((s.end - s.start)/(layout.stepSamples*layout.barSteps)).toFixed(2);
-        return `<div class="sec k-${esc(section.name)}${i == heard.loop ? ' loop' : ''}${i == heard.loopEnd ? ' outro' : ''}" data-at=${s.start} style="left:${s.start/total*100}%;width:${(s.end - s.start)/total*100}%">${esc(section.name || 'section ' + (i + 1))}<small>${bars} bars</small></div>`;
+        return `<div class="sec k-${esc(section.name)}${placeIn(i) === null ? ' again' : placeIn(i) === picked ? ' picked' : ''}" data-at=${s.start}${placeIn(i) === null ? '' : ` id=sec${placeIn(i)} data-place=${placeIn(i)} role=option aria-selected=${placeIn(i) === picked}`} style="left:${s.start/total*100}%;width:${(s.end - s.start)/total*100}%">${esc(section.name || 'section ' + (i + 1))}<small>${bars} bars</small></div>`;
     }).join(''));
     $('length').textContent = `${seconds(total/musicRate)} · ${view.bpm} bpm · ${musicKeyName(view.key)} ${musicScaleNames[scaleName] || 'own scale'}`;
-    // (overnight 9: the sound palette the song was dressed in, where it has one; overnight 11, Task 6b: a button,
-    // for the style's next palette, where the style has more than one)
-    const palette = view.edit && view.edit.palette, paletteName = palette && (typeof palette == 'string' ? palette : palette.name || palette.id),
-        cycles = isMade && palettesOf(view).length > 1;
-    $('palette').hidden = !paletteName;
-    $('palette').disabled = !cycles;
-    $('palette').textContent = paletteName ? `${paletteName} palette` : '';
 
+    showArrange();
     showInstruments();
     showGrid(-1);
     showFacts();
@@ -497,14 +506,15 @@ function showInstruments()
         const i = group[0], inst = view.instruments[i];
         if (!inst)
             return '';
-        const type = instrumentTypes[inst.type] || {}, names = type.knobNames || [];
+        const type = instrumentTypes[inst.type] || {}, names = type.knobNames || [], mine = ownOf(i);
         return `<div class="inst${group.some(g => sounding.has(g)) ? '' : ' idle'}" style="--c:${colour}">
-            <header><div><h3>${esc(name)}</h3><small>${esc(inst.type)}${group.some(g => sounding.has(g)) ? '' : ' · not playing in this song'}</small></div>
-            <div class=tools><button data-audition=${i} title="Hear this sound alone, dry" aria-label="Audition ${esc(name)}">▶ Audition</button><button data-dice=${i} title="A new sound" aria-label="A new ${esc(name)} sound">🎲</button></div></header>
+            <header><div><h3>${esc(name)}</h3><small>${mine ? `<span class=file title="${esc(mine.name)}">${esc(mine.name)}</span>` : esc(inst.type)}${group.some(g => sounding.has(g)) ? '' : ' · not playing in this song'}</small></div>
+            <div class=tools><button data-audition=${i} title="Hear this sound alone, dry" aria-label="Audition ${esc(name)}">▶ Audition</button>${mine ? '' : `<button data-dice=${i} title="A new sound" aria-label="A new ${esc(name)} sound">🎲</button>`}</div></header>
             ${names.map((n, k) => `<label class=knob>${n}<input type=range min=0 max=1 step=.01 value=${inst.knobs[k] ?? .5} data-knob=${i} data-k=${k}><output>${(inst.knobs[k] ?? .5).toFixed(2)}</output></label>`).join('')}
             <label class="knob vol">volume<input type=range min=0 max=2 step=.05 value=${inst.vol} data-vol=${i}><output>${inst.vol.toFixed(2)}</output></label>
             ${filterRow(i, inst)}
             ${euclidDial(name)}
+            ${ownRow(i, inst, mine)}
         </div>`;
     }).join('');
     const again = same ? $('insts').querySelectorAll(same) : [];
@@ -524,6 +534,215 @@ function filterRow(i, inst)
     return `<label class="knob filt" title="Left: darker. Right: brighter, where the sound has room for it. 0 is as it was made">filter<input type=range min=-100 max=${tune || open ? 0 : 100} step=5 value=${value} data-filter=${i}><output>${filterText(value)}</output></label>
             ${moves ? `<label class=moving title="Its filter opens and closes through the song. Off: it stays open">filter moves<input type=checkbox data-moving=${i}${set.still ? '' : ' checked'}></label>` : ''}`;
 }
+
+// YOUR OWN SOUNDS (overnight 24): a recording, or a sound out of a MOD or an XM (modules.js), in place of a part's own voice (own.js; generate.js setOwn).
+// Files stay in this tab: read here, sent nowhere. Every one used is kept as long as the tab, since Undo may bring back a song that plays it; when there
+// is no more room a new one is refused.
+const ownSounds = new Map;        // by its mark (a song's draws.own names it): { name, sound, loop, drum, pack }
+const ownKept = {};               // by a row's first instrument: { pack, knobs }, for the next songs too
+let ownFor = null, ownModule = null; // the instrument a file is being picked for; the last module opened: { name, title, sounds }
+const ownOf = (i, s = view) => made(s) && s.edit.draws.own && s.edit.draws.own[i] && ownSounds.get(s.edit.draws.own[i].pack);
+const ownRowOf = (i, s = view) => rowsOf(s).find(r => r[1][0] == i);
+
+// a card's last lines
+function ownRow(i, inst, mine)
+{
+    if (!made(view))
+        return '';
+    if (!mine)
+        return `<div class=own><button data-ownpick=${i} title="A WAV, MP3, OGG, MOD or XM file; or drop one here. It stays in this tab: nothing is uploaded">Use my own sound</button></div>`;
+    const can = !mine.drum && ownCanLoop(mine.sound), tune = Math.round(((inst.knobs[3] ?? .5) - .5)*4800)/100;
+    return `<div class="own on"><label class=knob title="Semitones up or down; 0.1 is a tenth of one">tuning<input type=number min=-24 max=24 step=any value=${tune} data-owntune=${i}></label>
+        ${mine.drum ? '' : `<label class=moving title="${can ? 'The sound goes round for as long as a note is held. Off: it plays once' : 'It is too short to go round'}">loop while held<input type=checkbox data-ownloop=${i}${mine.loop ? ' checked' : ''}${can ? '' : ' disabled'}></label>`}
+        <label class=moving title="The next songs play this part with it too">keep for new songs<input type=checkbox data-ownkeep=${i}${ownKept[i] ? ' checked' : ''}></label>
+        <div class=two><button data-ownpick=${i}>Another sound</button><button data-ownback=${i}>Back to ours</button></div></div>`;
+}
+
+// a sound made ready for a part: tuned, its loop laid out, given to the player. Throws in plain words
+function ownReady(name, sound, { loop, drum })
+{
+    const pack = ownPack(sound, { loop, drum });
+    if (!ownSounds.has(pack.id))
+    {
+        const kept = [...ownSounds.values()].reduce((sum, s) => sum + s.pack.bytes, 0);
+        if (kept + pack.bytes > ownMaxBytes)
+            throw new Error('there is no more room for sounds of your own in this tab: use a shorter one, or start afresh by reloading the page');
+        musicRegisterOwn(pack);
+        ownSounds.set(pack.id, { name, sound, loop, drum, pack });
+    }
+    return ownSounds.get(pack.id);
+}
+
+// a song with a sound on a row, each of its instruments as loud as the voice it takes the place of (one note of it, dry, measured)
+function ownPut(s, group, id, knobs)
+{
+    for (const i of group)
+    {
+        if (!s.instruments[i] || s.instruments[i].type == 'none')
+            continue;
+        // (in the sounds heard, which may be others than the song was drawn with)
+        const plain = songValidate(keepSound(s, setOwn(s, i, null))), next = keepSound(s, setOwn(s, i, { pack: id, trim: 1, ...(knobs ? { knobs } : {}) })), pitches = songLayout(plain).notes.filter(n => n.inst == i).map(n => n.pitch).sort((a, b) => a - b),
+            pitch = pitches[pitches.length >> 1] || 0, drum = instrumentInfo(plain.instruments[i]).drum, loud = t => zzfxmMeasure(zzfxmDry(t, i, drum ? t.instruments[i].tune : pitch, .5)).loud, was = loud(plain), now = loud(songValidate(next));
+        s = keepSound(next, setOwn(next, i, { trim: was > 1e-5 && now > 1e-5 ? was/now : 1 }));
+    }
+    return s;
+}
+// other sounds for the rest of the song: the person's own made as loud as the voices they now stand for
+const ownAgain = s => made(s) && s.edit.draws.own ? rowsOf(s).reduce((t, row) => ownOf(row[1][0], t) ? ownPut(t, row[1], t.edit.draws.own[row[1][0]].pack) : t, s) : s;
+
+// a change of a part's own sound, or of what is said of it
+function ownChange(verb, say = '')
+{
+    try { const was = current(); commit(keepSound(was, verb(was)), say); return true; }
+    catch (e) { status(e.message, true); }
+}
+const ownNote = pitch => { const n = Math.round(pitch) + 57; return ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'][n%12] + (Math.floor(n/12) - 1); };
+// (a song is known by its style and its seed: a change of it is still the same song)
+const ownSong = s => made(s) ? s.edit.style + s.edit.draws.variationSeed : '';
+function ownUse(i, name, sound)
+{
+    const row = ownRowOf(i);
+    if (!row)
+        return;
+    status(`getting ${name} ready…`);
+    afterPaint(() =>
+    {
+        try
+        {
+            const drum = !!instrumentInfo(view.instruments[i]).drum, mine = ownReady(name, sound, { drum, loop: !drum && ownHasLoop(sound) }), pitch = mine.pack.pitch;
+            const knobs = drum ? [0, 1, 0, .5] : [0, .3, 0, .5];
+            ownKept[i] && (ownKept[i] = { pack: mine.pack.id, knobs });
+            ownChange(s => ownPut(s, row[1], mine.pack.id, knobs), `${row[0]} plays ${name}${drum ? '' : pitch === null ? sound.zones.length > 1 || sound.module ? ', tuned as its file says' : ': no clear note was heard in it, so set its tuning by ear' : ', tuned by the ' + ownNote(pitch) + ' heard in it'}. It stays in this tab; what you may do with it is up to its own licence`);
+        }
+        catch (e) { status(`${name}: ${e.message}`, true); }
+    });
+}
+// the sounds kept for new songs, on one just made
+function ownCarry(s)
+{
+    for (const i in ownKept)
+    {
+        const row = ownRowOf(i, s);
+        try { row && !!instrumentInfo(s.instruments[i]).drum == !!ownSounds.get(ownKept[i].pack).drum && (s = ownPut(s, row[1], ownKept[i].pack, ownKept[i].knobs)); } catch (e) {}
+    }
+    return s;
+}
+
+// how long a sound file is, from its first bytes (seconds; null: not told), so that a whole album is not decoded to be refused
+const ownLength = file => new Promise(done =>
+{
+    const a = new Audio, url = URL.createObjectURL(file), end = v => { clearTimeout(timer), a.onloadedmetadata = a.onerror = null, a.removeAttribute('src'), URL.revokeObjectURL(url), done(v); }, timer = setTimeout(() => end(null), 3000);
+    a.preload = 'metadata', a.onloadedmetadata = () => end(isFinite(a.duration) ? a.duration : null), a.onerror = () => end(null), a.src = url;
+});
+// a file for an instrument's part: a module opens its list, a recording is used at once
+async function ownTake(file, i)
+{
+    try
+    {
+        if (!made(song))
+            throw new Error('this song was not made here');
+        const mine = ownSong(song), still = () => { if (ownSong(song) != mine || !ownRowOf(i)) throw new Error('another song came while it was being read: add it again'); };
+        if (file.size > 32*1024*1024)
+            throw new Error('it is too big: 32 MB at most');
+        status(`reading ${file.name}…`);
+        const bytes = new Uint8Array(await file.arrayBuffer()), module = moduleSounds(bytes);
+        if (module)
+        {
+            if (!module.sounds.length)
+                throw new Error('there are no sounds in it that can be read');
+            module.sounds.forEach(s => s.module = true);
+            ownModule = { name: file.name, ...module };
+            still(), status('');
+            return ownList(i);
+        }
+        const long = await ownLength(file);
+        if (long > 90 || long === null && file.size > 5e6)
+            throw new Error('it is too long: cut out the sound you want, 20 seconds at most');
+        const decoded = await context.decodeAudioData(bytes.buffer).catch(() => { throw new Error('this browser cannot read it as a sound (WAV, MP3, OGG, MOD and XM files work)'); });
+        still(), ownUse(i, file.name, ownRecording(Array.from({ length: Math.min(8, decoded.numberOfChannels) }, (_, k) => decoded.getChannelData(k)), decoded.sampleRate, file.name));
+    }
+    catch (e) { status(`${file.name}: ${e.message.replace(/^(mod|xm): /, 'it could not be read: ')}`, true); }
+}
+function ownPick(i)
+{
+    ownFor = i;
+    $('ownfile').value = '';
+    $('ownfile').click();
+}
+$('ownfile').onchange = () => $('ownfile').files[0] && ownFor !== null && ($('modbox').open && $('modbox').close(), ownTake($('ownfile').files[0], ownFor));
+
+// a module's sounds, each to hear and to use
+function ownList(i)
+{
+    const row = ownRowOf(i);
+    ownFor = i;
+    $('modtitle').textContent = `A sound for ${row[0]}`;
+    $('modhint').textContent = `${ownModule.name}: ${ownModule.sounds.length} sound${ownModule.sounds.length > 1 ? 's' : ''}. The file stays in this tab.`;
+    $('modlist').innerHTML = ownModule.sounds.map((s, k) =>
+    {
+        const z = s.zones[s.zones.length >> 1], long = z.data.length/z.rate;
+        return `<div class=modrow><button data-modplay=${k} aria-label="Hear ${esc(s.name)}">▶</button><span title="${esc(s.name)}">${esc(s.name)}</span><small>${ownHasLoop(s) ? 'loops' : long.toFixed(long < 10 ? 1 : 0) + ' s'}</small><button data-moduse=${k}>Use</button></div>`;
+    }).join('');
+    $('modbox').open || $('modbox').showModal();
+    $('modlist').scrollTop = 0;
+}
+function ownHear(k, button)
+{
+    const again = button.classList.contains('on');
+    auditionStop();
+    if (again)
+        return;
+    const s = ownModule.sounds[k], z = s.zones[s.zones.length >> 1], buffer = context.createBuffer(1, z.data.length, Math.round(Math.max(8000, Math.min(96000, z.rate)))), source = context.createBufferSource(), gain = context.createGain();
+    const top = z.data.reduce((a, v) => Math.max(a, Math.abs(v)), 1);
+    buffer.copyToChannel(Float32Array.from(z.data, v => v*.6/top), 0);
+    source.buffer = buffer, source.loop = !!z.loop, source.playbackRate.value = z.rate/buffer.sampleRate;
+    z.loop && (source.loopStart = z.loop.from/buffer.sampleRate, source.loopEnd = z.loop.to/buffer.sampleRate);
+    source.connect(gain), gain.connect(master);
+    source.onended = () => audition.source === source && auditionStop();
+    context.resume();
+    audition.source = source;
+    button.classList.add('on');
+    source.start();
+    const end = context.currentTime + (z.loop ? 1.5 : 4);
+    gain.gain.setValueAtTime(1, end - .1), gain.gain.linearRampToValueAtTime(0, end), source.stop(end);
+}
+$('modlist').onclick = e =>
+{
+    const play = e.target.closest('[data-modplay]'), use = e.target.closest('[data-moduse]');
+    play && ownHear(+play.dataset.modplay, play);
+    if (use)
+    {
+        const s = ownModule.sounds[+use.dataset.moduse];
+        $('modbox').close();
+        ownUse(ownFor, s.name, s);
+    }
+};
+$('modbox').onclose = () => auditionStop();
+$('modbox').onclick = e => e.target == $('modbox') && $('modbox').close();
+$('modclose').onclick = () => $('modbox').close();
+$('modother').onclick = () => ownPick(ownFor);
+
+// a file dropped on a card is for its part; anywhere else it does nothing (a browser would leave the page for it, and the songs with it)
+const ownCardAt = e => { const card = e.target.closest && e.target.closest('.inst'), pick = card && card.querySelector('[data-ownpick]'); return pick ? [card, +pick.dataset.ownpick] : []; };
+const ownOver = card => document.querySelectorAll('.inst.over').forEach(x => x != card && x.classList.remove('over'));
+addEventListener('dragover', e =>
+{
+    if (!e.dataTransfer || ![...e.dataTransfer.types].includes('Files'))
+        return;
+    const [card] = ownCardAt(e);
+    e.preventDefault();
+    e.dataTransfer.dropEffect = card ? 'copy' : 'none';
+    ownOver(card), card && card.classList.add('over');
+});
+addEventListener('dragleave', e => e.relatedTarget || ownOver());
+addEventListener('drop', e =>
+{
+    if (!e.dataTransfer || !e.dataTransfer.files.length)
+        return;
+    const [card, i] = ownCardAt(e);
+    e.preventDefault(), ownOver();
+    card && ownTake(e.dataTransfer.files[0], i);
+});
 
 // a row's Euclid dial: hits over steps, turned; off gives the row back to the style
 function euclidDial(row)
@@ -595,14 +814,15 @@ function drawScope()
     const w = scope.clientWidth*devicePixelRatio|0, h = scope.clientHeight*devicePixelRatio|0;
     if (scope.width != w || scope.height != h)
         scope.width = w, scope.height = h;
-    playing && analyser.getByteFrequencyData(freq);
+    const sounding = playing || tiny && tiny.sources.length; // (the ZzFXM preview too)
+    sounding && analyser.getByteFrequencyData(freq);
     scopeContext.clearRect(0, 0, w, h);
     const gap = w/bars*.28, bw = w/bars - gap;
     for (let i = 0; i < bars; ++i)
     {
         const lo = 1 + (2**(i/bars*7.3)|0), hi = 1 + (2**((i + 1)/bars*7.3)|0);
         let v = 0;
-        if (playing)
+        if (sounding)
         {
             for (let k = lo; k <= hi; ++k)
                 v = Math.max(v, freq[k]);
@@ -630,7 +850,8 @@ function tick()
             section = layout.sections.find(s => sample < s.end) || layout.sections[0],
             barBeats = view.beatsPerBar || 4;
         $('pos').innerHTML = `<b>${esc(view.sections[section.section].name)}</b> &nbsp; bar <b>${(beat/barBeats|0) + 1}</b> &nbsp; beat <b>${(beat|0)%barBeats + 1}</b>`;
-        $('head').style.left = $('fill').style.width = sample/layout.length*100 + '%';
+        // (on the song showing, which may have another order than the one still sounding)
+        $('head').style.left = $('fill').style.width = Math.min(100, (beat + shifted)*shownLayout.beatSamples/shownLayout.length*100) + '%';
         showGrid(beat*(view.stepsPerBeat || 4)|0, view, layout);
     }
     else if (playing)
@@ -816,10 +1037,21 @@ function open(file)
     reader.readAsText(file);
 }
 
+// the song as heard, its loop once (Extend or not)
+const once = () => songValidate({ ...heard, order: view.order, loop: view.loop, loopEnd: view.loopEnd });
+
 function exportWav()
 {
     const mono = $('channels').value == 'mono';
     status('baking the WAV…');
+    if ($('extent').value == 'loop')
+        return setTimeout(() =>
+        {
+            const cut = songLoopOnly(once()), from = cut.layout.loopStart, name = `${fileName()}-loop${mono ? '-mono' : ''}.wav`,
+                samples = musicBake(cut.song, { mono, renders, laid: cut, silence: silenced() }).samples.map(s => s.subarray(from));
+            download(wavBytes(samples), name, 'audio/wav');
+            status(`exported ${name}: ${seconds(samples[0].length/musicRate)}, it repeats without a gap`);
+        });
     // a stereo bake is already in hand once ready; mono is baked now
     setTimeout(() =>
     {
@@ -835,12 +1067,121 @@ function exportWav()
 // the notes as heard, the same song as the WAV's: once through or extended, without what is muted
 function exportMidi()
 {
-    const names = [], name = `${fileName()}${heard.loopEnd > view.loopEnd ? '-extended' : ''}.mid`;
+    const loop = $('extent').value == 'loop', names = [], name = `${fileName()}${loop ? '-loop' : heard.loopEnd > view.loopEnd ? '-extended' : ''}.mid`;
     for (const [row, group] of rowsOf(view))
         for (const k of group)
             names[k] = row;
-    download(midiBytes(heard, { names, silence: silenced() }), name, 'audio/midi');
+    download(midiBytes(loop ? once() : heard, { names, silence: silenced(), loop }), name, 'audio/midi');
     status(`exported ${name}: the notes only, pick your own sounds in your music program`);
+}
+
+// the song as ZzFXM (zzfxm.js), as heard: muted parts left out, once through or extended, or only its loop
+function zzfxmNow()
+{
+    const loop = $('extent').value == 'loop', small = $('zzfxmsize').value == 'small', draws = song.edit && song.edit.draws, own = song.edit && studioLibrary[song.edit.style],
+        hook = draws && own && (own.hooks || []).find(h => h.id == draws.sHook);
+    return { ...zzfxmSong(loop ? once() : heard, { small, loop, silence: silenced(), groove: !!hook && hook.strategy == 'groove' }), loop, small };
+}
+// (once the words are on the page)
+const afterPaint = f => requestAnimationFrame(() => setTimeout(f));
+
+function exportZzfxm()
+{
+    status('remaking the song for ZzFXM…');
+    afterPaint(async () =>
+    {
+        let made;
+        try { made = zzfxmNow(); } catch (e) { return status(e.message, true); }
+        const name = `${fileName()}${made.loop ? '-loop' : heard.loopEnd > view.loopEnd ? '-extended' : ''}${made.small ? '-small' : ''}.js`,
+            text = `// ${(view.name || 'A song').replace(/[^ -~]/g, '')}, made with Song Spectra: https://github.com/KilledByAPixel/song-spectra (the song is yours, free to use for anything)
+// for ZzFXM by Keith Clark and Frank Force: https://github.com/keithclark/ZzFXM (${made.channels} channels, ${seconds(made.rows*Math.floor(zzfxR/made.song[3]*60/4)/zzfxR)})
+//   const node = zzfxP(...zzfxM(...song));${made.loop ? ' node.loop = true;' : ''}
+const song = ${made.text};
+`;
+        download(text, name, 'text/javascript');
+        let zipped = '';
+        try { zipped = `, about ${((await new Response(new Blob([made.text]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()).byteLength/1e3).toFixed(1)} KB of a zip`; } catch (e) {} // (an older browser: no number)
+        const mine = rowsOf(view).filter(r => ownOf(r[1][0])).map(r => r[0]);
+        status(`exported ${name}: ${(made.text.length/1e3).toFixed(1)} KB${zipped}, ${made.channels} channels${mine.length ? `. ${mine.join(' and ')}: ZzFX sounds near your own, not the recordings` : ''}`);
+    });
+}
+
+// ZzFXM's own player makes a whole song before a note is heard, seconds of work: in a worker, made of its two functions as they stand (so a page opened as
+// a file has it too). First the two patterns from where the song is, heard at once; then all of it, which takes over from them in the same place
+let tiny; // the preview: { sources, worker, url }
+function zzfxmStop(say)
+{
+    if (!tiny)
+        return;
+    const { sources, worker, url } = tiny;
+    tiny = undefined;
+    for (const { source } of sources) source.onended = null, source.stop();
+    worker && worker.terminate();
+    url && URL.revokeObjectURL(url);
+    $('zzfxmplay').textContent = '▶ Preview ZzFXM';
+    say && status(say);
+}
+function zzfxmPreview()
+{
+    if (tiny)
+        return zzfxmStop('preview stopped');
+    context.resume();
+    const mine = tiny = { sources: [] }, at = playing && music && music.playing ? music.time*musicRate : 0;
+    $('zzfxmplay').textContent = '■ Stop ZzFXM';
+    status('remaking the song for ZzFXM…');
+    afterPaint(() =>
+    {
+        if (tiny != mine)
+            return;
+        let made;
+        try { made = zzfxmNow(); } catch (e) { return zzfxmStop(''), status(e.message, true); }
+        const [instruments, patterns, sequence, bpm] = made.song, row = Math.floor(zzfxR/bpm*60/4)/zzfxR, laid = songLayout(heard),
+            // where the song is, in rows, and the pattern there
+            step = Math.max(0, laid.stepAt(at) - (made.loop ? laid.stepAt(laid.loopStart) : 0))%made.rows;
+        let first = 0, from = 0;
+        for (let size; from + (size = patterns[sequence[first]][0].length - 2) <= step && first < sequence.length - 1; ++first) from += size;
+        const some = [...sequence, ...made.loop ? sequence : []].slice(first, first + 2), says = () => status(`playing the ZzFXM version (${made.channels} channels): press Stop, or Play for the song itself`);
+        let base; // (the time its first row would have been at)
+        const start = (sides, whole) =>
+        {
+            if (tiny != mine)
+                return;
+            const buffer = context.createBuffer(2, sides[0].length, zzfxR), source = context.createBufferSource(), gain = context.createGain(), old = mine.sources[0];
+            sides.forEach((s, k) => buffer.copyToChannel(s, k));
+            source.buffer = buffer, source.loop = whole && made.loop;
+            source.connect(gain), gain.connect(master);
+            const now = context.currentTime + .05;
+            if (!old)
+                stop(), base = now - step*row;
+            else if (old.end < now)
+                base += now - old.end; // (the first part was over before the whole was made: on from there)
+            const place = now - base - (whole ? 0 : from*row);
+            if (place%buffer.duration > buffer.duration - .05 || !made.loop && place > buffer.duration)
+                return zzfxmStop('the ZzFXM version is over');
+            source.start(now, place%buffer.duration);
+            if (old) // (the same music under the seam)
+                old.source.onended = null, gain.gain.setValueAtTime(0, now), gain.gain.linearRampToValueAtTime(1, now + .03), old.gain.gain.setValueAtTime(1, now), old.gain.gain.linearRampToValueAtTime(0, now + .03);
+            source.onended = () => tiny == mine && (whole ? zzfxmStop('the ZzFXM version is over') : status('ZzFXM is still making the rest…'));
+            mine.sources.unshift({ source, gain, end: now + buffer.duration - place });
+            says();
+        };
+        status('ZzFXM is making its version…');
+        const failed = () => tiny == mine && zzfxmStop('the ZzFXM preview did not start');
+        try
+        {
+            mine.url = URL.createObjectURL(new Blob([`const zzfxR = ${zzfxR}; ${zzfxG}; const zzfxM = ${zzfxM}; onmessage = e => { const sides = zzfxM(...e.data).map(s => Float32Array.from(s, v => v || 0)); postMessage(sides, sides.map(s => s.buffer)); };`], { type: 'text/javascript' }));
+            mine.worker = new Worker(mine.url);
+            let part = 0;
+            mine.worker.onmessage = e => start(e.data, part++ > 0);
+            mine.worker.onerror = failed;
+            mine.worker.postMessage([instruments, patterns, some, bpm]);
+            mine.worker.postMessage(made.song);
+        }
+        catch (e)
+        {
+            failed();
+        }
+    });
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -858,7 +1199,7 @@ $('randomize').onclick = randomize;
 $('rearrange').onclick = () => change(s => rearrange(s), 'new');
 $('mutate').onclick = () => change(s => mutate(s));
 $('movement').onclick = () => change(s => newMovement(s));
-$('palette').onclick = () => change(nextPalette, 'keep', false);
+$('sounds').onchange = () => change(s => ownAgain(withSound(s, $('sounds').value)), 'keep', false);
 for (const b of document.querySelectorAll('[data-reroll]'))
     b.onclick = () => change(s => reroll(s, b.dataset.reroll));
 $('style').onchange = randomize;
@@ -868,9 +1209,13 @@ const repinWith = (key, value) => change(s => repin(s, { ...s.edit.pinned, [key]
 $('bpm').onchange = () => repinWith('bpm', Math.min(240, Math.max(40, Math.round(+$('bpm').value) || 120)));
 $('key').onchange = () => repinWith('key', (+$('key').value + 5)%12 - 5);
 $('scale').onchange = () => repinWith('scale', $('scale').value);
-// (how much it moves: kept for the next songs, as a pinned tempo is; Normal lets it go. Heard from where it plays)
-for (const b of document.querySelectorAll('[data-move]'))
-    b.onclick = () => made(song) && (song.edit.pinned.move ?? 1) == +b.dataset.move || change(s => { const { move, ...rest } = s.edit.pinned; return repin(s, +b.dataset.move == 1 ? rest : { ...rest, move: +b.dataset.move }); });
+// (how far the filters move, and how much echo and room: kept for the next songs, as a pinned tempo is; Normal lets it go. Heard from where it plays)
+for (const key of ['move', 'space'])
+    for (const b of document.querySelectorAll(`[data-${key}]`))
+        b.onclick = () => made(song) && (song.edit.pinned[key] ?? 1) == +b.dataset[key] || change(s => { const { [key]: was, ...rest } = s.edit.pinned; return repin(s, +b.dataset[key] == 1 ? rest : { ...rest, [key]: +b.dataset[key] }); });
+// (the swing pins itself, as the tempo does. The one lit already: nothing to change but the pin)
+for (const b of document.querySelectorAll('[data-swing]'))
+    b.onclick = () => made(song) && song.edit.pinned.swing == +b.dataset.swing || change(s => repin(s, { ...s.edit.pinned, swing: +b.dataset.swing }));
 for (const p of document.querySelectorAll('.pin'))
     p.onclick = () =>
     {
@@ -878,7 +1223,7 @@ for (const p of document.querySelectorAll('.pin'))
             return;
         const next = clone(song), key = p.dataset.pin;
         next.edit.pinned[key] != undefined ? delete next.edit.pinned[key] :
-            next.edit.pinned[key] = key == 'scale' ? musicScaleOf(view.scale) : view[key];
+            next.edit.pinned[key] = key == 'scale' ? musicScaleOf(view.scale) : key == 'swing' ? musicSwingLit(view) : view[key];
         commit(next);
     };
 
@@ -908,6 +1253,25 @@ $('insts').addEventListener('change', e =>
             set = { offset: +card.querySelector('[data-filter]').value/100, still: box ? !box.checked : false };
         return change(s => group.reduce((t, g) => setFilter(t, g, set), s));
     }
+    const { owntune, ownloop, ownkeep } = e.target.dataset;
+    if (owntune != undefined)
+    {
+        const knobs = view.instruments[owntune].knobs.slice(0, 3);
+        return setKnobs(+owntune, [...knobs, .5 + Math.max(-24, Math.min(24, +e.target.value || 0))/48]);
+    }
+    if (ownloop != undefined)
+    {
+        const was = ownOf(+ownloop), row = ownRowOf(+ownloop), loop = e.target.checked;
+        try
+        {
+            const now = ownReady(was.name, was.sound, { loop, drum: false });
+            ownKept[ownloop] && (ownKept[ownloop].pack = now.pack.id);
+            return ownChange(s => ownPut(s, row[1], now.pack.id));
+        }
+        catch (e) { return status(e.message, true); }
+    }
+    if (ownkeep != undefined)
+        return e.target.checked ? ownKept[ownkeep] = { pack: song.edit.draws.own[ownkeep].pack, knobs: view.instruments[ownkeep].knobs.slice() } : delete ownKept[ownkeep], undefined;
     const i = e.target.dataset.knob;
     if (i == undefined)
         return;
@@ -921,6 +1285,10 @@ $('insts').addEventListener('click', e =>
     if (row)
         return auditionPlay(row, aud);
     const dice = e.target.dataset.dice, euclid = e.target.dataset.euclid, off = e.target.dataset.euclidOff;
+    const { ownpick, ownback } = e.target.dataset;
+    ownpick != undefined && (ownModule ? ownList(+ownpick) : ownPick(+ownpick));
+    if (ownback != undefined)
+        delete ownKept[ownback], ownChange(s => ownRowOf(+ownback)[1].reduce((t, g) => setOwn(t, g, null), s));
     if (euclid != undefined)
     {
         const dial = e.target.closest('.euclid'), value = name => +dial.querySelector(`[data-eu=${name}]`).value;
@@ -931,21 +1299,190 @@ $('insts').addEventListener('click', e =>
         made(song) ? change(s => randomizeInstrument(s, +dice)) : setKnobs(+dice, [Math.random(), Math.random(), Math.random()].map(x => Math.round(x*100)/100));
 });
 
-$('timeline').onclick = e =>
+///////////////////////////////////////////////////////////////////////////////
+// arranging (overnight 24): the timeline's sections, picked by a click, dragged to another place, copied, deleted; and the loop's ends (generate.js arrangeEdit)
+
+// a block's place in the song's own order: none for the loop played again (Extend)
+function placeIn(i)
+{
+    return i < view.loopEnd ? i : i >= heard.loopEnd ? i - heard.loopEnd + view.loopEnd : null;
+}
+const blockAt = place => $('timeline').querySelector(`[data-place="${place}"]`);
+// where a gap between two blocks is, from the timeline's left (0: before the first)
+// (after the block before it: with Extend on, the ending's first block is far from the loop's last)
+const gapAt = gap => { const b = blockAt(gap - 1) || blockAt(gap), r = b.getBoundingClientRect(), left = $('timeline').getBoundingClientRect().left; return (b.dataset.place == gap ? r.left : r.right) - left; };
+
+// the loop as the page goes round it: its first time round
+function goRound(m = music)
+{
+    const list = layout.sections, bar = list[view.loopEnd - 1];
+    m && m.forLayout == layout && (m.around = goingRound ? [list[view.loop].start/layout.beatSamples, bar.end/layout.beatSamples] : null);
+}
+function showArrange(loop = view.loop, loopEnd = view.loopEnd)
+{
+    const width = $('timeline').getBoundingClientRect().width || 1, left = gapAt(loop), s = picked === null ? null : view.sections[view.order[picked]];
+    $('band').style.left = left/width*100 + '%', $('band').style.width = ((blockAt(loopEnd - 1).getBoundingClientRect().right - $('timeline').getBoundingClientRect().left) - left)/width*100 + '%';
+    $('band').classList.toggle('live', goingRound);
+    $('around').classList.toggle('on', goingRound), $('around').setAttribute('aria-pressed', goingRound);
+    $('picked').textContent = s ? `${s.name || 'section'}, ${s.bars} bars` : 'Click a section to change it, or drag it';
+    for (const b of document.querySelectorAll('[data-arrange]'))
+        b.disabled = !s || b.dataset.arrange == 'left' && !picked || b.dataset.arrange == 'right' && picked == view.order.length - 1 || b.dataset.arrange == 'delete' && view.order.length < 2;
+    $('unarrange').disabled = !made(song) || !song.edit.draws.arrange;
+    // (which section a screen reader is on)
+    picked === null ? $('timeline').removeAttribute('aria-activedescendant') : $('timeline').setAttribute('aria-activedescendant', 'sec' + picked);
+}
+function pick(place)
+{
+    picked = place;
+    $('timeline').querySelectorAll('.sec').forEach(e => { const on = e.dataset.place !== undefined && +e.dataset.place === picked; e.classList.toggle('picked', on), e.dataset.place === undefined || e.setAttribute('aria-selected', on); });
+    showArrange();
+}
+
+// one change of the arrangement (arrangeEdit's); reset: as the song was made. Playing goes on in the section it is in, wherever that is now
+let arranging = false;
+function arrangeBy(what, place, to)
+{
+    if (what == 'left' || what == 'right')
+        to = place + (what == 'left' ? -1 : 1), what = 'move';
+    if (what == 'move' && (to < 0 || to >= view.order.length || to == place))
+        return;
+    const was = arrangeOf(view), old = view, sounding = playing && music && music.playing ? music.position + shifted : null, beats = view.beatsPerBar || 4;
+    arranging = true;
+    change(s =>
+    {
+        const next = what == 'reset' ? null : arrangeEdit(was, what, place, to), done = made(s) ? setArrange(s, next) : Object.assign(clone(s), { order: next.order, loop: next.loop, loopEnd: next.loopEnd });
+        made(s) || arrangeFits(view, next);
+        // (the block sounding: which one it is, and where that one goes)
+        if (sounding !== null && next && what != 'start' && what != 'end')
+        {
+            const starts = order => order.reduce((a, k) => [...a, a[a.length - 1] + old.sections[k].bars*beats], [0]), from = starts(was.order), i = Math.max(0, from.findIndex(b => b > sounding) - 1),
+                ids = arrangeEdit({ ...was, order: was.order.map((k, n) => n) }, what, place, to).order, now = ids.indexOf(i);
+            heard.order.length == view.order.length && i < was.order.length && (shifted += now < 0 ? 0 : starts(next.order)[now] - from[i]);
+        }
+        picked = next ? next.at : null;
+        return done;
+    }, 'keep', false);
+    arranging = false;
+}
+for (const b of document.querySelectorAll('[data-arrange]'))
+    b.onclick = () => picked !== null && arrangeBy(b.dataset.arrange, picked);
+$('unarrange').onclick = () => arrangeBy('reset');
+$('around').onclick = () => (goingRound = !goingRound, goRound(), showArrange());
+
+// a block or an end of the loop under the pointer: a press that moves less than 6 px is a click. A finger holds it a moment first, so the page still scrolls
+let grab = null;
+// (where the gaps are, measured as it is taken: a lifted block takes its own edges along)
+const gapsNow = () => view.order.map((s, i) => gapAt(i)).concat(gapAt(view.order.length));
+const nearest = (x, from, to) => { let best = from; for (let g = from; g <= to; ++g) Math.abs(grab.gaps[g] - x) < Math.abs(grab.gaps[best] - x) && (best = g); return best; };
+$('timeline').onpointerdown = e =>
 {
     const sec = e.target.closest('.sec');
-    sec && play(+sec.dataset.at/layout.beatSamples);
+    if (!sec || e.button)
+        return;
+    grab = { sec, x: e.clientX, y: e.clientY, id: e.pointerId, place: sec.dataset.place === undefined ? null : +sec.dataset.place, finger: e.pointerType == 'touch', gaps: gapsNow() };
+    grab.finger && (grab.hold = setTimeout(() => grab && lift(), 350));
 };
+function lift()
+{
+    if (!grab || grab.place === null || grab.lifted || view.order.length < 2)
+        return;
+    grab.lifted = true;
+    grab.sec.classList.add('lift');
+    try { $('timeline').setPointerCapture(grab.id); } catch {}
+}
+function letGo(moved)
+{
+    const g = grab;
+    if (!g)
+        return;
+    grab = null;
+    clearTimeout(g.hold);
+    if (g.grip)
+        return moved && g.gap !== g.was ? arrangeBy(g.grip, g.grip == 'start' ? g.gap : g.gap - 1) : showArrange();
+    g.sec.classList.remove('lift'), g.sec.style.transform = '', $('drop').hidden = true;
+    // (a gap after its own place is one less with it taken out)
+    g.lifted && moved && g.gap !== undefined && arrangeBy('move', g.place, g.gap > g.place ? g.gap - 1 : g.gap);
+}
+onpointermove = e =>
+{
+    if (!grab || e.pointerId != grab.id)
+        return;
+    const left = $('timeline').getBoundingClientRect().left, x = e.clientX - left;
+    if (grab.grip)
+    {
+        grab.gap = grab.grip == 'start' ? nearest(x, 0, view.loopEnd - 1) : nearest(x, view.loop + 1, view.order.length);
+        return showArrange(...(grab.grip == 'start' ? [grab.gap, view.loopEnd] : [view.loop, grab.gap]));
+    }
+    const far = Math.hypot(e.clientX - grab.x, e.clientY - grab.y) >= 6;
+    if (far && !grab.lifted)
+    {
+        if (grab.finger)
+            return letGo(false); // (it scrolls the page)
+        lift();
+    }
+    if (!grab || !grab.lifted)
+        return;
+    grab.sec.style.transform = `translateX(${e.clientX - grab.x}px)`;
+    grab.gap = nearest(x, 0, view.order.length);
+    const here = grab.gap == grab.place || grab.gap == grab.place + 1;
+    $('drop').hidden = here, $('drop').style.left = Math.max(2, grab.gaps[grab.gap]) + 'px';
+    here && (grab.gap = undefined);
+};
+onpointerup = e =>
+{
+    if (!grab || e.pointerId != grab.id)
+        return;
+    const { sec, lifted, place, grip } = grab;
+    letGo(true);
+    if (grip || lifted)
+        return;
+    pick(place);
+    play(+sec.dataset.at/layout.beatSamples);
+};
+onpointercancel = () => letGo(false);
+// (held by a finger: the page keeps still)
+$('timeline').addEventListener('touchmove', e => grab && grab.lifted && e.preventDefault(), { passive: false });
+$('timeline').oncontextmenu = e => grab && grab.finger && e.preventDefault();
+$('rail').onpointerdown = e =>
+{
+    const grip = e.target.dataset.grip;
+    if (!grip || e.button)
+        return;
+    e.preventDefault();
+    const gap = grip == 'start' ? view.loop : view.loopEnd;
+    grab = { grip, id: e.pointerId, gap, was: gap, gaps: gapsNow() };
+    $('rail').setPointerCapture(e.pointerId);
+};
+$('timeline').onkeydown = e =>
+{
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key], key = e.key.toLowerCase();
+    if (step && !e.ctrlKey && !e.altKey)
+        e.shiftKey ? picked !== null && arrangeBy(step < 0 ? 'left' : 'right', picked) : pick(picked === null ? step < 0 ? view.order.length - 1 : 0 : Math.max(0, Math.min(view.order.length - 1, picked + step)));
+    else if (e.key == 'Delete' || e.key == 'Backspace')
+        picked !== null && arrangeBy('delete', picked);
+    else if (e.ctrlKey && key == 'd')
+        picked !== null && arrangeBy('copy', picked);
+    else if (e.key == 'Enter')
+        picked !== null && play(+blockAt(picked).dataset.at/layout.beatSamples);
+    else
+        return;
+    e.preventDefault(), e.stopPropagation();
+};
+addEventListener('keydown', e => e.key == 'Escape' && grab && letGo(false));
 
 $('wav').onclick = exportWav;
 $('midi').onclick = exportMidi;
+$('zzfxm').onclick = exportZzfxm;
+$('zzfxmplay').onclick = zzfxmPreview;
+$('zzfxmsize').onchange = $('extent').onchange = () => zzfxmStop('');
 // how many more times round the loop before the outro: a new length, the place kept
 $('loops').onchange = () => song && show(current(), 'keep');
 $('realpiano').onchange = () => song && show(current(), 'keep');
 
 onkeydown = e =>
 {
-    if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.altKey || e.metaKey)
+    // (behind the list of a module's sounds the page waits)
+    if ($('modbox').open || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.altKey || e.metaKey)
         return;
     const key = e.key.toLowerCase();
     if (e.ctrlKey)

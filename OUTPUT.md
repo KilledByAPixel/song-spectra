@@ -25,3 +25,5 @@ The sample packs in `packs/` come from their own authors, who already released t
 **The program itself** (its source code, the bench and the player) is licensed under the GNU Affero General Public License v3.0; see `LICENSE`. You may use, change and share the program under that licence, which requires keeping the author's credit.
 
 **The songs it makes are not covered by that licence.** They are yours, as above.
+
+**A sound you bring yourself**, a recording or a module's instrument you load in place of one of ours, keeps the licence it came with. Whether you may use it in a song is between you and whoever made it.

@@ -7,7 +7,9 @@ A free, open-source music generator: pick a style, generate a song, tweak it, ex
 **[DJ mode](https://killedbyapixel.github.io/song-spectra/dj.html)** play one after another. Nothing to install.
 
 - Pick a style, press Randomize until you like it, tweak if you want.
-- Export it as a WAV, or as a MIDI file to use the notes in another music program.
+- Move, copy or delete its sections on the timeline, and set where it loops.
+- Export it as a WAV, as a MIDI file to use the notes in another music program, or as
+  [ZzFXM](https://github.com/keithclark/ZzFXM), one or two kilobytes zipped, for a tiny game.
 - No AI runs when you make a song. Plain code puts each one together in your browser, and the
   sounds are synthesized or played from small public-domain (CC0) sample packs.
 
@@ -42,12 +44,24 @@ Opening `index.html` straight from disk works too, but browsers don't let a page
 packs that way, so every sound is synthesized.
 
 - **The bench** (`index.html`): pick a style, Randomize, then reroll a part, rearrange, change
-  the tempo, key or sounds; ▶ Audition plays one sound alone. Movement sets how far the filters
-  open and close through a song (Still, Normal, Dramatic), and each instrument has a filter of its own. Click a track's name in the
+  the tempo, key or sounds; ▶ Audition plays one sound alone. Filter sweeps sets how far the
+  filters open and close through a song, New filters draws other ones, Space sets the echo and
+  room, Swing how late the off steps come, and each instrument has a filter of its own. Click a track's name in the
   pattern grid to mute it; shift-click to solo it (shift-click again brings everything back).
-  Export a WAV or a MIDI file.
+- **Arranging**: drag a section on the timeline to move it, or click it and use the buttons or
+  the keyboard (Shift and the arrows move it, Ctrl+D copies, Delete deletes). Drag the ends of the
+  bar above it, or use Loop from here and Loop to here, to set where the song loops.
+- **Your own sounds**: any part can play a sound of yours instead. Press Use my own sound on its
+  card, or drop a file there: a recording (WAV, MP3, OGG), or a MOD or XM module, whose sounds are
+  listed for you to pick from. It is tuned by the note heard in it. The file stays in your browser
+  tab; nothing is uploaded.
+- **Export**: a WAV or a MIDI file, the whole song or only its loop (which repeats without a gap).
+  Export ZzFXM remakes the song as a small JavaScript array with ZzFX sounds close to these ones, for
+  games where every byte counts, such as JS13K entries. It sounds simpler than the song, so
+  there is a preview. "small" keeps only the drums, bass, tune and two notes of each chord.
 - **DJ mode** (`dj.html`): endless music, one new song after another in the styles you light,
-  with visuals (notes, a shader tunnel, a radial spectrum, particles). Space pauses, N skips,
+  with seven visuals (notes, a tunnel, a radial spectrum, particles, a landscape, an aurora and a
+  kaleidoscope). Space pauses, N skips,
   V changes the visual, H hides everything for a clean screen recording, F goes full screen. Drag
   across the picture to play a filter over the music: left closes the highs, right takes the bass
   out, up and down sets how much it rings.
@@ -65,6 +79,8 @@ for now, export a WAV. `player.js` and `generator.js` are the early pieces of it
 | `src/player/` | The player: song format, instruments (synth.js voices, the sampled piano), effects, bake, playback |
 | `src/generator/` | The generator: `studio.js` puts a song together from the layers in `library/studio-*.js`, one file a style; `styles.js` lists the nine styles; `generate.js` holds the verbs |
 | `src/bench/`, `index.html` | The bench |
+| `src/wav.js`, `src/midi.js`, `src/zzfxm.js` | The exports; `src/zzfxm-player.js` is ZzFX and ZzFXM themselves, for the preview |
+| `src/own.js`, `src/modules.js` | Your own sounds: tuning and looping them, and reading MOD and XM files |
 | `player.js`, `generator.js` | Built from `src/` by `node build.js`; commit them after changing `src/` |
 | `packs/` | The CC0 sample packs (piano, mallets, kit, bass) |
 | `dj.html` | DJ mode |
@@ -98,3 +114,6 @@ The sample packs are CC0 or public domain from their own authors ([docs/SOURCES.
 **Sample credits** (not required by CC0, but thanks): the VSCO-2 Community Edition and the
 VCSL by Versilian Studios (Sam Gossner), and the upright piano by Simon Dalzell (Ivy Audio).
 Details per pack in [docs/SOURCES.md](docs/SOURCES.md).
+
+**ZzFXM** is by Keith Clark and Frank Force, and **ZzFX** by Frank Force, both under the MIT licence,
+which is in `src/zzfxm-player.js`.

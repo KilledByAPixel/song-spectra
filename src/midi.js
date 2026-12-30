@@ -22,21 +22,23 @@
 const midiTicks = 480;
 
 // each pitched voice's program (General MIDI, from 0)
-const midiPrograms = { piano: 0, mpiano: 0, keys: 4, fmpiano: 5, bell: 9, vibes: 11, marimba: 12, pluck: 24, dbass: 32, sbass: 38, reese: 38, sub: 39,
+const midiPrograms = { own: 0, piano: 0, mpiano: 0, keys: 4, fmpiano: 5, bell: 9, vibes: 11, marimba: 12, pluck: 24, dbass: 32, sbass: 38, reese: 38, sub: 39,
     strings: 48, brass: 62, chip: 80, slead: 81, spad: 89, drone: 95, kalimba: 108 };
 // each drum's key on the standard drum map (a hat's when it is closed: midiDrumKey); 0: a noise, not a drum, left out
 const midiDrums = { akick: 36, punchkick: 36, woodkick: 36, boomkick: 35, asnare: 38, punchsnare: 38, kitsnare: 38, woodsnare: 38, boomsnare: 40, clap: 39,
-    ahat: 42, kithat: 42, tom: 45, woodtom: 41, cymbal: 49, suscymbal: 49, shaker: 70, tick: 76, crackle: 0, riser: 0, revswell: 0, downlifter: 0, impact: 0, airbed: 0 };
+    ahat: 42, kithat: 42, ownhit: 37, tom: 45, woodtom: 41, cymbal: 49, suscymbal: 49, shaker: 70, tick: 76, crackle: 0, riser: 0, revswell: 0, downlifter: 0, impact: 0, airbed: 0 };
+// a person's own sound says nothing of what it is: the part it plays does (kick, snare, hat, percussion; bass, tune, chords, arp, the tune's second voice, another)
+const midiOwnDrums = [36, 38, 42, 37], midiOwnPrograms = { 4: 38, 5: 80, 6: 89, 7: 80, 8: 80, 9: 48 };
 // (a hat that rings is an open one)
-const midiDrumKey = instrument => midiDrums[instrument.type] == 42 && instrument.knobs[0] > .3 ? 46 : midiDrums[instrument.type];
+const midiDrumKey = (instrument, i) => instrument.type == 'ownhit' ? midiOwnDrums[i] || 37 : midiDrums[instrument.type] == 42 && instrument.knobs[0] > .3 ? 46 : midiDrums[instrument.type];
 
 // song: from songValidate (songUnroll too). options: silence, the instruments left out;
-// names, a track's name by its instrument
+// names, a track's name by its instrument; loop: only the loop, from its start (layout.js songLoopOnly)
 // returns the file's bytes, a Uint8Array
-function midiBytes(song, { silence = [], names = [] } = {})
+function midiBytes(song, { silence = [], names = [], loop = false } = {})
 {
-    const layout = songLayout(song), clamp = (v, min, max) => Math.min(max, Math.max(min, Math.round(v))),
-        tick = samples => Math.round(samples/layout.beatSamples*midiTicks), end = tick(layout.length),
+    const layout = loop ? songLoopOnly(song).layout : songLayout(song), top = loop ? layout.loopStart : 0, clamp = (v, min, max) => Math.min(max, Math.max(min, Math.round(v))),
+        tick = samples => Math.max(0, Math.round((samples - top)/layout.beatSamples*midiTicks)), end = tick(layout.length),
         utf8 = text => [...new TextEncoder().encode(text)],
         // a number in groups of seven bits, all but the last marked
         size = n => n < 128 ? [n] : [...size(Math.floor(n/128)).map(b => b | 128), n%128],
@@ -81,7 +83,7 @@ function midiBytes(song, { silence = [], names = [] } = {})
             [0, 2, meta(81, [micros >> 16 & 255, micros >> 8 & 255, micros & 255])],
             [0, 3, meta(88, [song.beatsPerBar, 2, 24, 8])],
             [0, 4, meta(89, [sharps & 255, minor ? 1 : 0])],
-            ...layout.sections.map(s => [tick(s.start), 5, meta(6, utf8(capital(song.sections[s.section].name || 'section')))]),
+            ...layout.sections.filter(s => s.start >= top).map(s => [tick(s.start), 5, meta(6, utf8(capital(song.sections[s.section].name || 'section')))]),
             [tick(layout.loopStart), 6, meta(6, utf8('Loop start'))],
             [tick(layout.loopEnd), 4.5, meta(6, utf8('Loop end'))]];
     const tracks = [track(head)], left = new Set(silence), drums = [],
@@ -91,12 +93,12 @@ function midiBytes(song, { silence = [], names = [] } = {})
     song.instruments.forEach((instrument, i) =>
     {
         const drum = instrumentInfo(instrument).drum, notes = left.has(i) || !instrument.vol ? [] : layout.notes.filter(n => n.inst == i);
-        if (!notes.length || drum && !midiDrumKey(instrument))
+        if (!notes.length || drum && !midiDrumKey(instrument, i))
             return;
         const list = notes.map(n =>
         {
             const from = tick(n.time);
-            return [from, drum ? from + midiTicks/8 : Math.max(from + 1, tick(n.time + n.length)), drum ? midiDrumKey(instrument) : clamp(n.pitch + 57, 0, 127), clamp(n.vel*(n.gain ?? 1)*(drum ? Math.sqrt(instrument.vol/kit) : 1)*127, 1, 127)];
+            return [from, drum ? from + midiTicks/8 : Math.max(from + 1, tick(n.time + n.length)), drum ? midiDrumKey(instrument, i) : clamp(n.pitch + 57, 0, 127), clamp(n.vel*(n.gain ?? 1)*(drum ? Math.sqrt(instrument.vol/kit) : 1)*127, 1, 127)];
         });
         if (drum)
             return drums.push(...list);
@@ -104,7 +106,7 @@ function midiBytes(song, { silence = [], names = [] } = {})
         const k = (tracks.length - 1)%15, channel = k < 9 ? k : k + 1;
         tracks.push(track([
             [0, 0, meta(3, utf8(capital(names[i] || instrument.type)))],
-            [0, 1, [192 + channel, midiPrograms[instrument.type] || 0]],
+            [0, 1, [192 + channel, (instrument.type == 'own' ? midiOwnPrograms[i] : midiPrograms[instrument.type]) || 0]],
             [0, 2, [176 + channel, 7, clamp(100*Math.sqrt(instrument.vol), 0, 127)]],
             [0, 2, [176 + channel, 10, clamp(64 + 63*instrument.pan, 0, 127)]],
             ...(layout.pedals[instrument.pedalGroup] || []).flatMap(([a, b]) => tick(b) > tick(a) ? [[tick(a), 3, [176 + channel, 64, 127]], [tick(b), 2.5, [176 + channel, 64, 0]]] : []),

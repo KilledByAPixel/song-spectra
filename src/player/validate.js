@@ -157,7 +157,8 @@ function songValidate(input)
             .map(m => ({ param: m.param, shape: m.shape, bars: number(m.bars, .25, 64, 4), depth: number(m.depth, 0, 1, 0), phase: number(m.phase, 0, 1, 0) }))
             .filter(m => m.depth);
         moves.length && (instrument.move = moves);
-        if (typeof x.pack == 'string' && musicApprovedPacks.includes(x.pack))
+        // (overnight 24: or a person's own sound, by its mark, and only where that sound has been given in this tab: instruments.js musicRegisterOwn)
+        if (typeof x.pack == 'string' && (musicApprovedPacks.includes(x.pack) || /^user:[0-9a-f]{8}$/.test(x.pack) && musicPackRegistry.has(x.pack)))
             instrument.pack = x.pack;
         return instrument;
     });

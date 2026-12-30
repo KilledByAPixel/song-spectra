@@ -1600,7 +1600,7 @@ function studioBuild(t, d, pinned)
     moves === 0 && studioStill({ sections, instruments });
 
     arrangeTrace = Object.assign(trace, { studio: { loop: loop.id, hook: hook.id,
-        strategy: hook.strategy, pocket: pocket.id, bass: bass.id, comp: comp.id, arp: arp.id, intro: intro.id, form: L.form.id, breakdown: breakdown.id, palette: palette.name, moved, ...(seams.size ? { seams: [...seams].join(' ') } : {}) } });
+        strategy: hook.strategy, pocket: pocket.id, bass: bass.id, comp: comp.id, arp: arp.id, intro: intro.id, form: L.form.id, breakdown: breakdown.id, palette: palette.name, moved, ...(trace.builds && trace.builds.length ? { builds: trace.builds } : {}), ...(seams.size ? { seams: [...seams].join(' ') } : {}) } });
     return {
         v: 1, name: d.name, bpm: d.bpm, key, scale, parallel: false,
         beatsPerBar: 4, swing: d.swing, seed: d.variationSeed,

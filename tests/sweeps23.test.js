@@ -36,8 +36,9 @@ for (const style of styles)
     {
         const old = plain();
         song.instruments.forEach((x, i) => { const top = Math.max(x.cutoff ?? 1, ...old.sections.flatMap(s => curve(s, i).flatMap(a => a.points.map(p => p[1])))); song.sections.forEach((s, k) => curve(s, i).forEach(a => a.points.forEach(p => assert(p[1] <= top + 1e-6, `${who} ${k} ${i}: ${p[1]} over ${top}`)))); });
-        // the kick is never muffled; it may only thin out, with the bass, before a chorus, and both are whole on the one
-        song.sections.forEach((s, k) => { assert(!curve(s, 0).length, who); for (const i of [0, 4]) for (const a of curve(s, i, 'hp')) assert(t[k + 1].peak && a.points.at(-1)[1] == a.points[0][1] && a.points[0][1] < .2, who + JSON.stringify(a)); });
+        // the kick is never muffled but in a big build (overnight 24); it may only thin out, with the bass, before a chorus, and both are whole on the one
+        const built = new Set((t.builds || []).flatMap(b => { const list = []; for (let k = b.into - 1, left = b.bars; left > 0; left -= song.sections[k--].bars) list.push(k); return list; }));
+        song.sections.forEach((s, k) => { assert(built.has(k) || !curve(s, 0).length, who); for (const i of [0, 4]) for (const a of curve(s, i, 'hp')) assert(t[k + 1].peak && a.points.at(-1)[1] == a.points[0][1] && a.points[0][1] < .2, who + JSON.stringify(a)); });
     }));
     test(`${style}: no more than some 20 s without a sweep, in nearly every song`, () =>
     {

@@ -220,6 +220,18 @@ function songLayout(song)
     return Object.defineProperty(layout, 'stepAt', { value: stepAt });
 }
 
+// THE LOOP BY ITSELF (overnight 24; a file that repeats without a gap): the song up to its loop's end, laid out with the notes before the loop left out.
+// Baked round the loop (no ending) and cut at layout.loopStart, it starts with the echo and the room of its own end. (Not the loop's sections as a song of
+// their own: a note's small differences are drawn from its place in the song, so those would be other notes than the ones heard.)
+// song: validated. Returns { song, layout }, as musicBake's option laid takes them
+function songLoopOnly(song)
+{
+    const cut = { ...song, order: song.order.slice(0, song.loopEnd) }, layout = songLayout(cut);
+    // (by the section they are in: a first note played a little early is the loop's too, and begins with it)
+    layout.notes = layout.notes.filter(n => n.position >= song.loop).map(n => n.time < layout.loopStart ? { ...n, time: layout.loopStart } : n);
+    return { song: cut, layout };
+}
+
 // THE SONG AS HEARD ONCE THROUGH (a file, the tool's playing): the intro, the loop (the order
 // from song.loop up to song.loopEnd) played loops more times, then the outro. Returns a new
 // song whose order is written out; its loop and loopEnd mark the first time round and the

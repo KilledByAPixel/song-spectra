@@ -28,7 +28,7 @@
 <div class=titlerow><h1>SONG SPECTRA</h1><canvas id=scope aria-hidden=true></canvas></div>
 <div class=sub>
     <span class=display>game music, made for you</span> <a class=djlink href="dj.html">DJ mode ▸</a>
-    <p>Pick a style and press Randomize until you like it, change what you want, then export it as a WAV or as MIDI. Every song you make is yours, free to use for anything.</p>
+    <p>Pick a style and press Randomize until you like it, change what you want, then export it as a WAV, MIDI or ZzFXM. Every song you make is yours, free to use for anything.</p>
 </div>
 
 <section class=panel aria-label="Now playing">
@@ -44,22 +44,32 @@
             <button id=redo title="Redo (Ctrl+Y)" aria-label="Redo">↷ Redo</button>
         </div>
     </div>
-    <div id=timeline title="Click a section to play from it (in the shaded part, still baking, it plays as soon as it is baked)"><div id=fill></div><div id=head></div><div id=wait></div><div id=bake></div></div>
-    <div class=legend><span><span id=length></span><button id=palette hidden title="The sound palette: click for the style's next one (the same notes, new sounds)"></button></span><span>▏marks where the loop starts</span></div>
+    <div id=rail aria-hidden=true><div id=band><b data-grip=start title="Drag: where the loop starts"></b><span>loop</span><b data-grip=end title="Drag: where the loop ends"></b></div></div>
+    <div id=timeline tabindex=0 role=listbox aria-label="The song's sections: left and right choose one, Shift moves it, Delete takes it out, Ctrl+D copies it, Enter plays from it"><div id=fill></div><div id=head></div><div id=wait></div><div id=bake></div><div id=drop hidden></div></div>
+    <div class=legend><span id=length></span></div>
+    <div id=arrange class=arrange role=group aria-label="Arrange the song">
+        <span id=picked class=hint></span>
+        <button data-arrange=left title="Move it one place earlier (Shift+Left)">◀ Move</button><button data-arrange=right title="Move it one place later (Shift+Right)">Move ▶</button>
+        <button data-arrange=copy title="A second one right after it (Ctrl+D)">Copy</button><button data-arrange=delete title="Take it out (Delete)">Delete</button>
+        <span class=sep></span>
+        <button data-arrange=start title="The loop starts with this section">Loop from here</button><button data-arrange=end title="The loop ends with this section. What comes after is the ending">Loop to here</button>
+        <button id=around aria-pressed=false title="Go round the loop while it plays, to hear how it comes back">🔁 Loop</button>
+        <button id=unarrange title="Back to how the song was made">Reset</button>
+    </div>
 </section>
 
 <section class=panel aria-label="Make a song">
     <div class=panelhead><h2>MAKE</h2><p class=hint>Randomize makes a whole new song. The others change one thing and keep the rest.</p></div>
     <div class=dice>
         <button id=randomize title="A whole new song (R)">🎲 Randomize</button>
+        <button id=mutate title="One small change (M)">Mutate</button>
         <span class=sep></span>
         <button data-reroll=drums>New drums</button>
         <button data-reroll=bass>New bass</button>
         <button data-reroll=melody>New melody</button>
         <button data-reroll=chords>New chords</button>
         <button id=rearrange>New arrangement</button>
-        <button id=movement title="The same song, its filters opening and closing in another way">New movement</button>
-        <button id=mutate title="One small change (M)">Mutate</button>
+        <button id=movement>New filters</button>
     </div>
     <div class=settings>
         <div class=setting>
@@ -79,8 +89,20 @@
             <div class=row><select id=scale></select><button class=pin data-pin=scale title="Keep this scale when randomizing" aria-label="Keep this scale">📌</button></div>
         </div>
         <div class=setting>
-            <span class=label id=movelabel>Movement</span>
-            <div class="row seg" id=move role=group aria-labelledby=movelabel><button data-move=0>Still</button><button data-move=1>Normal</button><button data-move=2>Dramatic</button></div>
+            <label for=sounds>Sounds</label>
+            <div class=row><select id=sounds title="The same notes on another set of sounds"></select></div>
+        </div>
+        <div class="setting pick">
+            <span class=label id=movelabel>Filter sweeps</span>
+            <div class="row seg" id=move role=group aria-labelledby=movelabel title=""><button data-move=0>Off</button><button data-move=1>Normal</button><button data-move=2>Big</button></div>
+        </div>
+        <div class="setting pick">
+            <span class=label id=spacelabel>Space</span>
+            <div class="row seg" id=space role=group aria-labelledby=spacelabel title="How much echo and room the sounds have. The next songs keep it too"><button data-space=0>Dry</button><button data-space=1>Normal</button><button data-space=2>Roomy</button></div>
+        </div>
+        <div class="setting pick">
+            <span class=label id=swinglabel>Swing</span>
+            <div class="row seg" id=swing role=group aria-labelledby=swinglabel title="How late every second step comes"><button data-swing=0>Straight</button><button data-swing=1>Light</button><button data-swing=2>Heavy</button><button class=pin data-pin=swing title="Keep this swing when randomizing" aria-label="Keep this swing">📌</button></div>
         </div>
     </div>
 </section>
@@ -91,28 +113,41 @@
 </section>
 
 <section class=panel aria-label="Instruments">
-    <div class=panelhead><h2>INSTRUMENTS</h2><p class=hint>Three knobs, a volume and a filter each. 🎲 tries a new sound; a Euclid dial spreads a row's hits evenly over its steps.</p></div>
+    <div class=panelhead><h2>INSTRUMENTS</h2><p class=hint>Three knobs, a volume and a filter each. 🎲 tries a new sound; a Euclid dial spreads a row's hits evenly over its steps. Or play a part on a sound of your own: a recording, or one out of a MOD or XM file.</p></div>
     <div id=insts class=insts></div>
+    <input type=file id=ownfile hidden aria-label="A sound file" accept=".wav,.mp3,.ogg,.flac,.m4a,.aif,.aiff,.mod,.xm,audio/*">
 </section>
 
 <section class=panel aria-label="Files">
-    <div class=panelhead><h2>EXPORT</h2><p class=hint>A WAV is the finished music, to use anywhere. A MIDI file has the notes only: pick your own sounds.</p></div>
+    <div class=panelhead><h2>EXPORT</h2><p class=hint>A WAV is the finished music, to use anywhere. A MIDI file has the notes only: pick your own sounds. ZzFXM is the song remade tiny, for a 13 KB game: hear it first.</p></div>
     <div class=files>
-        <button id=wav>Export WAV</button>
-        <select id=channels aria-label="WAV channels"><option value=stereo>stereo</option><option value=mono>mono</option></select>
-        <button id=midi title="The notes, without the sounds, sweeps and mix, for any music program">Export MIDI</button>
+        <select id=extent aria-label="How much of the song" title="The whole song with its ending, or only its loop, which repeats without a gap: for a game"><option value=song>whole song</option><option value=loop>loop only</option></select>
         <label class=loops title="Repeat the song's loop as many times as fit in five minutes before the ending. Off plays it once through">Extend <input id=loops type=checkbox></label>
         <label class=loops title="Play every piano part on the sampled upright (CC0 samples) instead of the synthesized piano, the default: what you hear and export, not the song">Real piano samples <input id=realpiano type=checkbox></label>
+    </div>
+    <div class=files>
+        <span class=tiny><button id=wav>Export WAV</button>
+        <select id=channels aria-label="WAV channels"><option value=stereo>stereo</option><option value=mono>mono</option></select></span>
+        <button id=midi title="The notes, without the sounds, sweeps and mix, for any music program">Export MIDI</button>
+        <span class=tiny><button id=zzfxm title="The song as a small JavaScript array for ZzFXM, with ZzFX sounds near these ones. Sweeps, swing, echo and the mix stay behind">Export ZzFXM</button>
+        <select id=zzfxmsize aria-label="ZzFXM size" title="Every part, or only what carries the song: drums, bass, the tune and two notes of each chord"><option value=full>all parts</option><option value=small>small</option></select>
+        <button id=zzfxmplay title="Hear the song as ZzFXM plays it, from where the song is">▶ Preview ZzFXM</button></span>
     </div>
     <div id=status role=status></div>
     <dl id=facts class=facts></dl>
     <details><summary>The song file</summary><pre id=json></pre></details>
 </section>
 
-<p class=keys><kbd>Space</kbd> play and stop · <kbd>R</kbd> randomize · <kbd>M</kbd> mutate · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo</p>
+<p class=keys><kbd>Space</kbd> play and stop · <kbd>R</kbd> randomize · <kbd>M</kbd> mutate · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo · drag a section to move it</p>
 <footer class=credit>Song Spectra by Frank Force · free software under the <a href="LICENSE">AGPL-3.0</a>, with no warranty · <a href="OUTPUT.md">songs you make are yours</a>, free to use for anything</footer>
 </main>
 
+<dialog id=modbox aria-labelledby=modtitle>
+    <header><h2 id=modtitle></h2><button id=modclose aria-label=Close>✕</button></header>
+    <p class=hint id=modhint></p>
+    <div id=modlist></div>
+    <footer><button id=modother>Another file…</button></footer>
+</dialog>
 <script src=src/player/hash.js></script>
 <script src=src/player/validate.js></script>
 <script src=src/player/instruments.js></script>
@@ -140,6 +175,10 @@
 <script src=src/generator/generate.js></script>
 <script src=src/wav.js></script>
 <script src=src/midi.js></script>
+<script src=src/zzfxm-player.js></script>
+<script src=src/zzfxm.js></script>
+<script src=src/modules.js></script>
+<script src=src/own.js></script>
 <script src=src/bench/bench.js></script>
 </body>
 </html>
