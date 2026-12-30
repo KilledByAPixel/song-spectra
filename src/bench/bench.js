@@ -127,9 +127,9 @@ const made = s => !!(s && s.edit && musicStyleNamed(s.edit.style) && s.edit.draw
 // (from the top, at once) or 'keep' (the place kept)
 function commit(next, message = '', kind = 'keep')
 {
-    // (a slower tempo may take a long arrangement past the limit: validate.js cuts its end)
-    const cut = made(next) ? next.order.length - songValidate(next).order.length : 0;
-    note = cut > 0 ? (message ? message + '; ' : '') + `at this tempo the song is over five minutes: its last ${cut > 1 ? cut + ' sections are' : 'section is'} cut (Undo brings ${cut > 1 ? 'them' : 'it'} back)` : message;
+    // (a slower tempo may take a long arrangement past the limit: generate.js musicArranged leaves some of its sections out there)
+    const mine = made(next) && next.edit.draws.arrange, cut = mine ? mine.order.length - next.order.length : 0;
+    note = cut > 0 ? (message ? message + '; ' : '') + `at this tempo your arrangement is over five minutes: ${cut > 1 ? cut + ' of its sections are' : 'one of its sections is'} left out (a faster tempo brings ${cut > 1 ? 'them' : 'it'} back)` : message;
     kind == 'new' && (picked = null);
     history = history.slice(0, at + 1);
     kinds = kinds.slice(0, at + 1);
