@@ -1,22 +1,25 @@
 # Sources
 
-Every fetched or shipped third-party asset and reference, per Pass 3 §5. Only MIT-licensed third-party software
-and CC0/PD assets are allowed (study-only data excepted: it was read for statistics, and nothing of it ships). Raw downloads live in `tools/.cache/` (git-ignored); only the
-transformed, shipped output is committed.
+Every third-party asset and piece of code that ships, and everything from outside that was read while making the
+generator. Only MIT-licensed code and CC0 or public-domain assets ship; data under other licences was only studied, for
+statistics, and nothing of it ships. The tools that fetch and build the sample packs are in `tools/`; what they download
+lands in `tools/.cache/` (git-ignored), and only the packs are committed.
 
 Fields per entry: source URL, pinned commit/revision, exact path, stated licence text,
-provenance, source SHA-256, transform script, output SHA-256, intended use.
+provenance, source SHA-256, transform script, output SHA-256, use.
 
 ## Software
 
 | Component | Licence | Notes |
 |---|---|---|
+| ZzFX 1.4.1 (the sound function) | MIT, Copyright (c) 2019 Frank Force | https://github.com/KilledByAPixel/ZzFX, in `src/zzfxm-player.js` with its licence text: it plays the page's preview of a ZzFXM export |
+| ZzFXM (the song player) | MIT, Copyright (c) 2020 Keith Clark; by Keith Clark and Frank Force | https://github.com/keithclark/ZzFXM, in `src/zzfxm-player.js` with its licence text, for the same preview |
 | All other code in this repository | AGPL-3.0-only, with the attribution term in README.md (LICENSE) | written for this project; the songs it makes are CC0 (OUTPUT.md) |
 | DSP topologies (Cytomic TPT SVF, IMA-ADPCM) | published algorithms, implemented independently here (our code, AGPL-3.0-only) | no third-party code copied |
-| The kit voices, boom (808-style bass drum) | published research, implemented independently (our code, AGPL-3.0-only) | after K. J. Werner, J. S. Abel and J. O. Smith, "A Physically-Informed, Circuit-Bendable, Digital Model of the Roland TR-808 Bass Drum Circuit", DAFx 2014; the simple resonator in `synth.js` is our approximation, not that paper's model (overnight 3) |
-| The gated reverb (comb and allpass network) | published algorithm, implemented independently (our code, AGPL-3.0-only) | M. R. Schroeder, "Natural sounding artificial reverberation", JAES 1962 (overnight 3, `effects.js effectGateSteps`) |
+| The kit voices, boom (808-style bass drum) | published research, implemented independently (our code, AGPL-3.0-only) | after K. J. Werner, J. S. Abel and J. O. Smith, "A Physically-Informed, Circuit-Bendable, Digital Model of the Roland TR-808 Bass Drum Circuit", DAFx 2014; the simple resonator in `synth.js` is our approximation, not that paper's model |
+| The gated reverb (comb and allpass network) | published algorithm, implemented independently (our code, AGPL-3.0-only) | M. R. Schroeder, "Natural sounding artificial reverberation", JAES 1962 (`effects.js`, `effectGateSteps`) |
 | PolyBLEP (band-limited hats) | published algorithm, implemented independently (our code, AGPL-3.0-only) | V. Välimäki et al., polynomial band-limited step; already used by the synth voices |
-| Style knowledge (docs/gates/style-*.md) | read only, paraphrased | the music-composition skills by Terry Jia (read for general technique; no text or quoted book passage is reproduced) |
+| General knowledge of the styles | read only, nothing copied | the music-composition skills by Terry Jia (read for general technique; no text or quoted book passage is reproduced) |
 | Reverbs: Freeverb, the Dattorro plate | published algorithms, implemented independently (our code, AGPL-3.0-only) | Freeverb after Jezar (public-domain design, `effects.js`); the plate after J. Dattorro, "Effect Design, Part 1", JAES 1997 (`effects.js`) |
 
 ## Assets
@@ -48,8 +51,7 @@ provenance, source SHA-256, transform script, output SHA-256, intended use.
   stereo. `Upright Nr1` is the "direct samples from VS Upright Nr. 1" (VSCO 1.1.0 legacy): 16-bit, 44.1 kHz,
   stereo.
 - **Source SHA-256:** `tools/.cache/vsco2/files.json` (written by `tools/fetch-piano-sources.js`) lists the path,
-  size, git SHA-1 and SHA-256 of all 154 files. Combined hash (SHA-256 over the "sha256  path
-" lines in path
+  size, git SHA-1 and SHA-256 of all 154 files. Combined hash (SHA-256 over the "sha256  path" lines in path
   order): `e8043ce3595b6f2043fa4abe8eba023d081b0bcde14aec71079d7364ff90b0a9`. The metadata files, and the 48
   samples the `upright` candidate pack uses (the pack's manifest also lists them, under `source.files`), are:
 
@@ -116,69 +118,29 @@ d19dfdb6db0ade3b2cb7a5f6d152adc8824c86c79b4b9da0a82ac0c8bb58c02e  Keys/Upright P
   3. It is resampled to 24 kHz with a polyphase Kaiser-sinc filter.
   4. Gains are calibrated per layer.
   5. Each zone's tuning correction is measured.
-  6. The data is encoded as PCM16 (the reference) or IMA-ADPCM 4-bit (the shipping candidate), in the `.mgpk`
-     format (`docs/pass-3-contracts.md` §6).
+  6. The data is encoded as PCM16 (the reference) or IMA-ADPCM 4-bit (what ships), in the `.mgpk` format
+     (described at the top of `src/player/sampler.js`).
 
-  Measurements and checks are in `docs/gates/pass-3-piano-samples.md`.
-- **Output:** **`packs/piano-upright.mgpk` ships** (2026-11-23, on the owner's word after listening on the
-  piano bench). Neither candidate passed the noise check declared before measuring (see the gate report), so
-  the run left `packs/` empty. The owner judged the IMA-ADPCM `upright` pack good by ear, and their verdict
-  overrides that check. The shipped file is byte-identical to the cached candidate:
-  SHA-256 `be0dd48ff68cb26b0b25022591a381866dce11bcf8bc3906510e2a2448762d4a`. The candidates, in the git-ignored cache:
+  The build prints its measurements and checks, and writes them to `tools/.cache/piano-report.json`.
+- **Output:** `packs/piano-upright.mgpk` ships. Neither piano passed the noise check that was set before measuring
+  (the recordings' own noise at least 60 dB under each note's peak); the `upright` pack was judged good by ear, and ships
+  for that reason. `tools/build-piano-pack.js` builds both into `tools/.cache/packs/`:
 
   | Pack | Size | SHA-256 | FNV-1a |
   |---|---|---|---|
-  | `tools/.cache/packs/piano-upright-ima4.mgpk` (shipped: `--ship` copied it to `packs/piano-upright.mgpk`, byte-identical) | 1,456,468 bytes | `be0dd48ff68cb26b0b25022591a381866dce11bcf8bc3906510e2a2448762d4a` | `896c0159` |
+  | `piano-upright-ima4.mgpk` (ships: `--ship` copies it to `packs/piano-upright.mgpk`) | 1,456,468 bytes | `be0dd48ff68cb26b0b25022591a381866dce11bcf8bc3906510e2a2448762d4a` | `896c0159` |
   | `piano-upright-nr1-ima4.mgpk` | 989,764 bytes | `3cf040276c7afdddd72234a9b1957f11ec2521472ed3e63bb20f611c642a7de7` | — |
 
   The PCM16 references are `48106105…3093a87` (upright) and `29bf5f4f…3e9c6fb` (nr1).
-- **Intended use:** the sampled voice of the rev-2 piano (`pack: "upright"`), loaded with `fetch` from `packs/`
-  and never inlined into `player.js`. It also provides the owner's A/B comparison WAVs in
-  `renders/pass-3/piano-samples/` (git-ignored).
+- **Use:** the sampled piano, loaded with `fetch` from `packs/`, never part of `player.js`.
 
-### CC0 orchestral samples — VSCO-2 Community Edition (Overnight 4)
+### CC0 orchestral samples — VSCO-2 Community Edition: no longer used
 
-**Removed in Overnight 9:** `strings.mgpk`, `timpani.mgpk` and `horn.mgpk` no longer ship (no style draws
-them); this section is their record. The packs that ship are the ones in `packs/`.
+Until December 2026 `strings.mgpk` (violin, viola and cello sections), `timpani.mgpk` and `horn.mgpk` were built from
+https://github.com/sgossner/VSCO-2-CE at the piano's pinned commit, under the same CC0 licence. No style plays them now,
+and neither the packs nor the tools that built them are in the repository.
 
-- **Source:** https://github.com/sgossner/VSCO-2-CE, the same pinned commit as the piano
-  (`440300901dfe9275fd84e0b7763af1f8443ae62e`), fetched by `tools/fetch-sources.js` into `tools/.cache/vsco2-orch/`
-  (git-ignored). Each file is checked against its git blob SHA-1 in the pinned tree; `files.json` there lists every
-  path, size, SHA-1 and SHA-256 (485 files, 434 MB; combined SHA-256
-  `0d7f2996dfd49900b1424531a88350fbaa55d2917b9e43fe256079d142ec38b8`). The fetch reads the repository `LICENSE`
-  first and stops unless it is the CC0 1.0 text.
-- **Folders fetched:** the violin, viola and cello sections' sustained (`susVib`/`susvib`), spiccato and pizzicato
-  notes; `Percussion/Timpani` (hits and rolls); `Brass/F Horn` sustained and staccato. Plus `LICENSE`, `README.md`,
-  `Readme.txt`. Nothing else.
-- **Stated licence:** CC0 1.0 Universal (the repository `LICENSE`, quoted in the piano entry above). The readme's
-  requests (do not sell the samples on their own; credit Versilian Studios / Sam Gossner) are honoured here.
-- **Approved:** by the owner on 2026-11-26, before the run, as candidates: each pack
-  is one commit, so either can be dropped after listening.
-- **Transform:** `tools/build-pack.js` (reusing `tools/build-piano-pack.js`'s reading, pitch measurement,
-  resampling and encoding):
-  1. The pitch map from the file names (this library writes octaves with C3 = middle C), every sample's pitch
-     measured and required within 50 cents of it (strings: the partial tracker; timpani: the principal mode,
-     the strongest peak 50–300 Hz of the soft hit).
-  2. Mono: R delay-aligned to L, then (L+R)/2. Trimmed 2 ms before the onset; resampled to 24 kHz.
-  3. Strings: a sustain loop in the steadiest 1.6 s starting by 2.5 s, its end chosen by waveform correlation
-     less a level-difference penalty, the 150 ms before `loopEnd` crossfaded with the 150 ms before `loopStart`;
-     nothing after `loopEnd` kept. Timpani: 3 s with a 0.5 s fade.
-  4. Each layer stored at its own scale, with one gain per layer bringing each zone to one loudness.
-  5. IMA-ADPCM 4-bit, the `.mgpk` format with the optional `loopStart`/`loopEnd` per layer (Overnight 4).
-
-  Checks are in `docs/gates/overnight-4-packs.md`.
-- **Output** (the ima4 candidates, copied by `--ship`):
-
-  | Pack | What | Size | SHA-256 | FNV-1a |
-  |---|---|---|---|---|
-  | `packs/strings.mgpk` | violin, viola and cello sections, sustained with vibrato: 16 zones (MIDI 36–86 roots, cello below G3, viola to C4, violins above), 2 layers (soft, loud), looped | 1,230,136 bytes | `c543f1a22a38622dabcaa19037df8502108c8a56a499d1c3ef803ff931563469` | `84f13466` |
-  | `packs/timpani.mgpk` | five drums (principal modes MIDI 41, 47, 49, 52, 55), 2 layers, one-shot | 355,032 bytes | `3ea5206a261eb6cd1086c5f7c8e71eba5d5b4c57c1a0e0db8edc569e7819fad4` | `52c94913` |
-  | `packs/horn.mgpk` | the F horn sustained: 8 zones (MIDI 36–60 roots, to C5), 2 layers, looped | 694,784 bytes | `febada4fa29e2d6668022b479331ba97ef01273ca23c9805a3b1127ab1a22311` | `52687ac9` |
-- **Intended use:** the `orchstrings`, `timpani` and `horn` instrument types (`synth.js`), fetched by a page the first
-  time a song uses them (`musicWantPacks`, `playback.js`); each falls back to a synthesized voice without its
-  pack.
-
-### CC0 kit samples — VCSL (Overnight 4)
+### CC0 kit samples — VCSL
 
 - **Source:** https://github.com/sgossner/VCSL (Versilian Community Sample Library), pinned at
   `c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e` (2026-01-14, the newest when fetched), fetched by `tools/fetch-sources.js`
@@ -186,8 +148,8 @@ them); this section is their record. The packs that ship are the ones in `packs/
   `Idiophones/Struck Idiophones/Hi-Hat Cymbal`, plus `LICENSE` and `README.md` (46 files, 20 MB; combined SHA-256
   `eba3311975465f443d39d50e2626fb6a9c6595f97af66a345612fde2a2a949ea`). Each file checked against its git blob SHA-1.
 - **Licence:** the repository `LICENSE` is the CC0 1.0 text (checked in the download before anything else was fetched);
-  the README says the collection "is under a Creative Commons 0 license". Approved by the owner on 2026-11-26.
-- **Transform:** `tools/build-pack.js` (DRUM packs): one zone at the drum's own pitch, the velocity layers (snare with
+  the README says the collection "is under a Creative Commons 0 license".
+- **Transform:** `tools/build-pack.js`: one zone at the drum's own pitch, the velocity layers (snare with
   its wires on: `Snare2_HitSN_v3/5/7/9`; closed hat `HiHat_HitC_v1..v4`, round robin 1), mono, 24 kHz, trimmed with a
   fade, each layer at one loudness, IMA-ADPCM; the level set to the synthesized voice's, its fallback.
 - **Output:**
@@ -196,20 +158,17 @@ them); this section is their record. The packs that ship are the ones in `packs/
   |---|---|---|---|
   | `packs/kitsnare.mgpk` | 61,216 bytes | `e981c2d02e48a8f2347db0ca2dcfb410d582b1c0e3af767a7726445e90c34363` | `54f068e1` |
   | `packs/kithat.mgpk` | 32,244 bytes | `8321b0eed5486ea7a1b45f7a4e8b9de4b6080ea47fbee88200b9b4f554675b02` | `1b255ef2` |
-- **Intended use:** the `kitsnare` and `kithat` types (`synth.js`), Lo-fi's studio kit (`band.js` bandKits).
+- **Use:** the `kitsnare` and `kithat` types (`synth.js`), in Lo-fi's and Jazz-hop's kits.
 
-### CC0 mallets, kalimba, cymbal and FM piano samples — VCSL (Overnight 9)
+### CC0 mallets, kalimba, cymbal and FM piano samples — VCSL
 
 - **Source:** https://github.com/sgossner/VCSL, the kit packs' pinned commit `c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e`
-  (the tree read from the cached complete pinned tree, `tools/.cache/vcsl/tree.json`; files from raw.githubusercontent.com
-  at that commit), fetched by `tools/fetch-vcsl-o9.js` into `tools/.cache/samples-o9/vcsl/` (git-ignored), single files
-  rather than whole folders. Each file checked against its git blob SHA-1; `files.json` there lists path, size, SHA-1 and
-  SHA-256 of all 118 files fetched (139 MB; combined SHA-256 `fe253861fe59a7fc95d0cd62a4265d11e36c18ab844dc7a8b2a5a50b20ea5da5`),
-  43 of which were measured and not used (the Tanzanian kalimba, compared and not chosen; spare FM piano keys and
-  duplicate kalimba tines; one cymbal hit). Fetched 2026-12-06.
+  (the tree from the GitHub API, the files from raw.githubusercontent.com at that commit), fetched by
+  `tools/fetch-vcsl-o9.js` into `tools/.cache/samples-o9/vcsl/` (git-ignored): only the files the packs use, not whole
+  folders. Each file is checked against its git blob SHA-1; `files.json` there lists path, size, SHA-1 and SHA-256 of all
+  63 files (81 MB).
 - **Exact paths used:** `Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/` (F2, C3, G3, D4, A4, E5; v1, v2),
   `Idiophones/Struck Idiophones/Marimba/` (outrigger; C2, G2, B2, F3, C4, G4, B4; soft, loud),
-  `Idiophones/Struck Idiophones/Glockenspiel/` (G4, C5, G5, C6, G6, C7; soft, medium),
   `Idiophones/Plucked Idiophones/Kalimba, Kenya/` (10 tines, B2 to A4), `Idiophones/Struck Idiophones/Suspended Cymbal 1/`
   (hit mp, hit fff, crescendo rolls of 2 s and 4 s), `Electrophones/TX81Z/FM Piano/` (E2, C3, E3, G#3, C4, E4, G#4, C5,
   E5, C6; vl1, vl3), plus `LICENSE`, `README.md`, `Electrophones/TX81Z/Origin.txt`.
@@ -222,8 +181,8 @@ them); this section is their record. The packs that ship are the ones in `packs/
   the rest. Nothing in it reserves a right; used on that basis.
 - **Provenance:** Versilian Community Sample Library, Versilian Studios LLC (Sam Gossner). Sources are 44.1 kHz (the
   kalimba 48 kHz), 16- or 24-bit, stereo (the TX81Z mono).
-- **Source SHA-256 of the files used** (75; combined SHA-256 over these lines in path order
-  `3c4c74d0443ffa1ed40554903217eb671ded86c6f7f2f32b2efe73bcc194b65c`; each pack's manifest also lists its own under
+- **Source SHA-256 of the files used** (63; combined SHA-256 over these lines in path order
+  `317f7c134d1b3d1959d84454a434ceb520ec3c30f66ae8f843c0c30ac9015ec7`; each pack's manifest also lists its own under
   `source.files`):
 
 ```
@@ -258,18 +217,6 @@ b4bd2db5c868be7398e2028ec818a3edc3979e49df620f2250b786f2e45b3905  Idiophones/Plu
 274fff90bf95d9c39408387117a16a8d7732a42094f5ae6d32b9e26528c7fe24  Idiophones/Plucked Idiophones/Kalimba, Kenya/Mbira6_Normal_MainSpirit_F#3_k10_vl3_rr2.wav
 534754f601c2a16577bd26e87b8c8241b5d76c53a01ed196e54bf53f22cea7bc  Idiophones/Plucked Idiophones/Kalimba, Kenya/Mbira6_Normal_MainSpirit_F#4_k14_vl3_rr2.wav
 6b6fd6225b6589e21e49850d51405c7881ba2e297b6e1ec448b09383e0953155  Idiophones/Plucked Idiophones/Kalimba, Kenya/Mbira6_Normal_MainSpirit_G#3_k4_vl3_rr2.wav
-635f898e0bcb6975b96b18efd9c896f6f1b97ff12174a339ada4814e49675660  Idiophones/Struck Idiophones/Glockenspiel/glock_medium_C5_01.wav
-e942cbf502cf6731df2925945fe3234c876cb63f047d91007b6929887f9e4904  Idiophones/Struck Idiophones/Glockenspiel/glock_medium_C6_01.wav
-b2ecbe0e60c983bbfaa49a1f45f8a11559f7dba27b8c8a032eb2cb7366a36910  Idiophones/Struck Idiophones/Glockenspiel/glock_medium_C7_01.wav
-6c4649b13e24fa01e4634edad8fe8edf18aef33facc5d49fe53097b376bac4da  Idiophones/Struck Idiophones/Glockenspiel/glock_medium_G4_01.wav
-7045c0ef7260e2f1ad11a64406cf7575ed898d1207a91104d33d78caefac63e4  Idiophones/Struck Idiophones/Glockenspiel/glock_medium_G5_01.wav
-a2ba94e59119cd5272c1161fc8b8fbfb94c7b44de45a9a6cc5973b1c332103af  Idiophones/Struck Idiophones/Glockenspiel/glock_medium_G6_01.wav
-4fa149e6f224557df5fab98ad660a8f192bc6fbf2556077dd1089509bf4424e2  Idiophones/Struck Idiophones/Glockenspiel/glock_soft_C5_02.wav
-e0fdb3a134ee828530c654db7f94b04f94272984938875b0d5535ec40c658324  Idiophones/Struck Idiophones/Glockenspiel/glock_soft_C6_01.wav
-68d823a0deffef138d4ed583bd027b9932643a630064274e73d67a644385be4c  Idiophones/Struck Idiophones/Glockenspiel/glock_soft_C7_03.wav
-cd92f9402c28d3e951dc8d575ce61f0a550b7e316cb6427b1b455ac3aab09000  Idiophones/Struck Idiophones/Glockenspiel/glock_soft_G4_01.wav
-73f6a6de89291d0292b303d641444de5e6e1561881f09f6cf20d77f245f7bec3  Idiophones/Struck Idiophones/Glockenspiel/glock_soft_G5_01.wav
-b4407b60c2dff43a3a80fe5231beed95caad4d9b8f3f9cdbd80a27642207f35d  Idiophones/Struck Idiophones/Glockenspiel/glock_soft_G6_01.wav
 a329138008daae1c03652822d7079c0e1e9941071b8c22195e1985f0c685fdeb  Idiophones/Struck Idiophones/Marimba/Marimba_hit_Outrigger_B2_loud_01.wav
 10e4a47853920c93423fd72f224e46bf1bce60319d5e7ae501d1b8431ec7d78a  Idiophones/Struck Idiophones/Marimba/Marimba_hit_Outrigger_B2_soft_01.wav
 d04aed26222822d14435fa61b88cdcce95606a5e94bb5e7167d266875343a39c  Idiophones/Struck Idiophones/Marimba/Marimba_hit_Outrigger_B4_loud_01.wav
@@ -309,30 +256,28 @@ a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499  LICENSE
   spectral peak within 100 cents of it, whose offset is the zone's tuning correction; mono, R delay-aligned to L; trimmed 3 ms
   before the onset (a swell 20 ms) with a faded pre-roll; resampled to 44.1 kHz where needed; cut to a per-register length
   (or the ring's -70 dB point) with a raised-cosine fade; mean removed; each layer at one loudness (RMS of its first 0.25 s,
-  the cymbal 0.5 s, a swell its loudest 0.5 s), no layer peaking past 0.6; IMA-ADPCM 4-bit at 44.1 kHz. Checked by
-  `tools/verify-packs-o9.js` (the player's decoder and sampler).
+  the cymbal 0.5 s, a swell its loudest 0.5 s), no layer peaking past 0.6; IMA-ADPCM 4-bit at 44.1 kHz.
 - **Output:**
 
   | Pack | Size | SHA-256 | FNV-1a |
   |---|---|---|---|
   | `packs/vibes.mgpk` | 806,360 bytes | `52e0476aeb0d6adda3c557453586455309c59fd1b32c67c75c9b69abf0032a14` | `a9a74b58` |
   | `packs/marimba.mgpk` | 574,552 bytes | `e31f95a1353430d5fc65c3bfb9ef682c0c7ab19f8b700209120173ea2b9b475b` | `dcf4c1e4` |
-  | `packs/glock.mgpk` | 380,952 bytes | `1fb6ce8794d5c0ae638ace65f6305822a945c00b2f9a37a28fd968fe9b5a8657` | `6ee1a5e7` | **Removed overnight 10 (2026-12-08): no style drew it.**
   | `packs/kalimba.mgpk` | 321,112 bytes | `2ea126f654a886cbedf198df5435b5304b108e586edc4472ecd65a60a6e1ba5a` | `3d390f14` |
   | `packs/fmpiano.mgpk` | 1,032,724 bytes | `6b99391826bb69d93284c9349c5fe0b5eed44012599f45c54497a4c06b883b5b` | `8e47b9a2` |
   | `packs/cymbal.mgpk` | 413,644 bytes | `bffb689f3f65c932f38165cdbfc26dc582caf452bd84578031bdf08df0551aae` | `b2221774` |
-- **Intended use:** new sampled voices (vibraphone, marimba, glockenspiel, kalimba, FM electric piano; a suspended cymbal
-  hit and swell), loaded with `fetch` from `packs/` like the others. Shipped.
+- **Use:** the `vibes`, `marimba`, `kalimba` and `fmpiano` types and the cymbal's hit and swell (`suscymbal`), loaded with
+  `fetch` from `packs/` like the others. (A glockenspiel pack from the same source shipped for a few days in December 2026
+  and was removed: no style played it.)
 
-### CC0 upright (double) bass samples — VSCO-2 Community Edition (Overnight 10)
+### CC0 upright (double) bass samples — VSCO-2 Community Edition
 
-- **Source:** https://github.com/sgossner/VSCO-2-CE, the piano's and the orchestral packs' pinned commit
-  `440300901dfe9275fd84e0b7763af1f8443ae62e`, fetched by `tools/fetch-sources.js` (its `vsco2-orch` source, one folder
-  added: `Strings/Solo Contrabass/Pizz/`) into `tools/.cache/vsco2-orch/` (git-ignored). The fetch read the repository
-  `LICENSE` first and checked it is the CC0 1.0 text; every file was checked against its git blob SHA-1 in the pinned
-  tree. `files.json` there now lists 525 files, 455 MB (combined SHA-256
-  `7c449bdfc637fffbd7ee582e6cb9ec14b1bf4ec2e82b7f3f10d21c3dfec9d003`): the Overnight 4 folders and the 40 contrabass
-  files. Fetched 2026-12-08.
+- **Source:** https://github.com/sgossner/VSCO-2-CE, the piano's pinned commit
+  `440300901dfe9275fd84e0b7763af1f8443ae62e`, fetched by `tools/fetch-sources.js` (its `vsco2-orch` source: the folder
+  `Strings/Solo Contrabass/Pizz/`) into `tools/.cache/vsco2-orch/` (git-ignored). The fetch reads the repository
+  `LICENSE` first and stops unless it is the CC0 1.0 text; every file is checked against its git blob SHA-1 in the pinned
+  tree. `files.json` there lists all 43 files, 21 MB (combined SHA-256
+  `6563002020cf04c842faa7e838ede55c6c7be3dfe8aa285cae798610a06b17f2`): 40 contrabass files, `LICENSE` and two readmes.
 - **Exact paths used:** `Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_<note>_v<1|3>_rr<1|2>.wav` at E0, F#0, G0, A#0, C1, D1,
   E1, F#1, G#1, A1, C#2, E2, G#2, B2 (VSCO's octave naming for this folder, measured: its E0 is the open low E, standard
   E1 at 41.2 Hz, so the 14 notes are standard E1 to B3), 28 of the 40 files: v1 and v3 of the six lowest notes that have
@@ -341,9 +286,8 @@ a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499  LICENSE
   (do not sell the samples on their own; credit Versilian Studios / Sam Gossner) are honoured here.
 - **Provenance:** Versilian Studios Chamber Orchestra 2, Community Edition (Sam Gossner), a solo contrabass played
   pizzicato. Sources are 44.1 kHz, 16-bit, stereo.
-- **Approved:** found before the run and approved with these rules: plucked, a
-  sample at most 4 semitones from every key E1 to G3, at most 2 dynamic layers, every file used with a noise floor at or
-  under -60 dB (the quietest 50 ms that is not digital silence: -68 to -94 dB).
+- **Chosen by these rules:** plucked, a sample at most 4 semitones from every key E1 to G3, at most 2 dynamic layers, every
+  file used with a noise floor at or under -60 dB (the quietest 50 ms that is not digital silence: -68 to -94 dB).
 - **Source SHA-256 of the files used** (29; combined SHA-256 over these lines in path order
   `ef4a22d5f7ba6e3e5b9b28d856bf6f1a860d9ba5d7444dfbc1fce948338bda9f`; the pack's manifest also lists them under
   `source.files`):
@@ -393,17 +337,16 @@ a3a5250bc7f561670cd429b0c72ae3b3f3de575d887c69cee48cc7f587be206e  Strings/Solo C
   layers in every zone (velocity buckets 0–1: v1, or the first take; 2–3: v3, or the second take). The build checks the
   shipped bytes through the player's decoder and sampler: every key from MIDI 25 to 62 at buckets 0 and 3 finite,
   sounding, under full scale and within 10 cents by both the harmonics (worst 7.5) and autocorrelation (worst 7.3);
-  DC, ends, tails, levels and peaks as `tools/verify-packs-o9.js`. Report: `tools/.cache/samples-o10/dbass-report.json`;
-  audition strip: `renders/overnight-10/packs/dbass.wav`.
+  and no offset, click at either end, cut-off ring or uneven level. Report: `tools/.cache/samples-o10/dbass-report.json`.
 - **Output:**
 
   | Pack | Size | SHA-256 | FNV-1a |
   |---|---|---|---|
   | `packs/dbass.mgpk` | 639,500 bytes | `e003d037f549207ee13bb2ed71bb29ab54189d00a80dda7545fe79ad5c0ddd2e` | `c8857dec` |
-- **Intended use:** the `dbass` instrument type (`synth.js`), Jazz-hop's upright bass, loaded with `fetch` from `packs/`
-  the first time a song uses it (`musicWantPacks`, `playback.js`); it plays a warm DSP pluck until then. Shipped.
+- **Use:** the `dbass` instrument type (`synth.js`), the upright bass of Jazz-hop and Lo-fi, loaded with `fetch` from `packs/`
+  the first time a song uses it (`musicWantPacks`, `playback.js`); it plays a warm synthesized pluck until then.
 
-### The measured piano's table (Overnight 4)
+### The measured piano's table
 
 - **What:** `src/player/piano-table.js`, numbers measured from the same CC0 VSCO-2 CE "Upright Piano" recordings as
   `packs/piano-upright.mgpk` (above), by `tools/piano-measure.js`: per recorded key (23) and dynamic (3), the tuning,
@@ -420,30 +363,25 @@ Project. That style and its library have left the project, and nothing derived f
 
 ## Study-only data (nothing of it ships)
 
-### Groove MIDI Dataset v1.0.0 (Overnight 5): studied for the drums' feel
+The tools that read these are not in the repository any more.
+
+### Groove MIDI Dataset v1.0.0: studied for the feel of the drums
 
 - **What:** about 13.6 hours of drumming, 1,150 MIDI files, played live by ten drummers on a Roland TD-11 electronic kit, with style, tempo and beat-or-fill labels (`info.csv`).
-- **Source:** Google Magenta, https://magenta.tensorflow.org/datasets/groove, the MIDI-only archive `groove-v1.0.0-midionly.zip` (3,260,318 bytes, SHA-256 `651cbc524ffb891be1a3e46d89dc82a1cecb09a57c748c7b45b844c4841dcc1e`), fetched by `tools/fetch-groove.js` into `tools/.cache/groove/` (git-ignored), with every extracted file's size and SHA-256 in `tools/.cache/groove/files.json`.
+- **Source:** Google Magenta, https://magenta.tensorflow.org/datasets/groove, the MIDI-only archive `groove-v1.0.0-midionly.zip` (3,260,318 bytes, SHA-256 `651cbc524ffb891be1a3e46d89dc82a1cecb09a57c748c7b45b844c4841dcc1e`).
 - **Licence:** Creative Commons Attribution 4.0 International, as the archive's own `LICENSE` reads ("This work is licensed under the Creative Commons Attribution 4.0 International License").
 - **Credit:** Jon Gillick, Adam Roberts, Jesse Engel, Douglas Eck and David Bamman, "Learning to Groove with Inverse Sequence Transformations", International Conference on Machine Learning (ICML), 2019.
-- **How it is used (the user's ruling, 2026-11-27):** study only. `tools/groove-measure.js` reads it and writes derived statistics (`docs/reference/groove-stats.json`: velocity and timing averages by drum and position in the bar, by style and tempo band, with no onsets, sequences or per-performance data); the drum feel tables in `src/generator/styles.js` are rules written from those statistics. `tools/copy-check.js` checks that the generator's two-bar drum patterns do not reproduce a pattern distinctive to one or two of its performances. No performance, pattern or note sequence from it is in the repository, the packs or the browser.
-- **The kit map** (written before any performance was read): `tools/groove-map.json`.
+- **How it was used:** study only, in November 2026. Averages of velocity and timing by drum and position in the bar, by style and tempo, with no onsets, sequences or per-performance data, informed the drum feel of an earlier version of the generator. No performance, pattern or note sequence from it is in the repository, the packs or the browser.
 
-### POP909, the Nottingham Music Database and the Lakh MIDI dataset (from December 2026): studied for arrangement statistics
+### POP909, the Nottingham Music Database and the Lakh MIDI dataset: studied for arrangement statistics
 
-- **What and licence**, as recorded by `tools/corpus-stats.js`:
+- **What and licence:**
   - POP909 (Music X Lab): 909 Chinese pop songs arranged for piano; MIT licence.
   - The Nottingham Music Database (the jukedeck MIDI rendering): 1,036 British and American folk tunes; GPL-3.0.
   - The Lakh MIDI dataset, clean_midi subset (C. Raffel, 2016): CC BY 4.0 for the dataset; the MIDI files themselves are third-party.
-- **How it is used:** study only. The files sat in the git-ignored `tools/.cache/corpus`; no fetch tool is committed.
-  `tools/corpus-stats.js` reads them and writes aggregate numbers only (`docs/reference/arrangement-stats.json` and
-  `.md`; the judge's `tools/judge/tune-model.json`, interval counts): rates, ranges, distributions and counts, no note sequence, melody or title of
-  any song. Some test bounds and comments cite those numbers. **Nothing of these corpora ships.**
+- **How it was used:** study only, in December 2026: aggregate numbers (rates, ranges, distributions and counts), and no note sequence, melody or title of any song. Some test bounds and comments cite those numbers (`tests/proof-gate.test.js`). **Nothing of these collections ships.**
 
-## Draw-from reference data (public domain; nothing ships yet)
+### Tracker modules from The Mod Archive: fetched, not used
 
-### Tracker modules from The Mod Archive (Overnight 5)
-
-- **What:** ProTracker `.mod` files listed under The Mod Archive's public-domain licence, each checked on its own module page ("Licensed under the Public Domain license") before it was fetched, and read by `tools/mod.js`. Fetched by `tools/fetch-modarchive.js` into `tools/.cache/modarchive/` (git-ignored), with each page, file, size and SHA-256 in its `files.json`.
-- **Fetched 2026-11-27 (4 modules):** 201827 "10k Reggae Dub" (`10kdub.mod`, SHA-256 `4ef12d71…11b7`), 195782 "8-bit Castle" (`8bit_castle.mod`, `425d66d4…418c`), 32703 "absolute xtc" (`absolu.mod`, `7e8bcfb9…aaa6`), 33325 "allsorts!" (`allsort.mod`, `a421cbb3…f4fe5`). The listing's later pages were not reached (its page parameter seems to be something else); a later run can find more.
-- **Use:** none in the product yet. Public domain may be drawn from directly (the user's ruling, 2026-11-27); any use will be recorded here.
+- **What:** four ProTracker `.mod` files listed under The Mod Archive's public-domain licence, each checked on its own module page ("Licensed under the Public Domain license") before it was fetched, on 2026-11-27: 201827 "10k Reggae Dub" (`10kdub.mod`), 195782 "8-bit Castle" (`8bit_castle.mod`), 32703 "absolute xtc" (`absolu.mod`) and 33325 "allsorts!" (`allsort.mod`).
+- **Use:** none. Nothing in the product comes from them.
