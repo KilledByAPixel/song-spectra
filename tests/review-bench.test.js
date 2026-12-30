@@ -152,6 +152,28 @@ test("a module's sounds can be heard again and again", () =>
     assert(!lit() && !row.classList.contains('on'));
 });
 
+test('an export that fails says so, on the page', async () =>
+{
+    const said = [], fail = () => { throw new Error('Array buffer allocation failed'); }, view = { order: [0], loop: 0, loopEnd: 1, name: 'x' };
+    let extent = 'song';
+    const around = {
+        $: id => ({ value: id == 'extent' ? extent : 'stereo' }), status: (text, error) => said.push([text, !!error]), setTimeout: f => f(), afterPaint: f => f(),
+        view, heard: view, song: {}, music: null, baking: 0, renders: 0, stems: 0, silenced: () => [], rowsOf: () => [], fileName: () => 'x', once: () => view, seconds: String, ownOf: () => 0, zzfxR: 44100,
+        songLoopOnly: fail, musicBake: fail, midiBytes: fail, download: fail, wavBytes: fail, zzfxmNow: () => ({ text: '[]', song: [0, 0, 0, 120], rows: 1, channels: 1 }),
+    };
+    const page = bench(['exporting', 'exportWav', 'exportMidi', 'exportZzfxm'], around);
+    for (const [run, what] of [['exportWav', 'WAV'], ['exportMidi', 'MIDI file'], ['exportZzfxm', 'ZzFXM file']])
+        for (extent of ['song', 'loop'])
+        {
+            said.length = 0;
+            await page[run]();
+            await null;
+            const [text, error] = said[said.length - 1] || [];
+            assert(error, `${run}, ${extent}: ${text}`);
+            assert.match(text, new RegExp(`the ${what} could not be made: Array buffer allocation failed`));
+        }
+});
+
 test('a recording longer than a sound of your own may be is known to be cut', () =>
 {
     const { ownRecording, ownIsCut } = require('../src/own.js'), of = s => ownRecording([new Float32Array(8000*s).fill(.5)], 8000, 'a.wav');

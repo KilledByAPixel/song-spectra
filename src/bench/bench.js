@@ -1047,20 +1047,27 @@ function open(file)
 // the song as heard, its loop once (Extend or not)
 const once = () => songValidate({ ...heard, order: view.order, loop: view.loop, loopEnd: view.loopEnd });
 
+// an export's work: one that fails (no memory for it, most likely) says so
+async function exporting(what, work)
+{
+    try { await work(); }
+    catch (e) { status(`the ${what} could not be made: ${e.message}`, true); }
+}
+
 function exportWav()
 {
     const mono = $('channels').value == 'mono';
     status('baking the WAV…');
     if ($('extent').value == 'loop')
-        return setTimeout(() =>
+        return setTimeout(() => exporting('WAV', () =>
         {
             const cut = songLoopOnly(once()), from = cut.layout.loopStart, name = `${fileName()}-loop${mono ? '-mono' : ''}.wav`,
                 samples = musicBake(cut.song, { mono, renders, laid: cut, silence: silenced() }).samples.map(s => s.subarray(from));
             download(wavBytes(samples), name, 'audio/wav');
             status(`exported ${name}: ${seconds(samples[0].length/musicRate)}, it repeats without a gap`);
-        });
+        }));
     // a stereo bake is already in hand once ready; mono is baked now
-    setTimeout(() =>
+    setTimeout(() => exporting('WAV', () =>
     {
         // the song as heard: once through (its loop as many times as asked), ringing out
         const longer = heard.loopEnd > view.loopEnd,
@@ -1068,18 +1075,21 @@ function exportWav()
         const samples = !mono && music && music.ready && !baking ? music.samples : musicBake(heard, { mono, renders, stems, ending: true, silence: silenced() }).samples;
         download(wavBytes(samples), name, 'audio/wav');
         status(`exported ${name}: ${seconds(samples[0].length/musicRate)}`);
-    });
+    }));
 }
 
 // the notes as heard, the same song as the WAV's: once through or extended, without what is muted
 function exportMidi()
 {
-    const loop = $('extent').value == 'loop', names = [], name = `${fileName()}${loop ? '-loop' : heard.loopEnd > view.loopEnd ? '-extended' : ''}.mid`;
-    for (const [row, group] of rowsOf(view))
-        for (const k of group)
-            names[k] = row;
-    download(midiBytes(loop ? once() : heard, { names, silence: silenced(), loop }), name, 'audio/midi');
-    status(`exported ${name}: the notes only, pick your own sounds in your music program`);
+    exporting('MIDI file', () =>
+    {
+        const loop = $('extent').value == 'loop', names = [], name = `${fileName()}${loop ? '-loop' : heard.loopEnd > view.loopEnd ? '-extended' : ''}.mid`;
+        for (const [row, group] of rowsOf(view))
+            for (const k of group)
+                names[k] = row;
+        download(midiBytes(loop ? once() : heard, { names, silence: silenced(), loop }), name, 'audio/midi');
+        status(`exported ${name}: the notes only, pick your own sounds in your music program`);
+    });
 }
 
 // the song as ZzFXM (zzfxm.js), as heard: muted parts left out, once through or extended, or only its loop
@@ -1095,11 +1105,9 @@ const afterPaint = f => requestAnimationFrame(() => setTimeout(f));
 function exportZzfxm()
 {
     status('remaking the song for ZzFXM…');
-    afterPaint(async () =>
+    afterPaint(() => exporting('ZzFXM file', async () =>
     {
-        let made;
-        try { made = zzfxmNow(); } catch (e) { return status(e.message, true); }
-        const name = `${fileName()}${made.loop ? '-loop' : heard.loopEnd > view.loopEnd ? '-extended' : ''}${made.small ? '-small' : ''}.js`,
+        const made = zzfxmNow(), name = `${fileName()}${made.loop ? '-loop' : heard.loopEnd > view.loopEnd ? '-extended' : ''}${made.small ? '-small' : ''}.js`,
             text = `// ${(view.name || 'A song').replace(/[^ -~]/g, '')}, made with Song Spectra: https://github.com/KilledByAPixel/song-spectra (the song is yours, free to use for anything)
 // for ZzFXM by Keith Clark and Frank Force: https://github.com/keithclark/ZzFXM (${made.channels} channels, ${seconds(made.rows*Math.floor(zzfxR/made.song[3]*60/4)/zzfxR)})
 //   const node = zzfxP(...zzfxM(...song));${made.loop ? ' node.loop = true;' : ''}
@@ -1110,7 +1118,7 @@ const song = ${made.text};
         try { zipped = `, about ${((await new Response(new Blob([made.text]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()).byteLength/1e3).toFixed(1)} KB of a zip`; } catch (e) {} // (an older browser: no number)
         const mine = rowsOf(view).filter(r => ownOf(r[1][0])).map(r => r[0]);
         status(`exported ${name}: ${(made.text.length/1e3).toFixed(1)} KB${zipped}, ${made.channels} channels${mine.length ? `. ${mine.join(' and ')}: ZzFX sounds near your own, not the recordings` : ''}`);
-    });
+    }));
 }
 
 // ZzFXM's own player makes a whole song before a note is heard, seconds of work: in a worker, made of its two functions as they stand (so a page opened as
