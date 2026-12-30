@@ -25,12 +25,12 @@ studioLibrary.techno =
     loops: [
         // one chord, until the second drop: there the stab stays and the floor falls a third under it, two bars, and comes back
         { id: 'tec-l1', mode: 'minor', feel: ['peak', 'acid'], chords: ['i7', 'i7', 'i7', 'i7'], top: '5 5 5 7',
-          last: ['i7', 'i7', 'i7', 'i7', 'VImaj9', 'VImaj9', 'i7', 'i7'], lastTop: '5 5 5 7 7 7 5 7',
-          break: ['VII6', 'VII6', 'i7', 'i7'], breakTop: '4 5 5 7' },
+          last: ['i7', 'i7', 'i7', 'i7', 'VImaj9', 'VImaj9', 'i7', 'i7'], lastTop: '5 5 5 3 3 5 5 5',
+          break: ['VII6', 'VII6', 'i7', 'i7'], breakTop: '4 5 5 3' },
         // four on home, four a fifth down
         { id: 'tec-l2', mode: 'minor', feel: ['deep', 'dub'], chords: ['i11', 'i11', 'i11', 'i11', 'iv7', 'iv7', 'iv7', 'iv7'], top: '4 4 4 7 4 4 4 6',
           last: ['i11', 'i11', 'VIadd9', 'VIadd9', 'iv7', 'iv7', 'iv7', 'iv7'], lastTop: '4 4 7 3 4 4 4 6',
-          break: ['VI6', 'VI6', 'iv7', 'iv7'], breakTop: '3 1 4 6' },
+          break: ['VI6', 'VI6', 'iv7', 'iv7'], breakTop: '4 4 6 4' },
         // the lowered second, two bars in eight, like a door opening and shutting (in the last drop it opens early)
         { id: 'tec-l3', mode: 'minor', feel: ['peak', 'dub'], chords: ['i7', 'i7', 'i7', 'i7', 'i7', 'i7', 'bIIadd9', 'bIIadd9'], top: '5 5 5 5 5 5 6 6',
           last: ['i7', 'i7', 'bIIadd9', 'bIIadd9', 'i7', 'i7', 'i7', 'bIIadd9'], lastTop: '5 5 6 6 5 5 5 6',
@@ -42,11 +42,11 @@ studioLibrary.techno =
         // no third at all: home and its fourth, open and hard
         { id: 'tec-l5', mode: 'minor', feel: ['peak', 'acid'], chords: ['isus4', 'isus4', 'isus4', 'isus4', 'isus2', 'isus2', 'isus2', 'isus2'], top: '4 4 4 5 5 5 5 5', home: 'i7',
           last: ['isus4', 'isus4', 'ivsus4', 'ivsus4', 'isus2', 'isus2', 'isus2', 'isus2'], lastTop: '4 4 4 7 5 5 5 5',
-          break: ['VI6', 'VI6', 'VII6', 'VII6'], breakTop: '3 1 4 4' },
+          break: ['VI6', 'VI6', 'VII6', 'VII6'], breakTop: '4 4 5 4' },
         // home with its sixth: one chord, until the second drop puts the fourth under the very same notes
         { id: 'tec-l6', mode: 'dorian', feel: ['dub', 'peak'], chords: ['i6', 'i6', 'i6', 'i6'], top: '5 5 5 6',
           last: ['i6', 'i6', 'i6', 'i6', 'IV9', 'IV9', 'i6', 'i6'], lastTop: '5 5 5 6 6 6 5 6',
-          break: ['IV9', 'IV9', 'i7', 'i7'], breakTop: '1 3 5 7' },
+          break: ['IV9', 'IV9', 'i7', 'i7'], breakTop: '5 6 5 3' },
         // home and the sixth under it: the warm one, for the small hours
         { id: 'tec-l7', mode: 'minor', feel: ['deep', 'acid'], chords: ['i11', 'i11', 'i11', 'i11', 'VI6', 'VI6', 'VI6', 'VI6'], top: '4 4 4 5 4 4 4 3',
           last: ['i11', 'i11', 'III6', 'III6', 'VI6', 'VI6', 'VI6', 'VI6'], lastTop: '4 4 5 5 4 4 4 3',
@@ -54,12 +54,12 @@ studioLibrary.techno =
         // six bars of home, and a lift through the flat seventh to come round again
         { id: 'tec-l8', mode: 'dorian', feel: ['peak', 'dub'], chords: ['i7', 'i7', 'i7', 'i7', 'i7', 'i7', 'VII6', 'VII6'], top: '5 5 5 7 5 5 5 4',
           last: ['i7', 'i7', 'IV9', 'IV9', 'i7', 'i7', 'VII6', 'VII6'], lastTop: '5 5 6 6 5 5 5 4',
-          break: ['IV9', 'IV9', 'VII6', 'VII6'], breakTop: '1 3 4 5' },
+          break: ['IV9', 'IV9', 'VII6', 'VII6'], breakTop: '5 5 4 5' },
         // major: the floor falls to the fourth and the stab keeps three of its four notes over it (home is a sixth chord, so that a bass
         // or an arp that asks for the seventh plays the sixth: no leading tone)
         { id: 'tec-l9', mode: 'major', feel: ['deep', 'peak'], chords: ['I6', 'I6', 'I6', 'I6', 'IVadd9', 'IVadd9', 'IVadd9', 'IVadd9'], top: '5 5 5 6 5 5 5 1',
           last: ['I6', 'I6', 'I6', 'I6', 'vi11', 'vi11', 'IVadd9', 'IVadd9'], lastTop: '5 5 5 6 5 3 5 6',
-          break: ['vi11', 'vi11', 'Vsus4', 'Vsus4'], breakTop: '3 5 2 1' },
+          break: ['vi11', 'vi11', 'Vsus4', 'Vsus4'], breakTop: '3 5 5 2' },
         // major with its seventh flat: six bars of one bright, unsettled chord, and the flat seventh's door at the end
         { id: 'tec-l10', mode: 'major', feel: ['peak', 'dub'], chords: ['I9', 'I9', 'I9', 'I9', 'I9', 'I9', 'bVIIadd9', 'bVIIadd9'], top: '5 5 5 3 5 5 4 2',
           last: ['I9', 'I9', 'I9', 'I9', 'I9', 'I9', 'IVadd9', 'bVIIadd9'], lastTop: '5 5 5 3 5 5 5 4',
@@ -68,7 +68,7 @@ studioLibrary.techno =
         // second drop goes up through the third instead, and stands on the fourth
         { id: 'tec-l11', mode: 'dorian', feel: ['dub', 'deep'], chords: ['i11', 'i11', 'v7', 'v7', 'IV9', 'IV9', 'i11', 'i11'], top: '5 4 4 5 6 5 5 4',
           last: ['i11', 'i11', 'v7', 'v7', 'III6', 'III6', 'IV9', 'IV9'], lastTop: '5 4 4 5 5 7 6 5',
-          break: ['III6', 'III6', 'v7', 'v7'], breakTop: '5 7 5 4' },
+          break: ['III6', 'III6', 'v7', 'v7'], breakTop: '5 5 5 4' },
     ],
 
     // each riff: `chorus` says it twice and turns in its second half, another landing, a climb, an answer; `verse` is it with its tail still missing, `again` how it ends a second drop, `last` where it finally goes, and
@@ -369,7 +369,7 @@ studioLibrary.techno =
           second: '. . . . . . . . . . . . . . . . | 1! . 3 . . 4 - - . . . . . . . . | . . . . . . . . . . . . . . . . | 2! . 4 . . 5 - - . . . . . . . . |'
                 + '. . . . . . . . . . . . . . . . | 4! . 5 . . 7 - - . . . . . . . . | . . . . . . . . . . . . . . . . | 6! . 1^ . . . . . . . . . . . . .' },
 
-        // ---- major (their arps are the two that keep to the chord: no fourth, no seventh)
+        // ---- major (each names the arps that go with it: most of them keep to the chord, with no fourth and no seventh)
         { id: 'tec-h25', loops: ['tec-l9', 'tec-l10'], arps: ['tec-a1', 'tec-a4', 'tec-a7'], strategy: 'cell', about: 'the major third, twice, in no hurry, and home: all of it off the beat, with the second as the way back in',
           verse: '. . 3! . . . 3 . . . . . . . . . | . . 3! . . . 3 . . 1 . . . . . . | . . 3! . . . 3 . . . . . . . . . | . . 5! . . . 3 . . 2 . . . . . . |'
                 + '. . 3! . . . 3 . . . . . . . . . | . . 3! . . . 3 . . 1 . . . . . . | . . 2! . . . 2 . . . . . . . . . | . . 2! . . . 1 . . 5_ . . . . . .',
@@ -428,7 +428,7 @@ studioLibrary.techno =
           second: '. . 1! . . 3 . . . . . . . . . . | . . 5! . . 3 . . . . . . . . . . | . . 1! . . 3 . . . . . . . . . . | . . 5! . . 2 . . . . . . . . . .' },
     ],
 
-    // the perc row is an open hat in most palettes and a tuned drum in some: no closed hat is written on its steps, which would cut it
+    // the perc row is an open hat in most palettes and a tuned drum in some. The next closed hat cuts an open one; one on its own step is struck with it and cuts nothing
     // (every pocket over the plain floor has something hard on the offbeats; `turn` is a drop's last bar before a quieter section)
     pockets: [
         // the plain floor: open hats on the offs, closed ones running round them
@@ -445,7 +445,7 @@ studioLibrary.techno =
           break:  { hat: 'o...o...o...o...' } },
         // the roller: sixteenths like a shaker with its weight on the offs, one open hat to turn the bar, half a clap
         { id: 'tec-p2', feel: ['deep', 'dub'],
-          intro:  { kick: floor, hat: 'o.x.o.x.o.x.o.x.' },
+          intro:  { kick: floor, hat: 'o.x.o.x.o.x.o.x.', perc: '................|...........x....' },
           verse:  { kick: times(7, floor) + '|X...X...X.......', snare: '............x...', hat: 'oox.oox.oox.ooxo', perc: '................|...........x....' },
           verse2: { kick: times(7, floor) + '|X...X...X.......', snare: '............x...|....x.......x...|............x...|....x.......x..o', hat: 'ooxoooxooox.ooxo', perc: '...........x....|......x.........' },
           chorus: { kick: times(7, floor) + '|X...X...X.......', snare: '....x.......X...|....x.......X..o|....x.......X...|....x.......X.xo', hat: 'ooXoooXoooXooo.o', perc: '..............X.' },
@@ -457,7 +457,7 @@ studioLibrary.techno =
           break:  { hat: 'o.o.o.o.o.o.o.o.' } },
         // threes against the four: a rim that skips across the kick, the hats on the offs it leaves
         { id: 'tec-p3', feel: ['peak', 'dub'],
-          intro:  { kick: floor, perc: '...x..x..x..x...' },
+          intro:  { kick: floor, hat: '..x.......x...x.', perc: '...x..x..x..x...' },
           verse:  { kick: times(7, floor) + '|X...X...X..X....', snare: times(3, '............X...') + '|....x.......X...', hat: '..X..o.o..X...X.', perc: '...x..x..x..x...' },
           verse2: { kick: times(7, floor) + '|X...X...X..X....', snare: '............X...|....x.......X...', hat: 'o.X.o.o.o.X...X.', perc: '...x..x..x..x...|...x..x..x..x..x' },
           chorus: { kick: times(3, floor + '|X...X...X...X..x') + '|' + floor + '|X...X...X..X....', snare: claps, hat: 'o.X.o..oo.X...X.', perc: '...X..X..X..X...|...X..X..X..X..X' },
@@ -469,7 +469,7 @@ studioLibrary.techno =
           break:  { hat: '..o...o...o...o.' } },
         // broken: the kick keeps the first two beats and trips over the third; what follows the trip changes every bar of four
         { id: 'tec-p4', feel: ['acid', 'dub'],
-          intro:  { kick: 'X...X..X..X.....', hat: 'x.X.x.X.x.X.x.X.' },
+          intro:  { kick: 'X...X..X..X.....', hat: 'x.X.x.X.x.X.x.X.', perc: '.............x..' },
           verse:  { kick: 'X...X..X..X.....', snare: times(3, claps) + '|....X.......X..o', hat: 'x.X.x.X.x.X.x.X.', perc: '.............x..' },
           verse2: { kick: 'X...X..X..X.....|X...X..X..X...x.', snare: times(3, claps) + '|....X.......X..o', hat: 'x.Xox.X.x.X.x.X.|x.X.x.X.xoX.x.X.', perc: '.............x..|.......x........' },
           chorus: { kick: 'X...X..X..X.....|X...X..X..X...x.|X...X..X..X.....|X...X..X..X.X..x', snare: claps + '|....X.......X..o|' + claps + '|....X..o....X.xo', hat: 'x.Xox.XoxoX.x.X.|x.Xox.X.xoX.x.X.', perc: '...............X|.......X.......X|...............X|.......X........' },
@@ -481,7 +481,7 @@ studioLibrary.techno =
           break:  { hat: '..o...o...o...o.' } },
         // the gallop: two sixteenths, the second hard on the off, and an open hat only where the bar turns
         { id: 'tec-p5', feel: ['acid', 'peak'],
-          intro:  { kick: floor, hat: 'o.Xoo.Xoo.Xoo.Xo' },
+          intro:  { kick: floor, hat: 'o.Xoo.Xoo.Xoo.Xo', perc: '................|.............x..' },
           verse:  { kick: times(7, floor) + '|X...X...X.x.....', snare: claps, hat: 'o.xoo.xoo.xoo.xo', perc: '................|.............x..' },
           verse2: { kick: times(7, floor) + '|X...X...X.x.....', snare: times(3, claps) + '|....X.......X..o', hat: 'o.xoo.xoo.xoo..o', perc: '.............x..|......x......x..' },
           chorus: { kick: times(3, floor + '|X...X...X...X.o.') + '|' + floor + '|X...X...X.x.....', snare: claps, hat: 'o.Xoo.Xoo.Xoo..o', perc: '..............X.' },
@@ -493,7 +493,7 @@ studioLibrary.techno =
           break:  { hat: 'o.ooo.ooo.ooo.oo' } },
         // the bare one: a tick on the offs, and a small drum that talks to itself over two bars
         { id: 'tec-p6', feel: ['deep', 'peak'],
-          intro:  { kick: floor, hat: '..x...x...x...x.' },
+          intro:  { kick: floor, hat: '..x...x...x...x.', perc: '.......x........|...x......xx....' },
           verse:  { kick: times(7, floor) + '|X...X...X...X.x.', snare: '....x.......x...', hat: '..X...X...X...X.', perc: '.......x........|...x......xx....' },
           verse2: { kick: times(7, floor) + '|X...X...X...X.x.', snare: '....x.......x...', hat: '..X..oX...X...X.', perc: '.......x...x....|...x......xx...x' },
           chorus: { kick: times(7, floor) + '|X...X...X...X.xx', snare: claps, hat: '..X..oX...X..oX.', perc: '.......X...x....|...x.......X...x' },
@@ -505,7 +505,7 @@ studioLibrary.techno =
           break:  { hat: '......o.......o.' } },
         // the other broken one: half a bar of floor, half a bar of air
         { id: 'tec-p7', feel: ['deep', 'dub'],
-          intro:  { kick: 'X.....X.x.X.....', hat: 'o.x.o.x.o.x.o.x.' },
+          intro:  { kick: 'X.....X.x.X.....', hat: 'o.x.o.x.o.x.o.x.', perc: '..............x.' },
           verse:  { kick: times(3, 'X.....X...X.....') + '|X..X..X...X.....', snare: '....x.......X...', hat: 'o.Xo..X.o.Xo..X.', perc: '..............x.|................' },
           verse2: { kick: 'X.....X...X.....|X..X..X...X.....', snare: '....x.......X...|....x..o....X...', hat: 'ooXo..Xo.oXo..X.', perc: '..............x.|....x.........x.' },
           chorus: { kick: 'X.....X...X.....|X..X..X...X.....|X.....X...X.....|X..X..X...X..X..', snare: times(3, claps) + '|....X..o....X..X', hat: 'ooXo.oXoooXo..Xo', perc: '.............X..|....X........X..' },
@@ -748,15 +748,15 @@ studioLibrary.techno =
 
     intros: [
         // the kick, the stab closed right down, then hats and bass
-        { id: 'tec-i1', enter: { kick: 0, chords: 0, hat: 0, bass: 4, perc: 6 }, chords: 'chorus', bass: 'verse', open: ['chords'], from: .3 },
+        { id: 'tec-i1', enter: { kick: 0, chords: 0, hat: 1, bass: 2, perc: 3 }, chords: 'chorus', bass: 'verse', open: ['chords'], from: .3 },
         // the bass figure alone with the tick, then the floor under it
-        { id: 'tec-i2', mark: true, enter: { bass: 0, hat: 0, kick: 2, perc: 4, chords: 2 }, bass: 'chorus', chords: 'verse', open: ['bass'], from: .5 },
-        // hats and stabs with no floor under them, until the fifth bar
-        { id: 'tec-i5', mark: true, enter: { chords: 0, hat: 0, perc: 2, kick: 4, bass: 4 }, chords: 'chorus', bass: 'verse', drums: 'verse', open: ['chords'], from: .35 },
+        { id: 'tec-i2', mark: true, enter: { bass: 0, hat: 0, kick: 2, chords: 2, perc: 3 }, bass: 'chorus', chords: 'verse', open: ['bass'], from: .5 },
+        // hats and stabs with no floor under them, until the third bar
+        { id: 'tec-i5', mark: true, enter: { chords: 0, hat: 0, perc: 1, kick: 2, bass: 2 }, chords: 'chorus', bass: 'verse', drums: 'verse', open: ['chords'], from: .35 },
         // part of the riff, far away and coming nearer (lead: the line of the hook it says; the verse after it says the next)
-        { id: 'tec-i3', mark: true, lead: 'verse', enter: { lead: 0, kick: 0, hat: 2, bass: 4, perc: 6 }, bass: 'verse', open: ['lead'], from: .3 },
-        // the second riff and the drums
-        { id: 'tec-i4', mark: true, enter: { arp: 0, hat: 0, perc: 2, kick: 4, bass: 4 }, bass: 'verse', open: ['arp'], from: .4 },
+        { id: 'tec-i3', mark: true, lead: 'verse', enter: { lead: 0, kick: 0, hat: 1, bass: 2, perc: 3 }, bass: 'verse', open: ['lead'], from: .3 },
+        // the second riff and the tick, the kick under it halfway, and the bass a bar later
+        { id: 'tec-i4', mark: true, enter: { arp: 0, hat: 0, perc: 1, kick: 2, bass: 3 }, bass: 'verse', open: ['arp'], from: .4 },
         // (three that begin with what none of those do: no pitch, no stroke, no floor)
         // the tops of the kit alone, clap and all, and in the third bar the floor and the bass together
         { id: 'tec-i6', enter: { snare: 0, hat: 0, perc: 0, kick: 2, bass: 2, arp: 3 }, drums: 'chorus', bass: 'verse' },
@@ -880,7 +880,7 @@ studioLibrary.techno =
             ['groove', 8, { with: 'kick snare hat perc bass lead chords', enter: { perc: 2, snare: 4, chords: 4 }, filter: { lead: [.4, .9], chords: [.4, .8] } }],
             ['drop', 8, { with: 'kick snare hat perc bass lead chords arp', play: 'chorus', filter: { arp: [.5, .7] } }],
             ['break', 4, { with: 'bass hat perc arp fill', play: 'chorus', filter: { bass: [1, .6], arp: [.7, .5] } }],
-            ['drop', 8, { with: 'kick snare hat perc bass lead chords arp', play: 'chorus', over: 'last', tune: 'last', filter: { arp: [.7, .8] } }],
+            ['drop', 8, { with: 'kick snare hat perc bass lead chords arp', play: 'chorus', over: 'last', filter: { arp: [.7, .8] } }],
             ['groove', 4, { with: 'kick snare hat perc bass lead chords arp', enter: { arp: 2 }, filter: { lead: [.9, .4], chords: [1, .5], arp: [.6, .8] } }],
             ['break', 8],
             ['drop', 8, { with: 'kick snare hat perc bass lead chords arp', play: 'chorus', over: 'last', filter: { arp: [.8, 1] } }],

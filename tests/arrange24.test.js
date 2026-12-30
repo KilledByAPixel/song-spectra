@@ -53,8 +53,8 @@ for (const style of styles)
             assert.deepEqual(of(next), of(mine), name);
         const other = g.rearrange(mine, rng); assert(!other.edit.draws.arrange), assert.deepEqual(other.order, other.sections.map((x, i) => i));
         assert(!g.generateFresh(style, mine.edit.pinned, [mine.edit.draws], rng).edit.draws.arrange);
-        // (one small change that makes other sections lets it go; any other keeps it)
-        for (let n = 0; n < 12; ++n) { const m = g.mutate(mine, rng), same = JSON.stringify(m.sections.map(x => [x.name, x.bars])) == JSON.stringify(mine.sections.map(x => [x.name, x.bars])); assert.equal(!!m.edit.draws.arrange, same, 'mutate'); assert.deepEqual(of(m), same ? of(mine) : of({ order: m.sections.map((x, i) => i), loop: 1, loopEnd: m.sections.length - 1 })); }
+        // (one small change that draws another form lets it go; any other keeps it, an ending of another length too)
+        for (let n = 0; n < 12; ++n) { const m = g.mutate(mine, rng), form = x => JSON.stringify([x.edit.draws.sForm, x.sections.map(x => x.name)]), same = form(m) == form(mine); assert.equal(!!m.edit.draws.arrange, same, 'mutate'); assert.deepEqual(of(m), same ? of(mine) : of({ order: m.sections.map((x, i) => i), loop: 1, loopEnd: m.sections.length - 1 })); }
     });
     test(`${style}: the loop by itself: the notes heard in the loop, from its start`, () =>
     {

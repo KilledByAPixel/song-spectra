@@ -33,7 +33,7 @@
 //
 // ONE MOVING LINE AT A TIME: in a bar where the lead sounds the arp plays its thin pattern; it
 // runs only where the lead rests. Where the second voice plays, the arp rests altogether
-// (generate.js musicVoiceCap allows one extra line a section).
+// (generate.js musicVoiceCap allows one extra line a section), but in the last chorus of a style that asks for both (finalArp).
 //
 // THE CHOICES ride in the draws as plain keys (sLoop, sHook, ...) with studio: 1, so every verb
 // of generate.js works on them. A choice that no longer fits (a new key's scale moved the song to
@@ -305,6 +305,8 @@ const studioLoops = (lib, scale) =>
     return near.length ? near : lib.loops;
 };
 const studioHooks = (lib, loop) => lib.hooks.filter(h => h.loops.includes(loop.id));
+// (grooveShare: 0, a library's: the songs with a rhythm for a tune are switched off, wherever there is a tune to have instead)
+const studioOn = (lib, hooks) => { const f = lib.grooveShare === 0 ? hooks.filter(h => h.strategy != 'groove') : hooks; return f.length ? f : hooks; };
 // a loop's top line: semitones above the key, a chord each
 const studioTops = (text, scale) => text ? text.trim().split(/\s+/).map(x => { const m = /^([1-7])([#b]?)$/.exec(x); if (!m) throw new Error('studio: a top line is degrees 1-7, # or b: "' + x + '"'); return scale[m[1] - 1] + (m[2] == '#' ? 1 : m[2] ? -1 : 0); }) : [];
 // two layers a library says fight each other
@@ -341,8 +343,9 @@ function studioResolve(lib, d)
         return kept(list, id) || pick(ok.length ? ok : list, id);
     };
     const had = { pocket: kept(pockets, d.sPocket), bass: kept(basses, d.sBass), comp: kept(comps, d.sComp), intro: kept(lib.intros, d.sIntro) };
-    const hook = stand(studioHooks(lib, loop), d.sHook, [had.intro, had.pocket, had.bass, had.comp], h => !h.basses || !had.bass || h.basses.includes(had.bass.id));
-    const swapped = !kept(studioHooks(lib, loop), d.sHook), named = hook.basses && (swapped || !had.bass) ? lib.basses.filter(x => hook.basses.includes(x.id)) : basses;
+    // (what stands in is never a tune that is switched off, though one asked for by name plays)
+    const tunes = studioHooks(lib, loop), hook = stand(kept(tunes, d.sHook) ? tunes : studioOn(lib, tunes), d.sHook, [had.intro, had.pocket, had.bass, had.comp], h => !h.basses || !had.bass || h.basses.includes(had.bass.id));
+    const swapped = !kept(tunes, d.sHook), named = hook.basses && (swapped || !had.bass) ? lib.basses.filter(x => hook.basses.includes(x.id)) : basses;
     const bass = stand(named, d.sBass, [hook, had.pocket, had.comp]), pocket = stand(pockets, d.sPocket, [hook, bass, had.comp, had.intro]), comp = stand(comps, d.sComp, [hook, bass, pocket, had.intro]);
     return { loop, hook, pocket, bass, comp, arp: kept(swapped && hook.arps ? lib.arps.filter(a => hook.arps.includes(a.id)) : fit(lib.arps), d.sArp) || pick(hook.arps ? lib.arps.filter(a => hook.arps.includes(a.id)) : fit(lib.arps), d.sArp), intro: stand(lib.intros, d.sIntro, [hook, pocket, comp]), form: pick(lib.forms, d.sForm),
         breakdown: pick(lib.breaks, d.sBreak), palette: lib.palettes.find(p => p.name == d.palette) || lib.palettes[0] };
@@ -373,7 +376,7 @@ function studioParts(key)
     const airy = (list, d) => { const f = list.filter(h => !h.arps || !d || !d.sIntro || h.arps.some(a => !studioFight(lib(), a, d.sIntro))); return f.length ? f : list; };
     const hooks = (rng, d) =>
     {
-        const all = airy(beside(d && d.sLoop ? studioHooks(lib(), loopOf(d)) : lib().hooks, d, ['sIntro', 'sBreak', 'sPocket', 'sBass', 'sComp']), d), ok = d && d.sBass ? all.filter(h => !h.basses || h.basses.includes(d.sBass)) : all;
+        const tunes = studioOn(lib(), d && d.sLoop ? studioHooks(lib(), loopOf(d)) : lib().hooks), all = airy(beside(tunes, d, ['sIntro', 'sBreak', 'sPocket', 'sBass', 'sComp']), d), ok = d && d.sBass ? all.filter(h => !h.basses || h.basses.includes(d.sBass)) : all;
         // (a song with no tune is the rarer kind)
         const list = ok.length ? ok : all, groove = rng() < (lib().grooveShare ?? .15), kind = list.filter(h => (h.strategy == 'groove') == groove);
         return kind.length > (kind.some(h => h.id == (d && d.sHook)) ? 1 : 0) ? kind : list;
@@ -542,7 +545,7 @@ function studioInstruments(d, palette)
             return { type: 'none', vol: 0 };
         // (peak: the bass keeps the ring of its filter, which is part of its sound; the others have none unless the set says so)
         const { level, ...rest } = s, inst = { ...(i == 4 ? { peak: 1 } : {}), ...musicClone(rest), knobs: (d.knobs && d.knobs[i]) || s.knobs.slice(), voiceRev: d.voiceRev || 2 };
-        (level ?? 1) != 1 && (inst.trim = level); // (each sound's own level, set by ear and meter: tools/studio/levels.js)
+        (level ?? 1) != 1 && (inst.trim = level); // (each sound's own level, set by ear and meter)
         // (a closed hat cuts an open one's ring short, as on a real kit)
         inst.type == 'ahat' && (inst.chokeGroup = 1);
         return inst;
@@ -750,17 +753,24 @@ function studioBuild(t, d, pinned)
                 b*B + at < to*B && list.push({ step: b*B + at, vel: vel*gain });
         return list;
     };
-    // the bass under its own Euclid dial: the chord's root on the dial's hits
+    // the bass under its own Euclid dial: the dial's hits, on the tones the line it was drawn with has got to (so another bass is another one there too)
     const held = lib.tie ? '1 - - - - - - - - - - - - - - -' : '1 - - - - - - - - - - - - - . .'; // (a style of held notes rings on to the next bar)
     // (a bass that holds or strikes the ones: the dial's pattern all the same, where a person has set one)
     const drone = (text, from, to, gain) => blockEuclidSetting((d.euclid || {}).bass) ? bassLine(text, from, to, gain) : overChords(text, from, to, reg.bass, gain);
     const bassLine = (text, from, to, gain = 1, over = null) =>
     {
-        const set = blockEuclidSetting((d.euclid || {}).bass);
+        const set = blockEuclidSetting((d.euclid || {}).bass), line = overChords(text, from, to, reg.bass, gain, over, bass.walk ? true : lib.inPlace ? from : false, !bass.walk && bass.leads || 0);
         if (!set)
-            return overChords(text, from, to, reg.bass, gain, over, bass.walk ? true : lib.inPlace ? from : false, !bass.walk && bass.leads || 0);
-        return drums('bass', null, from, to, gain).map((x, i, all) => ({ ...x, len: Math.min(4, (all[i + 1] ? all[i + 1].step : to*B) - x.step),
-            pitch: reg.bass[0] + studioMod(studioMod(chordAt(x.step/B).root + key, 12) - reg.bass[0], 12) }));
+            return line;
+        return drums('bass', null, from, to, gain).map((x, i, all) =>
+        {
+            // (the chord's root, until the line has struck another note of it: a step on the way to the next chord is no place to stay)
+            const c = chordAt(x.step/B), start = x.step - x.step%(split(Math.floor(x.step/B)) ? B/2 : B), root = reg.bass[0] + studioMod(studioMod(c.root + key, 12) - reg.bass[0], 12);
+            const near = line.filter(y => y.step >= start && y.step <= x.step && c.tones.slice(0, 4).includes(studioMod(y.pitch - key, 12))).pop();
+            // (none that would be held among the chords' lowest notes: an octave down)
+            const pitch = !near ? root : near.pitch > Math.min(reg.bass[1], reg.chords[0] - 5) ? near.pitch - 12 : near.pitch;
+            return { ...x, len: Math.min(4, (all[i + 1] ? all[i + 1].step : to*B) - x.step), pitch: pitch < reg.bass[0] - 3 ? root : pitch };
+        });
     };
 
     // (inPlace, the library's: a part that comes in partway joins its line at the bar the section has got to, not at its first)
@@ -1340,7 +1350,9 @@ function studioBuild(t, d, pinned)
         if ((lib.ways || !parts.bass.length) && parts.chords.length && has(4) && (kind == 'break' || own))
             for (const at of new Set(parts.chords.map(x => x.step)))
             {
-                const hit = parts.chords.filter(x => x.step == at), c = chordAt(hit[0].push ? Math.floor(at/B) + 1 : at/B), pc = studioMod(c.root + key, 12), low = Math.min(...parts.chords.filter(x => x.step <= at && x.step + x.len > at).map(x => x.pitch));
+                const hit = parts.chords.filter(x => x.step == at), c = chordAt(hit[0].push ? Math.floor(at/B) + 1 : at/B), pc = studioMod(c.root + key, 12), len = Math.max(...hit.map(x => x.len));
+                // (under every voice that sounds while it does: one struck later, from a chord laid down a voice at a time, may be a half step from it)
+                const low = Math.min(...parts.chords.filter(x => x.step < at + len && x.step + x.len > at).map(x => x.pitch));
                 // (a chord rolled up from the one, note by note, by the half bar: its root may be any of them, and where none is, the first stands on it)
                 const rolled = hit.length < 2 && at%B == 0 && parts.chords.some(x => x.step > at && x.step <= at + 8) ? parts.chords.filter(x => x.step >= at && x.step <= at + 8) : null;
                 if (rolled ? rolled.some(x => studioMod(x.pitch, 12) == pc) : hit.length < 2) continue;
@@ -1353,7 +1365,7 @@ function studioBuild(t, d, pinned)
                 // (in place of the fifth, where there is one to spare: the chord gets its root, and no thicker)
                 const fifth = hit.length > 3 && hit.find(x => studioMod(x.pitch - pc, 12) == 7);
                 fifth && (parts.chords = parts.chords.filter(x => x != fifth));
-                parts.chords.push({ ...hit[0], len: Math.max(...hit.map(x => x.len)), pitch });
+                parts.chords.push({ ...hit[0], len, pitch });
             }
         // (yields, the library's: the chords leave the tune its beats. Under it their softer hits and single voices rest, where they are short; the
         // strong ones, the pushes and the first of each bar stay, so its rests are where the band speaks up. The last chorus keeps them all)
@@ -1425,9 +1437,10 @@ function studioBuild(t, d, pinned)
             parts.chords = parts.chords.filter(p => !p.push || !parts.second.some(x => x.step <= p.step && x.step + x.len + 4 > p.step && [1, 11].includes(studioMod(x.pitch - p.pitch, 12))));
         parts.lead.length && (sang = parts.lead.reduce((a, b) => b.step >= a.step ? b : a).pitch);
         // (a style of held chords, tie: true: a voice that would be struck again at a bar line sounds on; so
-        // does a tone two chords share, as a player keeps that finger down. The bass holds over a root that stays, whatever moves above it)
+        // does a tone two chords share, as a player keeps that finger down. The bass holds over a root that stays, whatever moves above it; not under its
+        // Euclid dial, whose hits are all struck)
         if (lib.tie)
-            for (const slot of ['chords', 'bass', 'second'])
+            for (const slot of ['chords', 'second', ...(blockEuclidSetting((d.euclid || {}).bass) ? [] : ['bass'])])
             {
                 const held = new Map;
                 parts[slot] = parts[slot].slice().sort((a, b) => a.step - b.step).filter(x =>
@@ -1444,12 +1457,19 @@ function studioBuild(t, d, pinned)
         // (A PULSE, the library's pulses, overnight 22: one line of clicks that runs under the whole song from its first verse, counted from the song's start and
         // not the section's, so it is a clock in the room and no drummer. peak: its fuller row, for the choruses)
         const pulse = d.sPulse && lib.pulses.find(p => p.id == d.sPulse), wakes = form.findIndex(x => x.kind == 'verse');
-        if (pulse && has(1) && i >= wakes && !blockEuclidSetting((d.euclid || {}).snare))
+        // (the person's Euclid dial plays in its place, over the same bars, in a song that has none too)
+        if (lib.pulses && has(1) && i >= wakes)
         {
-            const { bars: n, notes } = studioParse('drums', peak(kind) && pulse.peak || pulse.row), from = i ? 0 : bars >> 1;
-            for (let b = from; b < bars; ++b)
-                for (const [at, vel] of notes)
-                    Math.floor(at/B) == studioMod(gone + b, n) && parts.snare.push({ step: b*B + at%B, vel: vel*(peak(kind) ? 1 : kind == 'break' ? .7 : .85) });
+            const from = i ? 0 : bars >> 1, loud = peak(kind) ? 1 : kind == 'break' ? .7 : .85;
+            if (blockEuclidSetting((d.euclid || {}).snare))
+                parts.snare = drums('snare', null, from, bars, loud);
+            else if (pulse)
+            {
+                const { bars: n, notes } = studioParse('drums', peak(kind) && pulse.peak || pulse.row);
+                for (let b = from; b < bars; ++b)
+                    for (const [at, vel] of notes)
+                        Math.floor(at/B) == studioMod(gone + b, n) && parts.snare.push({ step: b*B + at%B, vel: vel*loud });
+            }
         }
         for (const slot of ['lead', 'second'])
             parts[slot] = studioTouch(parts[slot], lib.touch ?? .08);

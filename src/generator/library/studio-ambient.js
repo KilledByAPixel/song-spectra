@@ -2,7 +2,7 @@
 
 // Ambient's layers (run 17; the format is in studio.js). Slow events, one at a time, on lines of different lengths: a chord lasts
 // two bars, a bell figure three, so they keep meeting in new places. The tune is a phrase of a few long notes that comes
-// back. The parts join one by one to a single peak about two thirds in, and leave. No pullbacks, no drop, and an end that fades.
+// back. The parts join one by one to a single peak about two thirds in, and leave. No fills and no drop, and an end with no last stroke: it fades, is held, or runs down.
 //
 // Three melodic lines at most sound in a section (the style's own limit, styles.js lines: 3), so the bell figure and the bass
 // take turns under the tune: where the tune, the pads and the bass are together, it is the pads that move.
@@ -15,14 +15,13 @@ const ambientStride = '1! - - - - - - - 3 - - - - - - - | 5 - - - - - - - 3 - - 
 studioLibrary.ambient =
 {
     bpm: [62, 82], swing: 0,
-    keys: { major: [-5, -4, -3, -2, -1, 0, 1, 2, 3], minor: [-6, -5, -4, -3, -2, -1, 0, 1, 2], dorian: [-5, -4, -3, -2, -1, 0, 1, 2] },
     registers: { chords: [-8, 10, 1, 60], wide: [-8, 14, 4, 60, -6], high: [-8, 16, 3, 30, 1.5, true], arp: [-1, 22], bass: [-29, -9], lead: [7, 21, 14] },
     home: { minor: 'i7', major: 'Iadd9' }, touch: .1, peakName: 'chorus', fade: true, endings: ['fade', 'hold', 'run'], tie: true, arpRuns: true, inPlace: true, secondHeld: true, pull: null, arpUnder: 2, verseArp: true, callBack: true, grooveShare: 0,
     gains: { intro: [.86, .86], break: [.82, .88] },
     master: { drive: .16, echoSteps: 6, echoFeedback: .42, echoTone: .48, reverbSize: .88, reverbDamp: .4, reverbCut: .42, tone: .82, wobble: .08, loudness: -1.7, glue: .2 },
 
     // (a break with no pads wants a figure of more than a note a bar)
-    avoid: [['amb-k3', 'amb-a1'], ['amb-k3', 'amb-a3'], ['amb-k3', 'amb-a7'], ['amb-k3', 'amb-a8'], ['amb-b4', 'amb-h7a'], ...['tide', 'horizon', 'ember', 'hollow'].map(f => ['amb-i3', f]), ...['rise', 'tide', 'hollow', 'drift', 'horizon', 'ember', 'undertow', 'shore'].map(f => ['amb-h7c', f]), ['amb-h1c', 'hollow'], ['amb-b6', 'amb-c3'], ['amb-b6', 'amb-c6'], ['amb-b1', 'amb-c6'], ['amb-i6', 'hollow'], ['amb-i8', 'hollow'], ['amb-i6', 'amb-h1c'], ['amb-i6', 'amb-h4c'], ['amb-i8', 'amb-h5a']], // (the tune's opening and its first verse, twice running; a bass and a chord that both come in late; a step of the floor a semitone from the tune; a tune that waits, after an opening that waits; an opening after which the first verse has the second one's words, where another verse needs them; a tune that starts so late that its opening would be a low note alone; a call that the pads already hold)
+    avoid: [['amb-k3', 'amb-a1'], ['amb-k3', 'amb-a3'], ['amb-k3', 'amb-a7'], ['amb-k3', 'amb-a8'], ['amb-b4', 'amb-h7a'], ...['rise', 'tide', 'hollow', 'drift', 'horizon', 'ember', 'undertow', 'shore'].map(f => ['amb-h7c', f]), ['amb-h1c', 'hollow'], ['amb-b6', 'amb-c3'], ['amb-b6', 'amb-c6'], ['amb-b1', 'amb-c6'], ['amb-i6', 'hollow'], ['amb-i8', 'hollow'], ['amb-i6', 'amb-h1c'], ['amb-i6', 'amb-h4c'], ['amb-i8', 'amb-h5a']], // (a bass and a chord that both come in late; a step of the floor a semitone from the tune; a tune that waits, after an opening that waits; an opening after which the first verse has the second one's words, where another verse needs them; a tune that starts so late that its opening would be a low note alone; a call that the pads already hold)
 
     // the last bar before a chorus, one way a song and the next in the list the second time. No fill: the floor climbs, or stops, or is gone; the pads
     // open a voice at a time, or leave one voice standing; everybody breathes; or nothing is done
@@ -36,60 +35,60 @@ studioLibrary.ambient =
     ],
 
     // the feels: dawn is major and open, glass is bells and open fourths or a raised one, deep is minor and low, night is tender.
-    // top: what the top of the pads holds, the same for both bars of a chord (verse2Top: in a later verse, so its pads stand another way). The break's chords are the middle's one real turning;
-    // the peak's second half (last) puts the tune over other roots. climbTop: a top for the peak that only goes up (l4 has none: its tune lives where the climb would)
-    // A chord stays two bars on its root, and in its second bar one or two inner voices move while the rest hold (tie): in the first
-    // half of a song they mostly sigh (Imaj9 to I6), in the middle a chord opens late (IV9sus4 to IV9), in the peak they rise into
-    // the ninth. One pair in four stands still, or every bar would nod
+    // top: what the top of the pads holds, mostly the same for both bars of a chord (verse2Top: in a later verse, so its pads stand another way). The break's chords are the middle's one real turning;
+    // the peak's second half (last) puts the tune over other roots. climbTop: a top for the peak that never goes down (l4 and l10 have none: their tunes live where the climb would)
+    // A chord stays two bars on its root, or nearly always, and in its second bar one or two inner voices move while the rest hold (tie): in the
+    // first half of a song they sigh (Imaj9 to I6) about as often as they open, in the middle a chord may open late (IV9sus4 to IV9), in the peak
+    // they mostly rise into the ninth. One pair in four stands still, or every bar would nod
     loops: [
         // the top climbs to the fifth and leans on the flat seventh's light; the break waits on the second and the third, and the fifth is kept for the end
         { id: 'amb-l1', mode: 'major', feel: ['dawn', 'l1'], keys: [0, 1, 2, 3], chords: ['Imaj9', 'I6', 'IVmaj9', 'IVmaj9', 'vi11', 'vi7', 'bVIImaj7', 'bVIImaj9'], top: '2 1 5 5 5 5 4 4', verse2Top: '5 5 6 5 3 3 4 4',
           break: ['ii7', 'ii11', 'iii7', 'iii11'], breakTop: '4 5 5 6',
           last: ['IVmaj9', 'IVmaj9', 'vi7', 'vi11', 'I6', 'Imaj9', 'V9sus4', 'V9sus4'], lastTop: '5 5 5 5 1 2 4 4', climbTop: '3 5 5 5 6 7 1 1' },
         // one raised note in the second chord, let down in the third; the break puts the same note in shadow
-        { id: 'amb-l2', mode: 'major', feel: ['glass', 'dawn', 'l2'], keys: [-3, -2, -1, 0, 1, 2, 3], chords: ['Imaj9', 'I6', 'II6', 'IIadd9', 'vi7', 'vi7', 'IVmaj7', 'IVmaj9'], top: '3 3 4# 4# 3 3 3 5', verse2Top: '7 6 4# 4# 5 5 3 3',
+        { id: 'amb-l2', mode: 'major', feel: ['glass', 'dawn', 'l2'], keys: [-3, -2, -1, 0, 1, 2, 3], chords: ['Imaj9', 'I6', 'II6', 'IIadd9', 'vi7', 'vi7', 'IVmaj7', 'IVmaj9'], top: '3 3 4# 4# 3 3 3 5', verse2Top: '5 5 4# 4# 5 5 3 5',
           break: ['ii11', 'ii7', 'iv6', 'iv6'], breakTop: '6 6 6b 6b',
-          last: ['vi7', 'vi11', 'II6', 'IIadd9', 'IVmaj9', 'IVmaj9', 'I6', 'Imaj9'], lastTop: '6 5 6 6 6 5 6 7', climbTop: '3 3 4# 4# 5 6 6 7' },
+          last: ['vi7', 'vi11', 'II6', 'IIadd9', 'IVmaj9', 'IVmaj9', 'I6', 'Imaj9'], lastTop: '5 5 4# 4# 5 5 5 5', climbTop: '3 3 4# 4# 5 6 6 7' },
         // open fourths; the break turns to the third and its bright second
-        { id: 'amb-l3', mode: 'dorian', feel: ['glass', 'night', 'l3'], keys: [-4, -3, -2, -1], chords: ['i11', 'i7', 'VIImaj7', 'VIImaj9', 'IV6', 'IV9', 'v7', 'v7'], top: '5 3 6 6 6 6 4 4', verse2Top: '3 3 2 2 4 3 2 2',
+        { id: 'amb-l3', mode: 'dorian', feel: ['glass', 'night', 'l3'], keys: [-4, -3, -2, -1], chords: ['i11', 'i7', 'VIImaj7', 'VIImaj9', 'IV6', 'IV9', 'v7', 'v7'], top: '5 3 6 6 6 6 4 4', verse2Top: '7 7 6 1 6 5 4 4',
           chorus: ['IV6', 'IVsus2', 'v7', 'v7', 'IVsus2', 'IV6', 'v7', 'v11'], chorusTop: '6 5 4 4 5 6 7 7',
           break: ['IIImaj9', 'III6', 'IV9sus4', 'IV9'], breakTop: '7 7 7 6',
-          last: ['IIImaj9', 'IIImaj9', 'VIImaj7', 'VIImaj9', 'IVsus2', 'IV6', 'v7', 'v11'], lastTop: '7 7 6 6 5 6 4 4', climbTop: '7 7 2 2 4 4 4 4' },
+          last: ['IIImaj9', 'IIImaj9', 'VIImaj7', 'VIImaj9', 'IVsus2', 'IV6', 'v7', 'v11'], lastTop: '7 7 6 1 5 6 7 7', climbTop: '7 7 2 2 4 4 4 4' },
         // a semitone up and back; the break moves twice as fast, under one held note
-        { id: 'amb-l4', mode: 'minor', feel: ['deep', 'l4'], keys: [-4, -3, -2, -1], chords: ['i11', 'i7', 'iv7', 'iv6', 'VImaj7', 'VImaj9', 'v7', 'v7'], top: '5 3 6 6 5 7 4 4', verse2Top: '4 3 6 6 3 3 2 2',
+        { id: 'amb-l4', mode: 'minor', feel: ['deep', 'l4'], keys: [-4, -3, -2, -1], chords: ['i11', 'i7', 'iv7', 'iv6', 'VImaj7', 'VImaj9', 'v7', 'v7'], top: '5 3 6 6 5 7 4 4', verse2Top: '7 7 6 6 5 7 7 4',
           break: ['VImaj7', 'VII6', 'i7', 'v7'], breakTop: '5 5 5 5',
           last: ['VImaj9', 'VImaj9', 'iv7', 'iv11', 'i7', 'i11', 'VII6', 'VII6'], lastTop: '7 7 6 7 5 5 7 7' },
         // it falls from the major side of the key to the minor one, and the break goes back up
-        { id: 'amb-l5', mode: 'minor', feel: ['night', 'deep', 'l5'], home: 'IIIadd9', keys: [-4, -3, -2, -1, 0], chords: ['VImaj9', 'VI6', 'IIImaj7', 'IIImaj9', 'iv7', 'iv7', 'i11', 'i7'], top: '7 6 7 7 6 6 5 5', verse2Top: '3 3 2 2 3 3 4 3',
-          chorus: ['iv7', 'iv7', 'VII6', 'VII6', 'VImaj9', 'VImaj9', 'i11', 'i7'], chorusTop: '3 3 4 5 5 5 4 5',
+        { id: 'amb-l5', mode: 'minor', feel: ['night', 'deep', 'l5'], home: 'IIIadd9', keys: [-4, -3, -2, -1, 0], chords: ['VImaj9', 'VI6', 'IIImaj7', 'IIImaj9', 'iv7', 'iv7', 'i11', 'i7'], top: '7 6 7 7 6 6 5 5', verse2Top: '7 6 5 5 3 3 4 5',
+          chorus: ['iv7', 'iv7', 'VII6', 'VII6', 'VImaj9', 'VImaj9', 'i11', 'i7'], chorusTop: '3 3 5 5 7 7 7 7',
           break: ['iv7', 'iv7', 'VII9sus4', 'VII9'], breakTop: '6 6 1 1',
           last: ['iv7', 'iv11', 'IIImaj7', 'IIImaj9', 'VImaj7', 'VImaj9', 'III6', 'III6'], lastTop: '6 6 7 7 5 7 5 5', climbTop: '6 6 7 7 1 1 1 3' },
         // the fourth, its minor, and home
         { id: 'amb-l6', mode: 'major', feel: ['night', 'dawn', 'l6'], keys: [-1, 0, 1, 2], chords: ['IVmaj7', 'IVmaj9', 'iv6', 'iv6', 'Imaj9', 'I6', 'vi7', 'vi11'], top: '3 3 4 4 5 5 3 3', verse2Top: '3 5 4 4 3 3 5 3',
-          break: ['iii7', 'iii11', 'bVIImaj7', 'bVIImaj9'], breakTop: '2 2 2 2',
+          break: ['iii7', 'iii11', 'bVIImaj7', 'bVIImaj9'], breakTop: '5 5 4 4',
           last: ['vi7', 'vi11', 'iv6', 'iv6', 'I6', 'Imaj9', 'IVmaj7', 'IVmaj9'], lastTop: '5 5 6b 6b 5 5 6 6', climbTop: '3 5 6b 6b 6 7 1 1' },
         // an arch over four roots, and the pads' top keeps off the note the tune rests on (the fifth over the first root, the second and the third later): it goes the other way, mostly by step; the break leaves by the second and waits on the fifth
-        { id: 'amb-l7', mode: 'major', feel: ['dawn', 'glass', 'l7'], keys: [-2, -1, 0, 1, 2, 3], chords: ['I6', 'I', 'iii7', 'iii11', 'vi7', 'vi11', 'IVmaj7', 'IVmaj7'], top: '3 3 5 5 3 2 3 3', verse2: ['I6', 'Imaj9', 'iii7', 'iii7', 'vi7', 'vi11', 'IVmaj9', 'IVmaj9'], verse2Top: '3 3 5 5 6 5 6 6',
-          chorus: ['vi7', 'vi11', 'iii7', 'iii7', 'IVmaj7', 'IVmaj7', 'I6', 'Imaj9'], chorusTop: '3 3 5 5 3 3 6 7',
+        { id: 'amb-l7', mode: 'major', feel: ['dawn', 'glass', 'l7'], keys: [-2, -1, 0, 1, 2, 3], chords: ['I6', 'I', 'iii7', 'iii11', 'vi7', 'vi11', 'IVmaj7', 'IVmaj7'], top: '3 3 5 5 3 2 3 3', verse2: ['I6', 'Imaj9', 'iii7', 'iii7', 'vi7', 'vi11', 'IVmaj9', 'IVmaj9'], verse2Top: '3 3 2 2 3 5 5 5',
+          chorus: ['vi7', 'vi11', 'iii7', 'iii7', 'IVmaj7', 'IVmaj7', 'I6', 'Imaj9'], chorusTop: '3 3 5 5 3 3 1 2',
           break: ['ii7', 'IVmaj7', 'vi7', 'V9sus4'], breakTop: '4 3 3 4',
           last: ['IVmaj7', 'IVmaj7', 'iii7', 'iii11', 'vi7', 'vi11', 'I6', 'Imaj9'], lastTop: '3 3 5 5 3 2 6 5', climbTop: '3 3 5 5 5 5 6 7' },
         // no third at all, then two warm chords and the minor fifth; the break holds one note while a dark chord opens under it
-        { id: 'amb-l8', mode: 'minor', feel: ['deep', 'glass', 'l8'], keys: [-6, -5, -4, -3, -2], chords: ['Isus2', 'Isus4', 'III6', 'IIImaj9', 'VImaj7', 'VImaj9', 'v7', 'v7'], top: '2 4 3 2 3 3 4 4', verse2Top: '5 4 5 5 3 3 4 4',
+        { id: 'amb-l8', mode: 'minor', feel: ['deep', 'glass', 'l8'], keys: [-6, -5, -4, -3, -2], chords: ['Isus2', 'Isus4', 'III6', 'IIImaj9', 'VImaj7', 'VImaj9', 'v7', 'v7'], top: '2 4 3 2 3 3 4 4', verse2Top: '2 1 7 7 1 1 7 7',
           break: ['iv7', 'iv7', 'bIImaj7', 'bIImaj7'], breakTop: '1 1 1 1',
-          last: ['VImaj7', 'VImaj9', 'III6', 'IIImaj9', 'i7', 'i11', 'v7', 'v11'], lastTop: '5 5 7 7 7 7 4 4', climbTop: '5 7 7 2 3 3 4 4' },
-        // one still note, the fifth, over four roots that share no key but that; a later verse lets its top down by half steps; the middle is plain daylight, and moves faster
-        { id: 'amb-l9', mode: 'major', feel: ['dawn', 'night', 'l9'], keys: [-2, -1, 0, 1, 2], chords: ['Imaj9', 'I6', 'bIIImaj7', 'bIIImaj9', 'IVmaj9', 'IVmaj9', 'bVImaj7', 'bVImaj9'], top: '5 5 5 5 5 5 5 5', verse2Top: '7 6 5 4 3 3 3b 3b',
+          last: ['VImaj7', 'VImaj9', 'III6', 'IIImaj9', 'i7', 'i11', 'v7', 'v11'], lastTop: '1 1 7 7 3 3 2 2', climbTop: '5 7 7 2 3 3 4 4' },
+        // one still note, the fifth, over four roots that share no key but that; a later verse moves its top about under it; the middle is plain daylight, and moves faster
+        { id: 'amb-l9', mode: 'major', feel: ['dawn', 'night', 'l9'], keys: [-2, -1, 0, 1, 2], chords: ['Imaj9', 'I6', 'bIIImaj7', 'bIIImaj9', 'IVmaj9', 'IVmaj9', 'bVImaj7', 'bVImaj9'], top: '5 5 5 5 5 5 5 5', verse2Top: '5 3 2 4 5 5 3b 3b',
           break: ['iii7', 'iii7', 'vi7', 'ii11'], breakTop: '5 5 5 5',
           last: ['IVmaj9', 'IVmaj9', 'bIIImaj7', 'bIIImaj9', 'I6', 'Imaj9', 'bVImaj7', 'bVImaj9'], lastTop: '5 5 5 5 6 7 5 5', climbTop: '3 3 5 5 6 7 1 1' },
         // deep breathing: a third let go into an open chord and taken back, a sigh over the fourth, and one breath a bar at the end. The chorus breathes in, its
         // floor going up by a step under each half; the last one says the same two halves the other way about, and so comes home
-        { id: 'amb-l10', mode: 'dorian', feel: ['deep', 'night', 'l10'], keys: [-3, -2, -1, 0], chords: ['i11', 'isus4', 'IV9', 'IV6', 'i11', 'i7', 'IIImaj9', 'VIImaj9'], top: '4 4 5 6 4 3 4 6', verse2Top: '7 4 3 4 5 7 7 6',
+        { id: 'amb-l10', mode: 'dorian', feel: ['deep', 'night', 'l10'], keys: [-3, -2, -1, 0], chords: ['i11', 'isus4', 'IV9', 'IV6', 'i11', 'i7', 'IIImaj9', 'VIImaj9'], top: '4 4 5 6 4 3 4 6', verse2Top: '7 4 5 6 7 7 7 6',
           chorus: ['VIImaj9', 'VII6', 'i7', 'i11', 'IIImaj9', 'III6', 'IV6', 'IV9'], chorusTop: '4 4 5 5 5 7 6 6',
           break: ['v7', 'ii7', 'IIImaj9', 'IV9sus4'], breakTop: '5 4 4 5',
           last: ['IIImaj9', 'III6', 'IV6', 'IV9', 'VII6', 'VIImaj9', 'i7', 'i11'], lastTop: '4 3 4 6 5 6 7 7' },
         // it sets out from the bright side of the key and finds home second; the fourth opens late, and the step under home lets the end hang. The last time home comes first
-        { id: 'amb-l11', mode: 'dorian', feel: ['glass', 'deep', 'l11'], home: 'i11', keys: [-4, -3, -2, -1], chords: ['IIImaj9', 'III6', 'i11', 'i7', 'IV9sus4', 'IV9', 'VIImaj7', 'VIImaj9'], top: '5 5 4 3 5 6 6 4', verse2Top: '2 1 7 7 3 3 2 2',
-          break: ['VIImaj9', 'VIImaj9', 'v7', 'v11'], breakTop: '4 6 4 4',
+        { id: 'amb-l11', mode: 'dorian', feel: ['glass', 'deep', 'l11'], home: 'i11', keys: [-4, -3, -2, -1], chords: ['IIImaj9', 'III6', 'i11', 'i7', 'IV9sus4', 'IV9', 'VIImaj7', 'VIImaj9'], top: '5 5 4 3 5 6 6 4', verse2Top: '7 7 7 7 5 6 6 1',
+          break: ['VIImaj9', 'VIImaj9', 'v7', 'v11'], breakTop: '1 1 7 7',
           last: ['i11', 'i7', 'IIImaj9', 'III6', 'IV9sus4', 'IV9', 'VII6', 'VIImaj9'], lastTop: '4 3 5 5 5 6 5 6', climbTop: '5 5 5 7 7 1 2 2' },
     ],
 
@@ -97,7 +96,7 @@ studioLibrary.ambient =
     // verse2: the call with one thing changed, a turn or a step filled in, so that its return is not a copy; and an answer of its own.
     // last: the call over other roots, an answer that reaches further than it has, and then the song's highest words.
     // echo: what another voice says in the gaps of the first verse, late, soft and from further down, as if across water.
-    // farewell: two bars over the loop's second root, the call once more, turned so that home is the next step: the last thing the tune says in four forms (tide, drift, ember, two-rooms).
+    // farewell: two bars over the loop's second root, the call once more, turned so that home is the next step: the last thing the tune says in seven forms (tide, horizon, aurora, drift, ember, two-rooms, hollow).
     // again: the middle's words, four bars over the break's own chords: the call's rhythm on other notes, or its notes over other roots)
     hooks: [
         // ---- Imaj9 | IVmaj9 | vi11 | bVIImaj7: the top climbs into the flat seventh
@@ -520,8 +519,8 @@ studioLibrary.ambient =
               + '4^ - - - - - 1^ - - - - - - - - - | 7 - - - - - - - - - - - . . . . | . . . . . . . . 5 - - - - - - - | - - - - - - . . . . . . . . . .',
           verse2: '4^ - - - - - 1^ - - - - - 7 - - - | 5 - - - - - - - - - - - . . . . | . . . . . . . . 3^ - - - - - - - | 2^ - - - - - - - . . . . . . . . |'
               + '. . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . 5 - - - - - - - | 4 - - - - - - - - - . . . . . .',
-          echo: '. . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . 6 - - - - - - - | 4 - - - - - - - - - - - . . . . |'
-              + '. . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . 2 - - - - -',
+          echo: '. . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . 4 - - - - - 1 - - - - - | - - - - - - - - . . . . . . . . |'
+              + '. . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . 4 - - - - -',
           chorus: '4^! - - - - - - - - - 1^ - - - - - | 5 - - - - - - - - - . . . . . . | . . . . 3^ - - - - - - - - - - - | - - - - - - - - . . . . . . . . |'
               + '4^! - - - - - - - - - 1^ - - - - - | 5 - - - - - - - - - . . . . . . | . . . . . . . . 4^ - - - 5^ - - - | - - - - - - - - - - . . . . . .',
           last: '4^! - - - - - - - - - 1^ - - - - - | 5 - - - - - - - - - . . . . . . | . . . . 1^ - - - - - - - - - - - | - - - - - - - - . . . . . . . . |'
@@ -984,8 +983,6 @@ studioLibrary.ambient =
         { id: 'amb-i1', enter: { chords: 0, bass: 0, arp: 2 }, chords: 'hold', bass: 'hold', open: ['chords'], from: .5 },
         // the bell figure alone, then the floor, then the pads
         { id: 'amb-i2', enter: { arp: 0, bass: 1, chords: 2 }, chords: 'hold', bass: 'hold', open: ['chords', 'arp'], from: .55 },
-        // the tune at once, over held pads and a low floor
-        { id: 'amb-i3', enter: { lead: 0, chords: 0, bass: 0 }, chords: 'hold', bass: 'hold', open: ['chords'], from: .55 },
         // a low note, pads over it, the figure last
         { id: 'amb-i4', enter: { bass: 0, chords: 0, arp: 1 }, chords: 'verse', bass: 'hold', open: ['chords'], from: .45 },
         // the figure over the floor, and the pads a bar behind them
@@ -1012,15 +1009,11 @@ studioLibrary.ambient =
     ],
 
     // (a section names who plays: at most three lines. play: 'chorus' in an opening keeps the tune's first words for its first verse.
-    // The tune is there by the eighth bar and never away for much longer than that: in the middle it says its first phrase
-    // once more, over the chords it was written on, with the last chorus's chords (over: 'last') as the way back to them)
-    // In every middle it has words of its own (tune: 'again') over the break's chords, and after the peak it comes back changed: with
-    // the figure answering it, with a second voice under it, or said by another voice)
-    // (a section names who plays: at most three lines. play: 'chorus' in an opening keeps the tune's first words for its first verse.
-    // The tune is there by the fifth bar or soon after. In every middle it has words of its own (tune: 'again') over the break's chords. The last chorus
-    // pays off in one of four ways: the pads stand wide and high (wide: tide over one held note a chord, undertow, ember with no floor for its first two bars, hollow);
-    // the bass walks right through it (stride: rise, lantern, horizon); the top of the pads climbs from its first bar to its last (climb: aurora, mirror, two-rooms, drift);
-    // or the other voice, not the floor, joins the tune (shore). Twelve plans, and only one of them has two choruses together)
+    // The tune is there by the fifth bar or soon after. In nearly every middle it has words of its own (tune: 'again') over the break's chords, and after the peak it
+    // comes back changed: with the figure answering it, with a second voice under it, or said by another voice. The last chorus
+    // pays off in one of three ways: the pads stand wide and high (wide: tide over one held note a chord, undertow, ember with no floor for its first two bars, hollow);
+    // the bass walks right through it (stride: rise, lantern, horizon, shore); or the top of the pads climbs from its first bar to its last (climb: aurora, mirror, two-rooms, drift).
+    // Twelve plans, and only one of them has two choruses together)
     forms: [
         // the parts join one by one: pads, a few drops of bell, a floor, the tune; between the two choruses the floor goes and the figure gathers; then they leave
         { id: 'rise', sections: [

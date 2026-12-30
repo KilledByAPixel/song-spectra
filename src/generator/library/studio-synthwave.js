@@ -41,7 +41,7 @@ studioLibrary.synthwave =
         { id: 'syn-l4', mode: 'major', feel: ['dream', 'bright'], chords: ['IVadd9', 'V', 'vi7', 'iii7', 'IVadd9', 'I', 'Vsus4', 'V'], top: '6 7 1 2 1 3 1 7', verse2Top: '5 5 5 5 6 5 2 2',
           chorus: ['vi7', 'iii7', 'IVadd9', 'V', 'IVadd9', 'I', 'vi7', 'V'], chorusTop: '6 5 6 7 6 5 6 7',
           last: ['IVadd9', 'V', 'vi7', 'iii7', 'IVadd9', 'I', 'Vsus4', 'V'], lastTop: '6 7 1 2 1 3 1 7',
-          break: ['ii7', 'vi7', 'ii7', 'V'], breakTop: '4 3 1 2' },
+          break: ['ii7', 'vi7', 'ii7', 'V'], breakTop: '4 5 6 7' },
         // (falling fifths that miss home the first time and find it the second)
         { id: 'syn-l5', mode: 'minor', feel: ['dream', 'dark'], chords: ['iv7', 'VII', 'III', 'VI', 'iv7', 'VII', 'i', 'i7'], top: '6 4 5 3 1 2 1 7', verse2Top: '1 7 7 6 4 4 3 3',
           chorus: ['III', 'VII', 'VI', 'iv7', 'VI', 'VII', 'i', 'III'], chorusTop: '3 2 3 4 3 2 1 7',
@@ -60,7 +60,7 @@ studioLibrary.synthwave =
           last: ['i', 'i7', 'VII', 'v', 'VI', 'III', 'iv', 'v'],
           lastTop: '1 7 7 2 3 3 4 5' },
         // (a plain major road, and the second time round two chords from another key that lead straight home)
-        { id: 'syn-l8', mode: 'major', feel: ['bright', 'dream'], chords: ['I', 'IVadd9', 'vi7', 'V', 'I', 'IVadd9', 'bVI', 'bVII'], top: '3 5 6 5 3 5 6b 7b', verse2Top: '1 1 1 2 3 1 1 2',
+        { id: 'syn-l8', mode: 'major', feel: ['bright', 'dream'], chords: ['I', 'IVadd9', 'vi7', 'V', 'I', 'IVadd9', 'bVI', 'bVII'], top: '3 5 6 5 3 5 6b 7b', verse2Top: '5 5 6 5 5 6 6b 4',
           chorus: ['vi7', 'IVadd9', 'I', 'V', 'vi7', 'IVadd9', 'bVI', 'bVII'], chorusTop: '5 6 1 7 6 5 6b 7b',
           break: ['vi7', 'IVadd9', 'iii7', 'V'], breakTop: '1 6 5 7',
           last: ['I', 'IVadd9', 'vi7', 'V', 'vi7', 'IVadd9', 'bVI', 'bVII'],
@@ -74,7 +74,7 @@ studioLibrary.synthwave =
         // (huge and hopeful: home, then the whole band a tone higher, and down through the fourth and its minor)
         // (keys: those where the hanging fourth has no whole tone low in the pad)
         { id: 'syn-l10', mode: 'major', keys: [-4, -2, -3, -5], feel: ['huge', 'dream'], chords: ['I', 'I', 'II', 'II', 'IV', 'iv', 'I', 'Vsus4'], top: '3 5 4# 6 6 6b 5 2', verse2Top: '5 5 6 6 1 1 1 1',
-          break: ['vi7', 'iv', 'I', 'Vsus4'], breakTop: '5 4 3 2' },
+          break: ['vi7', 'iv', 'I', 'Vsus4'], breakTop: '5 6b 1 1' },
         // (home is the third chord, not the first; the second time round it is passed by)
         { id: 'syn-l11', mode: 'dorian', home: 'VII', feel: ['drive', 'dream'], chords: ['VII', 'IV', 'i', 'i', 'VII', 'IV', 'v7', 'III'], top: '4 6 5 3 4 6 7 5', verse2Top: '7 6 5 5 2 1 2 3',
           break: ['IV', 'v7', 'III', 'IV'], breakTop: '1 2 3 4',
@@ -666,7 +666,7 @@ studioLibrary.synthwave =
           chorus: { kick: 'X.....x.X.x..... | X.....x.X.....x.', snare: '....X.......X... | ....X.......X... | ....X.......X... | ....X..x....X...', hat: 'o.x.o.x.o.x.o.x.', perc: '................ | ..............xx' },
           lift:   { kick: 'X.....x.X.x...x. | X..x..x.X.x...x.', hat: 'oxoxoxoxoxoxoxox', perc: '....x.....x.x... | ....x..x..x.x.xx' },
           fill:   { kick: 'X.....x.........', snare: '....X.....X.X...', hat: '..x...x.........', perc: '........xx.x..xx' },
-          break:  { hat: '..o...o...o...o.', perc: '..............xx' },
+          break:  { kick: 'X.....x.........', hat: '..o...o...o...o.', perc: '..............xx' },
           fill2:  { kick: 'X.....x.X.......', snare: '....X.......X.X.', hat: '..x...x.........', perc: '..........x..x.x' },
           turn:   { kick: 'X.....x.X.......', snare: '....X.......X...', hat: 'o.x.o.x.o.......', perc: '..........x..xx.' },
           again:  { kick: 'X.....x.X.....x. | X.....x.X..x..x.', snare: '....X.......X... | ....X.......X..o | ....X.......X... | ....X..x....X...', perc: '................ | ..........x..x..' } },
@@ -769,7 +769,7 @@ studioLibrary.synthwave =
           chorus: '1! . 1 . . 1^! . 1 . . 1 . 7 . 5 . | 1! . 1 . . 1^! . 1 . . 1 1 . . 1^ . | 1! . 1 . . 1^! . 1 . . 1 . 1^ . 5 . | 1! . 1 . . 1^! . 1 . 1 . 1 3 . 5 .',
           lift:   '1! . 1 . 1 1^! . 1 . 1 1 . 7 . 5 . | 1! . 1 . 1 1^! . 1 . 1 1 . 7 . 5 . | 1! . 1 . 1 1^! . 1 . 1 1 . 1^ . 5 . | 1! . 1 . 1 1^! . 1 . 1 1^ . 7 . 5 3',
           again: '1! . 1 . . 1^! . 1 . . 1 . 7 . 5 . | 1! . 1 . . 1^! . 7 . . 5 . 7 . 1^ . | 1! . 1 . . 1^! . 1 . . 1 . 5 . 7 . | 1! . 1 . . 1^! . 5 . . 3 . 5 . 1^ .' },
-        // off the beat: the kick has one, the bass has everything after it
+        // off the beat: it says the one with the kick, and then keeps to what comes after each beat
         { id: 'syn-b6', feel: ['bright', 'drive', 'dream'],
           verse:  '1! . . . . . 1 . . . 1 . . . 1^ . | 1! . . . . . 1 . . . 1 . . 1 1^ .',
           verse2: '1! . . . 1^ . 1 . . . 1 . 1^ . . . | 1! . . . 1^ . 1 . . . 1 . 5 . 1^ . | 1! . . . 1^ . 1 . . . 1 . 1^ . . . | 1! . . . 1^ . 1 . . . 5 . . 3 5 .',
@@ -868,7 +868,7 @@ studioLibrary.synthwave =
         { id: 'syn-i6', enter: { lead: 0, bass: 0, hat: 1, kick: 2, snare: 2, chords: 2 }, drums: 'verse', bass: 'verse', chords: 'verse' },
         // the whole kit and the chorus's chords at once, wide open, over one held low note a bar; the arp drops in at the third bar
         { id: 'syn-i7', enter: { kick: 0, snare: 0, hat: 0, perc: 0, chords: 0, bass: 0, arp: 2 }, drums: 'verse2', chords: 'chorus', bass: 'hold' },
-        // the chorus's backbeat, clap and hats under one held chord; the kick and the arp in the second bar, the bass riff in the third
+        // the chorus's backbeat, clap and hats under one held chord; the kick and the bass riff in the second bar, the arp in the third
         { id: 'syn-i8', enter: { chords: 0, snare: 0, hat: 0, perc: 0, kick: 1, arp: 2, bass: 1 }, drums: 'chorus', bass: 'chorus', chords: 'hold' },
     ],
 

@@ -1,15 +1,14 @@
 'use strict';
 
 // Jazz-hop's layers (run 17; the format is in studio.js). A crisp dry boom-bap, an upright bass that walks from chord to
-// chord, ii-V harmony, and a tune that asks for two bars and is answered: by its own second phrase, or by the piano or
-// kalimba in the gap it leaves.
+// chord, ii-V harmony, and a tune that asks for two bars and is answered: by its own second phrase, or by the piano, the
+// vibes or the marimba in the gap it leaves.
 studioLibrary.jazzhop =
 {
     bpm: [85, 98], swing: [.1, .17],
-    keys: { major: [-2, -1, 0, 1], minor: [-3, -2, -1, 0], dorian: [-2, -1, 0, 1] },
     registers: { chords: [-6, 11, 1], arp: [5, 21], bass: [-29, -9], lead: [8, 24, 15], second: [1, 17] },
-    // (the bass is never cut before a chorus: the drums stop, the hand lifts, and it walks in alone, or with the reply)
-    home: { minor: 'i7', major: 'Imaj9' }, touch: .1, peakName: 'chorus', verseCutoff: .88, pull: { bass: 16, chords: 8, arp: 16 },
+    // (the bass walks into a chorus: the hand lifts and leaves it alone, or with the reply. Only the way called one stops it with the rest)
+    home: { minor: 'i7', major: 'Imaj9' }, touch: .1, peakName: 'chorus', verseCutoff: .88,
     finalBare: 2, bareSung: true, inPlace: true, verseSoon: true, finalArp: .7, finalAnswers: true, replies: true, verseSoft: .9, grooveShare: 0,
     // (an opening on the tune wants a tune, and one that has not just been a chorus)
     avoid: [['held', 'jaz-k4'], ['jaz-k2', 'jaz-a5'], /* (a break that gives the reply the floor wants one that says more than two notes a bar) */ ['jaz-b1a', 'jaz-c3'], ['jaz-i4', 'hookfirst'], ['jaz-i4', 'jaz-h3b'], ['jaz-i4', 'jaz-h3g'], ['jaz-i4', 'jaz-h5g'], ['jaz-i4', 'jaz-h7g'], ['jaz-i4', 'jaz-h8a'], ['jaz-i4', 'jaz-h4a'],
@@ -32,63 +31,63 @@ studioLibrary.jazzhop =
     loops: [
         // the turnaround, a chord a bar; the top falls by semitones, and goes on falling through the answer: home turns blue, up to the
         // fourth, which goes minor before the dominant
-        { id: 'jaz-l1', mode: 'major', feel: ['stroll', 'bright', 'w1'], keys: [-5, -4, -3], chords: ['Imaj9', 'VI7', 'ii7', 'V9', 'Imaj9', 'I9', 'IV6+iv6', 'V9'], top: '2 1# 1 7 7 7b 6 6', verse2Top: '5 5 4 4 3 3 2 2',
-          break: ['vi7', 'II9', 'ii7', 'V9sus4'], breakTop: '5 4# 4 4',
+        { id: 'jaz-l1', mode: 'major', feel: ['stroll', 'bright', 'w1'], keys: [-5, -4, -3], chords: ['Imaj9', 'VI7', 'ii7', 'V9', 'Imaj9', 'I9', 'IV6+iv6', 'V9'], top: '2 1# 1 7 7 7b 6 6', verse2Top: '5 5 6 7 7 7b 1 2',
+          break: ['vi7', 'II9', 'ii7', 'V9sus4'], breakTop: '6 1 2 1',
           chorus: ['IVmaj9', 'iii7', 'vi7', 'ii7+V9', 'IVmaj9', 'iv6', 'iii7+VI7', 'ii7+V9'], chorusTop: '1 7 6 6 1 1 7 6',
           last: ['Imaj9', 'VI7', 'ii7', 'V9', 'iii7', 'VI7', 'ii7', 'V9'], lastTop: '2 1# 1 7 2 1# 1 7' },
         // two bars of turning, two of standing still; the last chorus stands home first, then takes the long way round
-        { id: 'jaz-l2', mode: 'major', feel: ['bright', 'w2'], keys: [-5, -4, -3], chords: ['iii7+VI7', 'ii7+V7', 'Imaj9', 'vi7'], top: '2 1 7 1', verse2Top: '5 4 3 3',
-          break: ['VI7', 'iii7', 'IVmaj9', 'iv6'], breakTop: '1# 2 3 4',
-          chorus: ['vi7', 'II9', 'IVmaj9', 'iii7', 'vi7', 'II9', 'ii7', 'V9sus4'], chorusTop: '5 4# 5 5 5 4# 4 4',
+        { id: 'jaz-l2', mode: 'major', feel: ['bright', 'w2'], keys: [-5, -4, -3], chords: ['iii7+VI7', 'ii7+V7', 'Imaj9', 'vi7'], top: '2 1 7 1', verse2Top: '5 6 7 1',
+          break: ['VI7', 'iii7', 'IVmaj9', 'iv6'], breakTop: '1# 2 1 1',
+          chorus: ['vi7', 'II9', 'IVmaj9', 'iii7', 'vi7', 'II9', 'ii7', 'V9sus4'], chorusTop: '1 6 6 7 1 1 2 1',
           last: ['iii7+VI7', 'ii7+V7', 'Imaj9', 'vi7', 'Imaj9', 'iv6+bVII9', 'iii7+VI7', 'ii7+V7'], lastTop: '2 1 7 1 2 1 7 6' },
         // the minor blues without its middle: two bars at home, then the dark dominant and the bright one. The answer comes
         // at the dominant from the lights either side of it; the last chorus has the middle
-        { id: 'jaz-l3', mode: 'minor', feel: ['blue', 'w3'], keys: [-4, -3, -2], chords: ['i7', 'i11', 'VI7', 'V7', 'i7', 'VImaj9', 'bIImaj9', 'V7'], top: '5 5 5b 4 5 7 6 4', verse2Top: '3 3 3 2 1 1 1 7#',
+        { id: 'jaz-l3', mode: 'minor', feel: ['blue', 'w3'], keys: [-4, -3, -2], chords: ['i7', 'i11', 'VI7', 'V7', 'i7', 'VImaj9', 'bIImaj9', 'V7'], top: '5 5 5b 4 5 7 6 4', verse2Top: '5 7 1 7# 7 1 1 7#',
           break: ['iv7', 'VII9', 'VI7', 'V7'], breakTop: '6 6 5b 4',
           chorus: ['VImaj9', 'VII9', 'iv7', 'i7', 'VImaj9', 'IIImaj9', 'ii7b5', 'V7'], chorusTop: '5 6 6 5 7 7 6 4',
           last: ['i7', 'i11', 'VI7', 'V7', 'iv7', 'i7', 'V7', 'i7'], lastTop: '5 5 5b 4 6 5 4 5' },
         // a ii-V to the major and its answer, a ii-V to the minor; the second time the major is missed, and home leans on to the start
-        { id: 'jaz-l4', mode: 'minor', feel: ['late', 'w4'], keys: [-3, -2, -1], chords: ['iv7+VII9', 'IIImaj9', 'ii7b5+V7', 'i7', 'iv7+VII9', 'v7', 'ii7b5+V7', 'i7+I7'], top: '1 7 6 5 1 5 6 7', verse2Top: '4 4 4 3 6 5 4 5',
+        { id: 'jaz-l4', mode: 'minor', feel: ['late', 'w4'], keys: [-3, -2, -1], chords: ['iv7+VII9', 'IIImaj9', 'ii7b5+V7', 'i7', 'iv7+VII9', 'v7', 'ii7b5+V7', 'i7+I7'], top: '1 7 6 5 1 5 6 7', verse2Top: '6 5 6 7 6 5 6 5',
           break: ['VImaj9', 'iv7', 'bIImaj9', 'V7'], breakTop: '7 6 6 4',
           last: ['iv7+VII9', 'IIImaj9+VImaj7', 'ii7b5+V7', 'i7', 'iv7+VII9', 'VImaj9', 'bIImaj9+V7', 'i7'], lastTop: '1 7 6 5 1 7 6 5' },
         // a ii-V-I a whole tone down, and a slide home by semitones; then up to the relative major and its third, and the same slide
-        { id: 'jaz-l5', mode: 'dorian', feel: ['stroll', 'late', 'w5'], keys: [-3, -2, -1, 0], chords: ['i7', 'IV9', 'VIImaj9', 'ii7+bII7', 'i7', 'IIImaj9', 'v7', 'ii7+bII7'], top: '7 6 4 4 5 7 5 6', verse2Top: '3 3 2 1 7 7 7 1',
+        { id: 'jaz-l5', mode: 'dorian', feel: ['stroll', 'late', 'w5'], keys: [-3, -2, -1, 0], chords: ['i7', 'IV9', 'VIImaj9', 'ii7+bII7', 'i7', 'IIImaj9', 'v7', 'ii7+bII7'], top: '7 6 4 4 5 7 5 6', verse2Top: '5 6 6 1 1 7 7 1',
           break: ['bVImaj9', 'v7', 'IV9', 'bII7'], breakTop: '7 7 6 6b',
           chorus: ['IIImaj9', 'VIImaj9', 'v7', 'IV9', 'IIImaj9', 'VIImaj9', 'bVImaj9', 'ii7+bII7'], chorusTop: '7 6 5 5 7 6 5 4',
           last: ['i7', 'IV9', 'VIImaj9', 'ii7+bII7', 'bVImaj9', 'IV9', 'VIImaj9', 'ii7+bII7'], lastTop: '7 6 4 4 7 6 4 4' },
         // the back door: home by way of the borrowed minor
-        { id: 'jaz-l6', mode: 'major', feel: ['late', 'w6'], keys: [-2, -1, 0], chords: ['ii7', 'iv7+bVII9', 'Imaj9', 'VI7'], top: '6 6b 5 5', verse2Top: '4 4 3 3',
-          break: ['vi7', 'v7+I7', 'IVmaj9', 'VI7'], breakTop: '3 4 5 5',
+        { id: 'jaz-l6', mode: 'major', feel: ['late', 'w6'], keys: [-2, -1, 0], chords: ['ii7', 'iv7+bVII9', 'Imaj9', 'VI7'], top: '6 6b 5 5', verse2Top: '4 4 5 5',
+          break: ['vi7', 'v7+I7', 'IVmaj9', 'VI7'], breakTop: '1 7b 6 5',
           chorus: ['vi7', 'iv6', 'IVmaj9', 'I6', 'vi7', 'II9', 'iii7', 'VI7'], chorusTop: '6 6b 5 5 6 6 5 5',
           last: ['ii7', 'iv7+bVII9', 'iii7', 'VI7', 'IVmaj9', 'V9', 'Imaj9', 'iv7+bVII9'], lastTop: '6 6b 5 5 5 6 7 1' },
         // the blues, four bars of it, with a turnaround; the second time its fourth is minor and it takes a chord more to get round
-        { id: 'jaz-l7', mode: 'major', home: 'I9', feel: ['bright', 'blue', 'w7'], keys: [-4, -3, -2, -1], chords: ['I7', 'IV9', 'I7', 'ii7+V7', 'I7', 'iv7+bVII9', 'I7+VI7', 'ii7+V7'], top: '5 6 7b 6 5 6b 7b 6', verse2Top: '3 3b 3 4 3 4 5 4',
-          break: ['vi7', 'IV9', 'II9', 'V9sus4'], breakTop: '5 5 4# 4',
-          chorus: ['IVmaj9', 'II9', 'I6', 'VI7', 'IVmaj9', 'bVII9', 'iii7+VI7', 'ii7+V7'], chorusTop: '5 4# 5 5 5 4 3 4',
+        { id: 'jaz-l7', mode: 'major', home: 'I9', feel: ['bright', 'blue', 'w7'], keys: [-4, -3, -2, -1], chords: ['I7', 'IV9', 'I7', 'ii7+V7', 'I7', 'iv7+bVII9', 'I7+VI7', 'ii7+V7'], top: '5 6 7b 6 5 6b 7b 6', verse2Top: '7b 1 7b 6 7b 6b 5 6',
+          break: ['vi7', 'IV9', 'II9', 'V9sus4'], breakTop: '1 1 6 6',
+          chorus: ['IVmaj9', 'II9', 'I6', 'VI7', 'IVmaj9', 'bVII9', 'iii7+VI7', 'ii7+V7'], chorusTop: '1 6 6 5 6 6b 5 6',
           last: ['I7', 'IV9', 'I7', 'ii7+V7', 'I7', 'IV9', 'iii7+VI7', 'ii7+V7'], lastTop: '5 6 7b 6 5 6 7 6' },
         // minor, down a third, and round through its own ii-V; then up a third, and the ii-V falls short of home
-        { id: 'jaz-l8', mode: 'dorian', feel: ['blue', 'stroll', 'w8'], keys: [-4, -3, -2], chords: ['i7', 'bVImaj9', 'ii7+V7', 'i7+IV9', 'i7', 'IIImaj9', 'ii7+V7', 'bVImaj9+V7'], top: '5 7 6 7 7 2 1 7', verse2Top: '3 3 2 3 5 5 4 5',
-          break: ['VIImaj9', 'bVImaj9', 'v7', 'ii7+V7'], breakTop: '6 5 4 4',
+        { id: 'jaz-l8', mode: 'dorian', feel: ['blue', 'stroll', 'w8'], keys: [-4, -3, -2], chords: ['i7', 'bVImaj9', 'ii7+V7', 'i7+IV9', 'i7', 'IIImaj9', 'ii7+V7', 'bVImaj9+V7'], top: '5 7 6 7 7 2 1 7', verse2Top: '7 1 1 7 5 5 6 5',
+          break: ['VIImaj9', 'bVImaj9', 'v7', 'ii7+V7'], breakTop: '6 7 7 1',
           chorus: ['v7', 'IV9', 'IIImaj9', 'bVImaj9', 'v7', 'IV9', 'ii7', 'V7'], chorusTop: '7 1 2 1 7 1 6 7#',
           last: ['i7', 'bVImaj9', 'ii7+V7', 'i7+IV9', 'v7', 'bVImaj9', 'ii7+V7', 'i7'], lastTop: '5 7 6 7 7 5 6 7' },
         // home, up a third, the fourth, and the fourth with the light gone out of it, over a line that falls by semitones; the second time
         // the way back is open. The last chorus goes round by the relative minor and its bright dominant
-        { id: 'jaz-l9', mode: 'major', feel: ['stroll', 'late', 'w9'], keys: [-5, -4, -3, -2], chords: ['Imaj9', 'iii7', 'IVmaj9', 'iv6', 'Imaj9', 'iii7', 'ii7', 'V9sus4'], top: '7 7 6 6b 5 5 4 4', verse2Top: '3 2 1 1 3 2 1 1',
-          break: ['vi7', 'iii7', 'ii7', 'V9sus4'], breakTop: '5 5 4 6',
+        { id: 'jaz-l9', mode: 'major', feel: ['stroll', 'late', 'w9'], keys: [-5, -4, -3, -2], chords: ['Imaj9', 'iii7', 'IVmaj9', 'iv6', 'Imaj9', 'iii7', 'ii7', 'V9sus4'], top: '7 7 6 6b 5 5 4 4', verse2Top: '5 7 1 1 7 7 1 1',
+          break: ['vi7', 'iii7', 'ii7', 'V9sus4'], breakTop: '1 7 6 6',
           chorus: ['ii7', 'iii7', 'IVmaj9', 'V9sus4', 'vi7', 'iii7', 'ii7', 'V9'], chorusTop: '4 5 6 6 1 7 6 6',
-          last: ['I6', 'iii7', 'IVmaj9', 'iv6', 'vi7', 'II9', 'ii7', 'V9'], lastTop: '1 7 6 6b 5 4# 4 4' },
+          last: ['I6', 'iii7', 'IVmaj9', 'iv6', 'vi7', 'II9', 'ii7', 'V9'], lastTop: '1 7 6 6b 6 6 1 7' },
         // the whole way round by fourths, a chord a bar, home to home; the top falls, climbs to the leading tone and falls again. The chorus steps
         // down through the bright chords, the break down in steps to the dominant, and the last chorus has home in its last bar
-        { id: 'jaz-l10', mode: 'minor', feel: ['late', 'blue', 'w10'], bpm: [85, 93], keys: [-3, -2], chords: ['i11', 'iv7', 'VII9', 'IIImaj9+VImaj9', 'ii7b5', 'V7', 'i7', 'ii7b5+V7'], top: '7 6 6 5 6 7# 7 6', verse2Top: '5 4 2 2 1 2 1 2',
-          break: ['VImaj9', 'v7', 'iv7', 'V7'], breakTop: '3 4 6 7#',
-          chorus: ['VImaj9', 'iv7', 'IIImaj9', 'VII9', 'VImaj9', 'iv7', 'ii7b5', 'V7'], chorusTop: '3 3 4 4 3 4 6 7#',
-          last: ['i11', 'iv7', 'VII9', 'IIImaj9', 'VImaj9', 'iv7', 'ii7b5+V7', 'i7'], lastTop: '7 6 6 5 5 4 4 3' },
+        { id: 'jaz-l10', mode: 'minor', feel: ['late', 'blue', 'w10'], bpm: [85, 93], keys: [-3, -2], chords: ['i11', 'iv7', 'VII9', 'IIImaj9+VImaj9', 'ii7b5', 'V7', 'i7', 'ii7b5+V7'], top: '7 6 6 5 6 7# 7 6', verse2Top: '5 6 6 7 1 7# 1 1',
+          break: ['VImaj9', 'v7', 'iv7', 'V7'], breakTop: '1 7 1 7#',
+          chorus: ['VImaj9', 'iv7', 'IIImaj9', 'VII9', 'VImaj9', 'iv7', 'ii7b5', 'V7'], chorusTop: '5 6 5 6 7 1 1 7#',
+          last: ['i11', 'iv7', 'VII9', 'IIImaj9', 'VImaj9', 'iv7', 'ii7b5+V7', 'i7'], lastTop: '7 6 6 5 5 6 1 7' },
         // up from home by steps, a chord to a stair, as far as the fifth and down again by the same steps; the top comes down while the bass goes up. The chorus
         // never touches home: a leap down and the stairs back up to where it began, then round to the dominant. The last chorus climbs the stairs once more and has home in its last bar
         { id: 'jaz-l11', mode: 'dorian', feel: ['stroll', 'bright', 'w11'], keys: [-5, -4, -3], chords: ['i7', 'ii7', 'IIImaj9', 'IV9', 'v7', 'IV9', 'IIImaj9', 'ii7+V7'], top: '7 6 5 5 7 6 5 4', verse2Top: '3 2 2 3 2 1 7 6',
-          break: ['VIImaj9', 'IV9', 'bVImaj9', 'V7'], breakTop: '4 3 1 7#',
-          chorus: ['bVImaj9', 'IIImaj9', 'IV9sus4', 'v7', 'bVImaj9', 'IIImaj9', 'ii7b5', 'V7'], chorusTop: '3 2 3 4 3 2 1 7#',
-          last: ['i7', 'ii7', 'IIImaj9', 'IV9', 'bVImaj9', 'IIImaj9', 'ii7+V7', 'i7'], lastTop: '3 2 2 3 3 4 4 3' },
+          break: ['VIImaj9', 'IV9', 'bVImaj9', 'V7'], breakTop: '2 1 1 7#',
+          chorus: ['bVImaj9', 'IIImaj9', 'IV9sus4', 'v7', 'bVImaj9', 'IIImaj9', 'ii7b5', 'V7'], chorusTop: '1 2 7 7 1 2 1 7#',
+          last: ['i7', 'ii7', 'IIImaj9', 'IV9', 'bVImaj9', 'IIImaj9', 'ii7+V7', 'i7'], lastTop: '7 1 2 1 1 2 1 7' },
     ],
 
     // (about: the chorus's idea. The verse has a rhythm of its own, later or lower, so that the chorus is the first to say it; a chorus rests in
@@ -582,7 +581,7 @@ studioLibrary.jazzhop =
           again:  { kick: 'X.....x...x.....|X.......x.x...x.', snare: '....X..o.o..X...|....X....o..X..o' } },
         // three, three and two under a hat that never stops
         { id: 'jaz-p2', feel: ['blue', 'stroll'],
-          intro:  { hat: 'x.o.x.o.x.o.x.o.', perc: '....o.......o...', kick: 'X..x..x.........', snare: '............x...' },
+          intro:  { hat: 'x.o.x.o.x.o.x.o.', perc: '....o.......o...', kick: 'X..x..x.........' },
           verse:  { kick: 'X..x..x...x.....|X..x......x.....', snare: '....X.......X...|....X.......X..o', hat: 'x.x.o.x.x.x.o.x.', perc: '..o...o...o...o.' },
           verse2: { kick: 'X..x......x.....|X..x..x...x..x..', snare: '....X.......X..o|....X..o....X...', hat: 'x.x.o.xox.x.o.x.', perc: '..o...x...o...x.' },
           chorus: { kick: 'X..x..x...x.....|X..x..x...x..x..', snare: '....X..o....X...|....X....o..X..o', hat: 'x.xoo.x.x.xoo.x.', perc: '..x...x...x...x.' },
@@ -592,11 +591,11 @@ studioLibrary.jazzhop =
           turn:   { kick: 'X..x..x.........', snare: '....X..o....X.xo', hat: 'x.x.o.x.x.......' },
           count:  { hat: 'x.x.o.x.x.x.o.x.|x...x...........', kick: 'X...............|X...............', snare: '................|....x..x..x.Xoxx' },
           stop:   { kick: 'X...............', hat: 'x...x...x...x...' },
-          break:  { hat: 'x.o.x.o.x.o.x.o.', perc: '....o.......o...', kick: 'x..x..x.........' },
+          break:  { hat: 'x.o.x.o.x.o.x.o.', perc: '....o.......o...' },
           again:  { kick: 'X..x......x..x..|X..x..x...x.....', snare: '....X....o..X...|....X..o....X.o.' } },
         // the ride: ding, ding-a-ding, and the kick keeps out of the way
         { id: 'jaz-p3', feel: ['late', 'stroll'],
-          intro:  { hat: 'x...x..ox...x..o', perc: '....x.......x...', kick: 'X...............', snare: '............o...' },
+          intro:  { hat: 'x...x..ox...x..o', perc: '....x.......x...', kick: 'X...............' },
           verse:  { kick: 'X.........x.....|X.....x.........', snare: '....X.......X...|....X.......X.o.', hat: 'x...x..ox...x..o', perc: '..o...o...o...o.' },
           verse2: { kick: 'X.....x.........|X.........x...x.', snare: '....X.......X.o.|....X..o....X...', hat: 'x...x..ox...x.oo', perc: 'o.x...x...x...x.' },
           chorus: { kick: 'X.........x.....|X.....x...x.....', snare: '....X..o....X...|....X..o.o..X...', hat: 'X...x..oX...x..o', perc: 'o.x.o.x.o.x.o.x.' },
@@ -624,7 +623,7 @@ studioLibrary.jazzhop =
           again:  { kick: 'X.x...x...x.....|X.x.......x...x.', snare: '....X..o....X...|....X....o..X..o' } },
         // the pair before four, lazy hats
         { id: 'jaz-p5', feel: ['late', 'blue', 'bright'],
-          intro:  { hat: '..x...x...x...x.', perc: 'o.......o.......', kick: 'X.........xx....', snare: '............x...' },
+          intro:  { hat: '..x...x...x...x.', perc: 'o.......o.......', kick: 'X.........xx....' },
           verse:  { kick: 'X.........xx....|X.....x...x.....', snare: '....X.......X...|....X.....o.X...', hat: 'x.x...x.x.x...x.', perc: 'o...o...o...o...' },
           verse2: { kick: 'X.....x...x.....|X.........xx....', snare: '....X.....o.X...|....X.......X..o', hat: 'x.xo..x.x.xo..x.', perc: 'o...o.x.o...o.x.' },
           chorus: { kick: 'X.........xx....|X.....x...xx....', snare: '....X..o....X...|....X.....o.X..o', hat: 'x.x.o.x.x.x.o.xo', perc: 'o.x.o...o.x.o...' },
@@ -638,7 +637,7 @@ studioLibrary.jazzhop =
           again:  { kick: 'X.....x...xx....|X.........xx....', snare: '....X.....o.X...|....X..o....X.o.' } },
         // a trio's drummer: the kick feathered on all four under the walk, the ride broken, and the snare, brushed on two, says its word off the beat
         { id: 'jaz-p6', feel: ['late', 'bright'],
-          intro:  { hat: 'x...x..ox..ox...', perc: '....x.......x...', kick: 'X...o...o...o...', snare: '......o.....x...' },
+          intro:  { hat: 'x...x..ox..ox...', perc: '....x.......x...', kick: 'X...o...o...o...' },
           verse:  { kick: 'X...o...o...o...|X...o...o...o.x.', snare: '....o.x.....X...|....o.....x.X...', hat: 'x...x..ox..ox...|x..ox...x...x..o', perc: '....o.......o...' },
           verse2: { kick: 'X...o...x...o...|X...o.x.o...o...', snare: '....o.....x.X..o|....o.x..o..X...', hat: 'x..ox...x...x..o|x...x..ox..ox.o.', perc: '....x..o....x...' },
           chorus: { kick: 'X...o...x...o.x.|X...o.x.x...o.x.', snare: '....X.x.....X...|....X.....x.X..o', hat: 'X...x..oX..ox..o|X..ox..oX...x.oo', perc: 'o...x...o...x...' },
@@ -648,12 +647,12 @@ studioLibrary.jazzhop =
           turn:   { kick: 'X...o...x.......', snare: '....X.x..o.xX...', hat: 'X..ox...x...x...' },
           count:  { hat: 'x...x..ox..ox...|x...x...........', kick: 'X...............|X...............', snare: '................|....o.x...x..oxX' },
           stop:   { kick: 'X...............', hat: 'x...x...x...x...' },
-          break:  { hat: 'x...x..ox..ox...', perc: '....o.......o...', kick: 'x...o...o...o...' },
+          break:  { hat: 'x...x..ox..ox...', perc: '....o.......o...' },
           again:  { kick: 'X...o.x.x...o...|X...o...x...o.x.', snare: '....X.....x.X..o|....X.x..o..X...' } },
         // the verse nods in half time, its snare on three and a stick late in the bar; the chorus says the same short-long with the kick on
         // three, and two and four come in round it
         { id: 'jaz-p7', feel: ['late', 'blue'],
-          intro:  { hat: 'x.o.o.x.x.o.o.x.', perc: '....o.......o...', kick: 'X.............x.', snare: '........x.......' },
+          intro:  { hat: 'x.o.o.x.x.o.o.x.', perc: '....o.......o...', kick: 'X.............x.' },
           verse:  { kick: 'X.....x.........|X.....x.......x.', snare: '........X.....x.|........X.......', hat: 'x.o.o.x.x.o.o.x.', perc: '....o.......o...' },
           verse2: { kick: 'X.....x.......x.|X.....x...x.....', snare: '........X..o....|........X.....x.', hat: 'x.oxo.x.x.oxo.x.', perc: '....x..o....x..o' },
           chorus: { kick: 'X.....x.X.......|X.....x.X.....x.', snare: '....X.......X..o|....X..o....X...', hat: 'X.o.x.x.X.o.x.xo', perc: 'o.x...x.o.x...x.' },
@@ -663,11 +662,11 @@ studioLibrary.jazzhop =
           turn:   { kick: 'X.....x.X.......', snare: '....X.....o.X.xo', hat: 'X.o.x.x.X.......' },
           count:  { hat: 'x.o.o.x.x.o.o.x.|x...x...........', kick: 'X...............|X...............', snare: '................|....x.x...xoxoX.' },
           stop:   { kick: 'X...............', hat: 'x...x...x...x...' },
-          break:  { hat: 'x.o.o.x.x.o.o.x.', perc: '....o.......o...', kick: 'x.....x.........' },
+          break:  { hat: 'x.o.o.x.x.o.o.x.', perc: '....o.......o...' },
           again:  { kick: 'X.....x.X.....x.|X.....x.X.x.....', snare: '....X....o..X...|....X..o....X.o.' } },
         // every second one is the bass's alone, with a kick either side of it; drags into the snare. The last chorus has the kick on every one
         { id: 'jaz-p8', feel: ['blue', 'bright'],
-          intro:  { hat: 'x.o.x.xox.o.x.o.', perc: '......o.......o.', kick: 'X.........x...x.|..x.......x.....', snare: '............x...' },
+          intro:  { hat: 'x.o.x.xox.o.x.o.', perc: '......o.......o.', kick: 'X.........x...x.|..x.......x.....' },
           verse:  { kick: 'X.........x...x.|..x.......x.....', snare: '....X.......X...|....X......oX...', hat: 'x.o.x.xox.o.x.o.', perc: '......o.......o.' },
           verse2: { kick: 'X.....x.......x.|..x...x.........', snare: '....X....o..X...|....X......oX..o', hat: 'x.oox.xox.oox.o.', perc: '..o...x...o...x.' },
           chorus: { kick: 'X.....x...x...x.|..x.....x.x.....', snare: '....X..o....X...|....X....o.oX..o', hat: 'X.o.x.xoX.o.x.xo', perc: '..x...x...x...x.' },
@@ -677,7 +676,7 @@ studioLibrary.jazzhop =
           turn:   { kick: 'X.....x.........', snare: '....X...oox.X...', hat: 'X.o.x.xox.......' },
           count:  { hat: 'x.o.x.xox.o.x.o.|x...x...........', kick: 'X...............|X...............', snare: '................|....x...oox.ooxX' },
           stop:   { kick: 'X...............', hat: 'x...x...x...x...' },
-          break:  { hat: 'x.o.x.xox.o.x.o.', perc: '......o.......o.', kick: 'x.........x.....' },
+          break:  { hat: 'x.o.x.xox.o.x.o.', perc: '......o.......o.' },
           again:  { kick: 'X.....x.x.....x.|..x...x...x...x.', snare: '....X....o..X...|....X..o...oX..o' } },
     ],
 

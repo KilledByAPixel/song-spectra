@@ -9,7 +9,7 @@
 //
 // How deep an opening goes is said by where a part's filter STARTS (0 to 1, player/effects.js effectFilterHz: .1 some 120 Hz,
 // .3 some 370 Hz), since the sounds' own filters differ. The tune carries most of a band's brightness: where it stays
-// open nobody hears the band open (tools/studio/depth.js), so it starts low too, and is open by the middle of the section.
+// open nobody hears the band open (measured), so it starts low too, and is open by the middle of the section.
 //
 // HOW MUCH (overnight 23): the person's own setting, pinned.move: 0 still, 1 as the style moves (also when there is none), 2
 // dramatic. The draw is the same at every amount: each choice is made with the style's own numbers first, and only then is what
@@ -186,13 +186,14 @@ function studioMovement(m, seed, { sections, instruments, patterns, trace, form,
 //   fall: the last bars before a break close, so filters fall as well as rise
 //   thin: the bass, and the kick with it, thins away over the last bars before a chorus and is back on the one (section.auto hp)
 //   hats: where the band goes muffled for the bar before a chorus (door), and in a dip, hats, snare and percussion go under with it, and are bright on the one
-// closed: how far the parts close, 0 their start in an opening, 1 as open as their sound is
+// What the bass and the chords do is decided by the two of them alone, not by what the tune, the arp or the second voice does beside them: another tune moves nobody
+// else's filter. closed: how far the parts close, 0 their start in an opening, 1 as open as their sound is
 function studioSweeps(m, seed, { sections, trace, all, sounds, peak, own, curves, put, live, starts, opens, doors, sung, thin, landed }, more)
 {
     const x = m.more, rng = musicSeeded(seed*31 + 7), crowns = sections.map((s, k) => k).filter(peak), last = crowns[crowns.length - 1], used = [];
     const under = s => all.filter(([slot, i]) => sounds(s, i) && (slot != 'lead' || m.riff || !sung) && own(i) - Math.min(own(i), starts(slot)) > .12);
     const at = (slot, i, open) => { const low = Math.min(own(i), starts(slot)); return low + (own(i) - low)*open; }, moving = (s, i) => curves(s, i, 'cutoff').some(a => Math.max(...a.points.map(p => p[1])) - Math.min(...a.points.map(p => p[1])) >= .06);
-    const weigh = o => { const list = Object.entries(o).filter(e => e[1] > 0); let r = rng()*list.reduce((a, e) => a + e[1], 0); return (list.find(e => (r -= e[1]) < 0) || list[0] || [])[0]; };
+    const weigh = (o, pick) => { const list = Object.entries(o).filter(e => e[1] > 0); let r = pick*list.reduce((a, e) => a + e[1], 0); return (list.find(e => (r -= e[1]) < 0) || list[0] || [])[0]; };
     // a staircase from one openness to another between two bars
     const stairs = (from, to, a, b, count) => Array.from({ length: count }, (_, j) => { const v = a + (b - a)*(count > 1 ? j/(count - 1) : 1), t = from + (to - from)*j/count; return [[t + (j ? .02 : 0), v], [from + (to - from)*(j + 1)/count, v]]; }).flat();
     const valueAt = (q, b) => { const j = q.findIndex(p => p[0] >= b); return j < 0 ? q[q.length - 1][1] : !j || q[j][0] == q[j - 1][0] ? q[j][1] : q[j - 1][1] + (q[j][1] - q[j - 1][1])*(b - q[j - 1][0])/(q[j][0] - q[j - 1][0]); };
@@ -200,7 +201,7 @@ function studioSweeps(m, seed, { sections, trace, all, sounds, peak, own, curves
 
     sections.forEach((s, k) =>
     {
-        const n = s.bars, kind = trace[k].kind, crown = peak(k), next = trace[k + 1] && trace[k + 1].kind, draw = [rng(), rng(), rng(), rng()], parts = under(s), dips = crown && draw[3] < x.dip && !landed.has(k);
+        const n = s.bars, kind = trace[k].kind, crown = peak(k), next = trace[k + 1] && trace[k + 1].kind, draw = [rng(), rng(), rng(), rng()], pick = rng(), parts = under(s), band = all.filter(([, i]) => (i == 4 || i == 6) && sounds(s, i)), floor = band.length ? band : all, dips = crown && draw[3] < x.dip && !landed.has(k);
         if (kind == 'ending' || n < 4)
             return;
         const open = opens.get(k), door = doors.has(k);
@@ -214,16 +215,16 @@ function studioSweeps(m, seed, { sections, trace, all, sounds, peak, own, curves
 
         // a stretch where nothing moves
         if (!x.chorus); // (one kind of sweep by itself, for a listening page)
-        else if (!all.some(([, i]) => sounds(s, i) && moving(s, i)) && parts.length)
+        else if (!floor.some(([, i]) => sounds(s, i) && moving(s, i)) && parts.length)
         {
             const deep = (k == last ? 1 - (1 - x.closed)*.5 : x.closed)*(1 - .5*more), can = { ...x.chorus };
-            // (an answer takes two parts, one of them the chords)
-            parts.length > 1 && parts.some(p => p[0] == 'chords') || (can.answer = 0);
+            // (an answer takes the chords, and the arp where there is one)
+            parts.some(p => p[0] == 'chords') || (can.answer = 0);
             dips && (can.breathe = 0);
             n >= 8 && crown || (can.breathe = 0), n >= 8 && crown && k != last || (can.steps = 0);
             for (const u of used.slice(-2)) Object.values(can).filter(Boolean).length > 1 && (can[u] = 0);
-            const what = weigh(can);
-            used.push(what);
+            const what = weigh(can, pick);
+            band.length && used.push(what);
             for (const [slot, i] of parts)
             {
                 // (the bass only breathes: it holds the chorus up)
@@ -243,11 +244,11 @@ function studioSweeps(m, seed, { sections, trace, all, sounds, peak, own, curves
         // and a stretch of four bars or more left still beside one that moves: a part that stands still there sinks and is lifted out of it
         else if (parts.length)
         {
-            const still = Array.from({ length: n }, (_, b) => !all.some(([, i]) => sounds(s, i) && curves(s, i, 'cutoff').some(a => Math.abs(valueAt(a.points, b) - valueAt(a.points, b + .5)) + Math.abs(valueAt(a.points, b + .5) - valueAt(a.points, b + 1)) >= .03)));
+            const still = Array.from({ length: n }, (_, b) => !floor.some(([, i]) => sounds(s, i) && curves(s, i, 'cutoff').some(a => Math.abs(valueAt(a.points, b) - valueAt(a.points, b + .5)) + Math.abs(valueAt(a.points, b + .5) - valueAt(a.points, b + 1)) >= .03)));
             let from = 0, size = 0;
             for (let b = 0, run = 0; b < n; ++b)
                 run = still[b] ? run + 1 : 0, run > size && (size = run, from = b + 1 - run);
-            const free = parts.filter(([slot, i]) => slot != 'bass' && !moving(s, i)), some = free.length ? free : parts.filter(([slot]) => slot != 'bass'), to = from + size, deep = (k == last ? 1 - (1 - x.closed)*.5 : x.closed)*(1 - .5*more);
+            const some = parts.filter(([slot, i]) => slot == 'chords' || slot != 'bass' && !moving(s, i)), to = from + size, deep = (k == last ? 1 - (1 - x.closed)*.5 : x.closed)*(1 - .5*more);
             if (size >= 4)
                 for (const [slot, i] of some)
                 {

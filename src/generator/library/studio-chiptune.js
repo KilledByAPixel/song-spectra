@@ -7,11 +7,10 @@ studioLibrary.chiptune =
 {
     bpm: [122, 162],
     keys: { major: [-2, 0, 1, 2, 3, 5], minor: [-2, 0, 1, 2, 3, 5], dorian: [-2, 0, 1, 2, 3, 5] }, // (0 is A)
-    // (the lead's middle is D5: a console lead sits higher, and was heard as harsh there)
+    // (the lead's middle is C#5: a console lead sits higher, and was heard as harsh there)
     registers: { chords: [-5, 12, 3], arp: [-5, 19], bass: [-28, -5], lead: [2, 26, 16], second: [-2, 22] },
     // (the arp is the harmony here: it runs in sixteenths under a chorus, and thins under a verse)
     home: { minor: 'i', major: 'I' }, touch: .07, peakName: 'chorus', verseCutoff: .85, openChords: true, arpUnder: 6, verseSoon: true, verseArp: true, verseSoft: .9, finalBare: 2, grooveShare: 0, inPlace: true,
-    pull: { bass: 8, chords: 8, arp: 12 },
     // (an opening on the tune, and then the tune)
     avoid: [['chi-i3', 'title'], ['chi-i3', 'arcade'], ['chi-i6', 'title'], ['chi-i6', 'arcade'],
         // (a kick and a bass a sixteenth apart, and off-beat stabs against the prowler's holes)
@@ -28,11 +27,11 @@ studioLibrary.chiptune =
         { id: 'chi-l1', bpm: [128, 154], mode: 'major', feel: ['quest', 'sky'], chords: ['I', 'IV', 'vi', 'V', 'I', 'IV', 'bVI', 'bVII'], top: '3 4 3 2 5 6 6b 7b', verse2Top: '5 6 6 5 3 4 3b 4',
           chorus: ['vi7', 'IV', 'I', 'V', 'vi7', 'IV', 'bVI', 'bVII'], chorusTop: '5 6 1 2 3 4 3b 2',
           last: ['I', 'IV', 'vi', 'V', 'I', 'IV', 'bVI', 'bVII'], lastTop: '3 4 3 2 5 6 6b 7b',
-          break: ['vi', 'IV', 'ii', 'V'], breakTop: '1 1 2 7' },
+          break: ['vi', 'IV', 'ii', 'V'], breakTop: '3 4 4 5' },
         // (down two steps and back, then the fourth and a real dominant)
-        { id: 'chi-l2', bpm: [145, 162], mode: 'minor', feel: ['race', 'boss'], chords: ['i', 'VII', 'VI', 'VII', 'i', 'VII', 'iv', 'V'], top: '5 4 3 4 5 4 6 7#', verse2Top: '3 2 1 2 3 2 1 2',
+        { id: 'chi-l2', bpm: [145, 162], mode: 'minor', feel: ['race', 'boss'], chords: ['i', 'VII', 'VI', 'VII', 'i', 'VII', 'iv', 'V'], top: '5 4 3 4 5 4 6 7#', verse2Top: '3 4 3 4 5 4 4 2',
           last: ['VI', 'VII', 'i', 'VII', 'VI', 'VII', 'ii7b5', 'V'], lastTop: '3 4 5 4 3 4 6 7#',
-          chorus: ['VI', 'IIImaj7', 'i', 'VII', 'VI', 'IIImaj7', 'iv', 'V'], chorusTop: '6 7 1 2 1 7 6 5',
+          chorus: ['VI', 'IIImaj7', 'i', 'VII', 'VI', 'IIImaj7', 'iv', 'V'], chorusTop: '6 5 5 4 3 5 6 5',
           break: ['VI', 'VII', 'iv', 'V'], breakTop: '3 4 6 7#' },
         // (the fourth turns minor; the second time round a borrowed dominant opens the door to the way back)
         { id: 'chi-l3', bpm: [122, 140], mode: 'major', feel: ['town', 'sky'], chords: ['I', 'iii', 'IV', 'iv', 'I', 'VI7', 'ii7', 'V7'], top: '3 5 6 6b 3 5 6 7', verse2Top: '5 7 1 1 5 3 4 4',
@@ -43,7 +42,7 @@ studioLibrary.chiptune =
           last: ['i', 'i', 'iv', 'V', 'i', 'VI', 'bII', 'V'], lastTop: '5 3 4 5 5 6 6 7#',
           break: ['i', 'VI', 'iv', 'V'], breakTop: '5 6 6 5' },
         // (home and the half step over it, twice; then the climb)
-        { id: 'chi-l5', bpm: [140, 162], mode: 'minor', feel: ['boss', 'cave'], chords: ['i', 'bII', 'i', 'bII', 'VI', 'VII', 'i', 'V'], top: '5 6 5 4 3 4 5 7#', verse2Top: '3 4 3 6 1 2 3 2',
+        { id: 'chi-l5', bpm: [140, 162], mode: 'minor', feel: ['boss', 'cave'], chords: ['i', 'bII', 'i', 'bII', 'VI', 'VII', 'i', 'V'], top: '5 6 5 4 3 4 5 7#', verse2Top: '5 4 5 6 6 4 3 2',
           last: ['i', 'bII', 'VImaj7', 'bII', 'VI', 'VII', 'VImaj7', 'V'], lastTop: '5 6 5 4 3 4 5 7#',
           break: ['i', 'bII', 'VI', 'V'], breakTop: '3 4 3 2' },
         // (dorian: the major fourth is the bright side of the hill, the major dominant the way home)
@@ -52,31 +51,41 @@ studioLibrary.chiptune =
           last: ['i', 'IV', 'i', 'VII', 'i', 'IV', 'III', 'V'], lastTop: '5 6 5 4 5 6 7 7#',
           break: ['i', 'VII', 'III', 'V'], breakTop: '3 4 5 5' },
         // (starts away from home and climbs to it; the second time a flat seventh swings the door the other way)
-        { id: 'chi-l7', bpm: [138, 162], mode: 'major', feel: ['race', 'sky'], chords: ['IV', 'V', 'vi', 'I', 'IV', 'iii', 'bVII', 'V'], top: '4 5 6 5 4 5 7b 7', verse2Top: '6 7 1 1 6 7 2 2',
+        { id: 'chi-l7', bpm: [138, 162], mode: 'major', feel: ['race', 'sky'], chords: ['IV', 'V', 'vi', 'I', 'IV', 'iii', 'bVII', 'V'], top: '4 5 6 5 4 5 7b 7', verse2Top: '6 5 6 5 6 5 4 2',
           chorus: ['vi', 'iii', 'IV', 'I', 'IV', 'Imaj7', 'bVII', 'V'], chorusTop: '6 5 4 3 4 5 4 5',
           last: ['IV', 'V', 'vi', 'I', 'IV', 'iii', 'bVII', 'V'], lastTop: '4 5 6 5 4 5 7b 7',
           break: ['ii', 'iii', 'IV', 'V'], breakTop: '2 3 4 5' },
         // (the way home at dusk: down by thirds, home again too soon, and a half-diminished sigh before the dominant)
         { id: 'chi-l8', bpm: [122, 142], mode: 'minor', feel: ['town', 'quest'], chords: ['i', 'v', 'VI', 'III', 'iv', 'i', 'ii7b5', 'V'], top: '3 2 1 7 1 3 4 5', verse2Top: '5 5 6 5 4 5 6 7#',
-          chorus: ['VI', 'VII', 'i', 'III', 'VI', 'III', 'iv', 'V'], chorusTop: '6 7 1 7 6 7 1 7#',
+          chorus: ['VI', 'VII', 'i', 'III', 'VI', 'III', 'iv', 'V'], chorusTop: '3 4 5 5 6 5 4 5',
           last: ['i', 'v', 'VI', 'III', 'iv', 'i', 'ii7b5', 'V'], lastTop: '3 2 1 7 1 3 4 5',
           break: ['VI', 'III', 'iv', 'V'], breakTop: '3 3 4 5' },
         // (the long road: home, and three major chords in a row before it comes round; the second time the minor fourth and a real dominant)
-        { id: 'chi-l9', bpm: [136, 160], mode: 'minor', feel: ['race', 'quest', 'sky'], chords: ['i', 'VI', 'III', 'VII', 'i', 'VI', 'iv', 'V'], top: '3 3 5 4 5 6 6 7#', verse2Top: '1 1 3 2 3 3 4 5',
+        { id: 'chi-l9', bpm: [136, 160], mode: 'minor', feel: ['race', 'quest', 'sky'], chords: ['i', 'VI', 'III', 'VII', 'i', 'VI', 'iv', 'V'], top: '3 3 5 4 5 6 6 7#', verse2Top: '5 6 5 4 5 3 4 5',
           last: ['i', 'VI', 'III', 'VII', 'i', 'VII', 'VI', 'V'], lastTop: '3 3 5 4 5 4 3 2',
           chorus: ['VImaj7', 'iv', 'i', 'VII', 'i', 'VI', 'bIImaj7', 'V'], chorusTop: '3 4 3 2 3 3 4 5',
           break: ['VI', 'VII', 'III', 'V'], breakTop: '3 4 5 5' },
         // (the wide map: each chord a fourth under the last, twice, the flat seventh a door in the hillside; the chorus sets out from the
         // fourth and comes home by three major chords in a row. The last time those three wait until the very end)
         { id: 'chi-l10', bpm: [126, 150], mode: 'major', feel: ['quest', 'sky'], chords: ['I', 'V', 'ii', 'vi', 'IV', 'I', 'bVII', 'V'], top: '3 2 4 3 6 5 7b 7', verse2Top: '5 7 6 1 1 3 2 2',
-          chorus: ['IVmaj7', 'V', 'vi', 'iii', 'IVmaj7', 'bVI', 'bVII', 'I'], chorusTop: '6 7 1 7 6 6b 7b 1',
+          chorus: ['IVmaj7', 'V', 'vi', 'iii', 'IVmaj7', 'bVI', 'bVII', 'I'], chorusTop: '3 2 3 5 6 6b 4 5',
           last: ['IVmaj7', 'V', 'vi', 'iii', 'IVmaj7', 'I', 'bVI', 'bVII'], lastTop: '1 2 3 5 6 5 6b 7b',
-          break: ['vi', 'iii', 'ii', 'bVII'], breakTop: '1 7 6 7b' },
+          break: ['vi', 'iii', 'ii', 'bVII'], breakTop: '3 5 4 4' },
         // (down into the hill: the bass goes round by fourths until the light is far behind; the chorus sets out from the fourth and keeps coming back to it)
-        { id: 'chi-l11', bpm: [122, 144], mode: 'minor', feel: ['cave', 'quest'], chords: ['i', 'iv', 'VII', 'III', 'VI', 'iv', 'ii7b5', 'V'], top: '3 4 4 3 3 4 4 5', verse2Top: '5 6 7 7 1 1 2 2',
-          chorus: ['iv', 'VII', 'VI', 'III', 'iv', 'i', 'ii7b5', 'V'], chorusTop: '6 7 1 7 6 5 6 7#',
+        { id: 'chi-l11', bpm: [122, 144], mode: 'minor', feel: ['cave', 'quest'], chords: ['i', 'iv', 'VII', 'III', 'VI', 'iv', 'ii7b5', 'V'], top: '3 4 4 3 3 4 4 5', verse2Top: '5 4 4 5 6 6 4 5',
+          chorus: ['iv', 'VII', 'VI', 'III', 'iv', 'i', 'ii7b5', 'V'], chorusTop: '4 4 3 5 6 5 4 5',
           last: ['iv', 'VII', 'VI', 'III', 'iv', 'i', 'VI', 'V'], lastTop: '6 7 1 7 6 5 3 2',
-          break: ['VI', 'III', 'ii7b5', 'V'], breakTop: '1 7 6 5' },
+          break: ['VI', 'III', 'ii7b5', 'V'], breakTop: '3 3 4 5' },
+        // (dorian, the harbour at low water: home and the chord under it, then the bright fourth let down again; the chorus puts out from that fourth)
+        { id: 'chi-l12', bpm: [122, 144], mode: 'dorian', feel: ['town', 'cave'], chords: ['i', 'VII', 'IV', 'i', 'III', 'VII', 'IV', 'V'], top: '3 2 1 1 3 4 4 5', verse2Top: '5 4 4 5 5 4 6 7#',
+          chorus: ['IV', 'VII', 'i', 'v', 'IV', 'VII', 'III', 'V'], chorusTop: '4 4 5 5 6 7 7 7#',
+          last: ['IV', 'VII', 'i', 'III', 'IV', 'VII', 'ii', 'V'], lastTop: '4 4 5 5 6 7 6 7#',
+          break: ['III', 'VII', 'i', 'V'], breakTop: '5 4 3 2' },
+        // (dorian, the stairs: up a step at a time from home to the bright fourth; the chorus comes down them again, and the last time turns round halfway and climbs)
+        { id: 'chi-l13', bpm: [138, 160], mode: 'dorian', feel: ['sky', 'boss'], chords: ['i', 'ii', 'III', 'IV', 'i', 'ii', 'VII', 'V'], top: '3 4 5 6 3 4 4 5', verse2Top: '5 6 7 6 5 6 7 7#',
+          chorus: ['IV', 'III', 'ii', 'i', 'IV', 'III', 'VII', 'V'], chorusTop: '6 5 4 3 6 5 4 5',
+          last: ['IV', 'III', 'ii', 'i', 'ii', 'III', 'IV', 'V'], lastTop: '6 5 4 3 4 5 6 7#',
+          break: ['VII', 'IV', 'III', 'V'], breakTop: '4 4 5 5' },
     ],
 
     // every hook has a tune of its own for the verse; again: how a middle chorus ends; last: the whole last chorus: the hook, other answers, and its end;
@@ -551,6 +560,84 @@ studioLibrary.chiptune =
                + '4^! - - 3^ - - 1^ - - - . . 6 - 1^ . | 5^ - - - - - - - . . 7^! - - - . . | 6^! - - 3^ - - 1^ - - - . . 6 - 1^ . | 2^ - - - - - 5^ - 7# - - - - - - -',
           second: '6 - - - - - - - 4 - - - . . . . | . . . . 4 . 7 . 4 - - - - - . . | 6 - - - - - - - 3 - - - . . . . | . . . . 5 . 7 . 3 - - - - - . . |'
                  + '6 - - - - - - - 4 - - - . . . . | . . . . 5 . 1^ . 3^ - . . 1^ - - . | 6 - - - - - - - 3 - - - . . . . | 7# - - - - - - - 2^ - - - - - - -' },
+        { id: 'chi-h12a', loops: ['chi-l12'], strategy: 'cell', about: 'a shanty, hand over hand: a skip down from the fifth to a held tonic, hauled in three times, and between hauls the crew answers a step higher; the verse hums it low, with one bar to look at the water',
+          verse: '. . 1^ - 3^ - - - 2^ - 1^ - - . . . | . . 7 - 2^ - - - - - - . . . . . | . . 1^ - 4^ - - - 3^ - 1^ - - . . . | . . . . . . . . . . . . . . . . |'
+               + '. . 5 - 3^ - - - 2^ - 7 - - . . . | . . 7 - 4^ - - - - - - . . . . . | . . 1^ - 6 - - - 1^ - 4^ - - . . . | 2^ - - - 7# - - - - - . . . . . .',
+          verse2: '. . 1^ - 3^ - - - 2^ - 1^ - - . . . | . . 7 - 2^ - - - 4^ - 2^ - - . . . | . . 1^ - 4^ - - - 3^ - 1^ - - . . . | . . 3^ - 5^ - - - 3^ - 1^ - - . . . |'
+                + '. . 5 - 3^ - - - 5^ - 3^ - - . . . | . . 2^ - 4^ - - - - - - . . . . . | . . 1^ - 6^ - - - 4^ - 1^ - - . . . | 2^ - - - 5^ - - - 7# - - - - . . .',
+          chorus: '5^ - - 4^ 3^ - 1^! - - - - - . . . . | 2^ - - 4^ - - 2^ - - - - - . . . . | 5^ - - 4^ 3^ - 1^! - - - - - . . . . | 7 - - 2^ - - 5 - - - - - . . . . |'
+                + '5^ - - 4^ 3^ - 1^! - - - - - . . . . | 2^ - - 4^ - - 5^ - - - - - . . . . | 7^! - - - 5^ - . 3^ - - - . . . . . | 2^ - - 3^ 2^ . 7# - - - - - . . . .',
+          again: '5^ - - 4^ 3^ - 1^! - - - - - . . . . | 2^ - - 4^ - - 7^! - - - - - . . . . | 5^ - - - 3^ - . 7 - - - . . . . . | 7# - - 2^ - - 5^ - - - - - . . . .',
+          bridge: '. . . . 5 - - 7 3^ - - - - - . . | . . . . 2^ - - 3^ 4^ - - - - - . . | . . . . 5^ - - 4^ 3^ - - - - - . . | . . . . 2^ - - 1^ 7# - - - - - . .',
+          last: '5^ - - 4^ 3^ - 1^! - - - - - . . . . | 4^ - - 5^ 4^ - 2^ - - - - - . . . . | 5^ - - 4^ 3^ - 1^! - - - - - . . . . | 3^ - - 5^ - - 7^! - - - - - . . . . |'
+              + '5^ - - 4^ 3^ - 1^! - - - - - . . . . | 2^ - - 4^ - - 5^ - - - - - . . . . | 6^! - - - 4^ - . 2^ - - - . . . . . | 5^ - - - 2^ - . 7# - - - - - - - -',
+          second: '. . . . . . 6 - - - - - . . . . | 7 - - - - - 7 - - - - - . . . . | . . . . . . 5 - - - - - . . . . | 7 - - 3^ - - 5^ - - - - - . . . . |'
+                + '. . . . . . 6 - - - - - . . . . | 7 - - 2^ - - 2^ - - - - - . . . . | 4^ - - - 2^ - . 6 - - - . . . . . | 2^ - - - 7# - . 5 - - - - - - - -' },
+        { id: 'chi-h12b', loops: ['chi-l12'], strategy: 'cell', about: 'lamps along the quay: two quick knocks after the beat and a jump up a fourth, then a hop home; every reply lights the next lamp up. The verse strolls: a long step, a short one, and a stop to look in at a window',
+          verse: '5 - - - - - 6 . 1^ - - - - - . . | 7 - - - - - 1^ . 2^ - - - - - . . | 1^ - - - - - 2^ . 4^ - - - - - . . | 3^ - - - 1^ - - - - - . . . . . . |'
+               + '5 - - - - - 7 . 3^ - - - - - . . | 2^ - - - - - 1^ . 7 - - - - - . . | 6 - - - - - 1^ . 4^ - - - - - . . | 2^ - - - 7# - - - - - . . . . . .',
+          verse2: '5 - - - - - 6 . 1^ - - - - - . . | 7 - - - - - 2^ . 4^ - - - - - . . | 4^ - - - - - 2^ . 1^ - - - - - . . | 3^ - - - 5^ - - - - - . . . . . . |'
+                + '5 - - - - - 7 . 3^ - - - - - . . | 4^ - - - - - 5^ . 2^ - - - - - . . | 6^ - - - - - 4^ . 1^ - - - - - . . | 2^ - - - 5^ - - - - - . . . . . .',
+          chorus: '. . 1^ . 1^ . 4^! - - . 3^ . 1^ - - . | . . 7 . 7 . 2^ - - - - - . . . . | . . 1^ . 1^ . 4^! - - . 3^ . 1^ - - . | . . 7 . 2^ . 5^ - - - - - . . . . |'
+                + '. . 1^ . 1^ . 4^! - - . 3^ . 1^ - - . | . . 2^ . 2^ . 4^ - - - - - . . . . | . . 5^ . 5^ . 7^! - - . 5^ . 3^ - - . | . . 2^ . 3^ . 2^ - - - 7# - - - . .',
+          again: '. . 1^ . 1^ . 4^! - - . 3^ . 1^ - - . | . . 2^ . 4^ . 5^ - - - - - . . . . | . . 3^ . 5^ . 7 - - . 2^ . 3^ - - . | . . 2^ . 2^ . 5 - - - - - . . . .',
+          bridge: '. . . . 3^ . 3^ . 5^ - - - 3^ - - . | . . . . 2^ . 2^ . 4^ - - - - - . . | . . . . 1^ . 1^ . 3^ - - - 1^ - - . | . . . . 7# . 7# . 2^ - - - - - . .',
+          last: '. . 1^ . 1^ . 4^! - - . 3^ . 1^ - - . | . . 7 . 2^ . 4^ - - - - - . . . . | . . 1^ . 1^ . 4^! - - . 3^ . 1^ - - . | . . 3^ . 3^ . 5^! - - - - - . . . . |'
+              + '. . 1^ . 1^ . 4^! - - . 3^ . 1^ - - . | . . 2^ . 2^ . 5^ - - . 4^ . 2^ - - . | . . 4^ . 4^ . 6^! - - . 4^ . 2^ - - . | . . 5^ . 4^ . 5^ - - - 2^ - - - - -',
+          second: '. . . . . . 1^ - - . . . 6 - - . | . . . . . . 7 - - - - - . . . . | . . . . . . 1^ - - . . . 5 - - . | . . 7 . 7 . 3^ - - - - - . . . . |'
+                + '. . . . . . 1^ - - . . . 6 - - . | . . 7 . 7 . 2^ - - . 2^ . 7 - - . | . . 2^ . 2^ . 4^ - - . 2^ . 6 - - . | . . 2^ . 2^ . 2^ - - - 7# - - - - -' },
+        { id: 'chi-h12c', loops: ['chi-l12'], strategy: 'cell', about: 'a rowing song in threes: down a third and up a third and over, five strokes to the bar, and then the oars come out of the water; the verse floats on one long note with a turn at its end',
+          verse: '1^ - - - - - - - . . 7 1^ 3^ - - . | 2^ - - - - - - - . . . . . . . . | 1^ - - - - - - - . . 7 1^ 4^ - - . | 3^ - - - - - - - . . . . . . . . |'
+               + '3^ - - - - - - - . . 2^ 3^ 5^ - - . | 4^ - - - - - - - . . . . . . . . | 4^ - - - - - - - . . 3^ 4^ 6^ - - . | 5^ - - - - - - - 2^ - - - . . . .',
+          verse2: '1^ - - - - - - - . . 7 1^ 3^ - - . | 2^ - - - - - 7 - 5 - - - . . . . | 1^ - - - - - - - . . 7 1^ 4^ - - . | 3^ - - - - - 1^ - 5 - - - . . . . |'
+                + '3^ - - - - - - - . . 2^ 3^ 5^ - - . | 4^ - - - - - 2^ - 7 - - - . . . . | 6 - - - - - - - . . 1^ 2^ 4^ - - . | 5^ - - - - - 2^ - 7# - - - . . . .',
+          chorus: '1^ - - 6 - - 1^! - - 3^ - - 1^ - . . | 2^ - - - - - - - 4^ - - . . . . . | 1^ - - 6 - - 1^! - - 3^ - - 1^ - . . | 7 - - - - - - - 5 - - . . . . . |'
+                + '1^ - - 6 - - 1^! - - 3^ - - 1^ - . . | 2^ - - - - - - - 4^ - - - 5^ - - . | 5^ - - 3^ - - 5^! - - 7^ - - 5^ - . . | 2^ - - - - - - - 7# - - - . . . .',
+          again: '1^ - - 6 - - 1^! - - 3^ - - 1^ - . . | 4^ - - - - - - - 2^ - - . . . . . | 3^ - - 7 - - 3^! - - 5^ - - 3^ - . . | 2^ - - - 7# - - - - - - - . . . .',
+          bridge: '. . . . 3^ - - 5^ - - 3^ - - - . . | . . . . 2^ - - 4^ - - 2^ - - - . . | . . . . 1^ - - 3^ - - 1^ - - - . . | . . . . 7# - - 2^ - - 5 - - - . .',
+          last: '1^ - - 6 - - 1^! - - 3^ - - 1^ - . . | 2^ - - - - - - - 4^ - - . . . . . | 1^ - - 6 - - 1^! - - 3^ - - 1^ - . . | 5^ - - - - - - - 3^ - - . . . . . |'
+              + '1^ - - 6 - - 1^! - - 3^ - - 1^ - . . | 4^ - - - - - - - 5^ - - . . . . . | 6^ - - 4^ - - 6^! - - 4^ - - 2^ - . . | 5^! - - - - - - - 2^ - - - - - - -',
+          second: '. . . . . . . . . . . . . . . . | 7 - - - - - - - 2^ - - . 7 . 5 . | . . . . . . . . . . . . 5 - - . | 3^ - - - - - - - 7 - - . 7 . 3^ . |'
+                + '. . . . . . . . . . . . 6 - - . | 2^ - - - - - - - 2^ - - . 7 . 2^ . | 4^ - - 2^ - - 4^ - - 2^ - - 6 - . . | 2^ - - - - - - - 7# - - - - - - -' },
+        { id: 'chi-h13a', loops: ['chi-l13'], strategy: 'cell', about: 'taking the stairs two at a time: a knock, a knock and a third up, held at the landing, with a glance back; the chords go down under it and the tune will not. The verse says one figure from a step higher each bar',
+          verse: '1^ - - . 5 - . 1^ - - - - . . . . | 2^ - - . 6 - . 2^ - - - - . . . . | 3^ - - . 7 - . 3^ - - - - . . . . | 4^ - - - - - 1^ - - - - - . . . . |'
+               + '1^ - - . 5 - . 1^ - - - - . . . . | 2^ - - . 6 - . 2^ - - - - . . . . | 4^ - - . 2^ - . 7 - - - - . . . . | 2^ - - - - - 7# - - - - - . . . .',
+          verse2: '3^ - - . 1^ - . 3^ - - - - . . . . | 4^ - - . 2^ - . 4^ - - - - . . . . | 5^ - - . 3^ - . 5^ - - - - . . . . | 6^ - - - - - 4^ - - - - - . . . . |'
+                + '3^ - - . 1^ - . 3^ - - - - . . . . | 4^ - - . 2^ - . 4^ - - - - . . . . | 2^ - - . 7 - . 2^ - - - - . . . . | 5^ - - - - - 7# - - - - - . . . .',
+          chorus: '4^ . 4^ . 6^! - - - - - 5^ . 4^ - . . | 3^ - - - 5^ - - . . . . . . . . . | 4^ . 4^ . 6^! - - - - - 5^ . 4^ - . . | 3^ - - - 1^ - - . . . . . . . . . |'
+                + '4^ . 4^ . 6^! - - - - - 5^ . 4^ - . . | 5^ - - - 3^ - - . 7 - - - . . . . | 2^ . 2^ . 4^! - - - - - 5^ . 4^ - . . | 5^ - - - - - 2^ . 7# - - - - - . .',
+          again: '4^ . 4^ . 6^! - - - - - 5^ . 4^ - . . | 5^ - - - 7^ - - . . . . . . . . . | 4^ . 4^ . 2^ - - - - - 1^ . 7 - . . | 2^ - - - - - 7# . 5^ - - - - - . .',
+          bridge: '. . . . 4^ . 4^ . 2^ - - - - - . . | . . . . 1^ . 1^ . 4^ - - - - - . . | . . . . 5^ . 5^ . 3^ - - - - - . . | . . . . 2^ . 2^ . 5^ - - - - - . .',
+          last: '4^ . 4^ . 6^! - - - - - 5^ . 4^ - . . | 3^ - - - 5^ - - . . . . . . . . . | 4^ . 4^ . 6^! - - - - - 5^ . 4^ - . . | 5^ - - - 3^ - - . 1^ - - - . . . . |'
+              + '4^ . 4^ . 6^! - - - - - 5^ . 4^ - . . | 5^ . 5^ . 7^! - - - - - 5^ . 3^ - . . | 6^ . 6^ . 4^! - - - - - 5^ . 6^ - . . | 5^ - - - - - 4^ . 2^ - - - - - - -',
+          second: '. . . . 4^ - - - - - . . 1^ - . . | 7 - - - 3^ - - . 5 - 7 - 3^ - . . | . . . . 2^ - - - - - . . 2^ - . . | 3^ - - - 1^ - - . 5 - - - . . . . |'
+                + '2^ . 2^ . 4^ - - - - - . . 2^ - . . | 3^ . 3^ . 5^ - - - - - 3^ . 7 - . . | 4^ . 4^ . 1^ - - - - - . . 4^ - . . | 2^ - - - - - 2^ . 7# - - - - - - -' },
+        { id: 'chi-h13b', loops: ['chi-l13'], strategy: 'cell', about: 'over the rooftops: a run-up of two and a leap of a fourth that hangs in the air, the same leap again from the next roof, and at the last from higher ones; the verse chatters after the beat and looks down',
+          verse: '. . 5 . 5 . 3^ - - . 1^ . 5 - - . | . . 6 . 6 . 4^ - - . 2^ . 6 - - . | . . 7 . 7 . 5^ - - . 3^ . 7 - - . | . . . . . . 4^ - - - 1^ - - - . . |'
+               + '. . 5 . 5 . 3^ - - . 1^ . 5 - - . | . . 6 . 6 . 4^ - - . 2^ . 6 - - . | . . 7 . 7 . 2^ - - . 4^ . 2^ - - . | . . . . . . 2^ - - - 7# - - - . .',
+          verse2: '. . 1^ . 1^ . 5^ - - . 3^ . 1^ - - . | . . 2^ . 2^ . 6^ - - . 4^ . 2^ - - . | . . 3^ . 3^ . 5^ - - . 3^ . 7 - - . | . . 1^ . 1^ . 4^ - - - 6 - - - . . |'
+                + '. . 1^ . 1^ . 5^ - - . 3^ . 1^ - - . | . . 2^ . 2^ . 4^ - - . 2^ . 6 - - . | . . 7 . 7 . 4^ - - . 2^ . 7 - - . | . . 7# . 7# . 5^ - - - 2^ - - - . .',
+          chorus: '6 - - 1^ - - 4^! - - - - - . . . . | 3^ - . 5^ - . 3^ - - - - - . . . . | 6 - - 1^ - - 4^! - - - - - . . . . | 3^ - . 1^ - . 5 - - - - - . . . . |'
+                + '6 - - 1^ - - 4^! - - - - - . . . . | 3^ - . 5^ - . 7^! - - - - - . . . . | 4^ - - - - - 5^ - 4^ - - - 2^ - - . | 2^ - . 5^ - . 7# - - - - - . . . .',
+          again: '6 - - 1^ - - 4^! - - - - - . . . . | 5^ - . 3^ - . 7 - - - - - . . . . | 7 - - 2^ - - 4^! - - - - - . . . . | 5^ - . 2^ - . 5 - - - - - . . . .',
+          bridge: '. . . . 7 - - 2^ - - 4^ - - - . . | . . . . 1^ - - 4^ - - 1^ - - - . . | . . . . 7 - - 3^ - - 5^ - - - . . | . . . . 2^ - - 7# - - 2^ - - - . .',
+          last: '6 - - 1^ - - 4^! - - - - - . . . . | 3^ - . 5^ - . 3^ - - - - - . . . . | 6 - - 1^ - - 4^! - - - - - . . . . | 1^ - . 3^ - . 5^ - - - - - . . . . |'
+              + '6 - - 1^ - - 4^! - - - - - . . . . | 7 - . 3^ - . 5^! - - - - - . . . . | 1^ - - 4^ - - 6^! - - - - - . . . . | 5^ - . 2^ - . 7# - - - - - - - - -',
+          second: '. . . . . . 1^ - - - - - 6 . 4 . | 7 - . 3^ - . 7 - - - - - . . . . | . . . . . . 2^ - - - - - 6 . 4 . | 5 - . 1^ - . 3^ - - - - - . . . . |'
+                + '. . . . . . 2^ - - - - - 4^ . 2^ . | . . . . . . 3^ - - - - - 5^ . 3^ . | . . . . . . 4^ - - - - - 1^ . 4^ . | 2^ - . 7# - . 5 - - - - - - - - -' },
+        { id: 'chi-h13c', loops: ['chi-l13'], strategy: 'cell', about: 'the flag on the tower: one long note with a flutter behind it, over a chord that steps down each bar; the verse drops through each chord and hops back, a step up every time until it can see the sea',
+          verse: '5^ - - - 3^ . 1^ . . . 1^ . 3^ - . . | 4^ - - - 2^ . 6 . . . 6 . 2^ - . . | 5^ - - - 3^ . 7 . . . 7 . 3^ - . . | 4^ - - - 1^ - - - - - . . . . . . |'
+               + '5^ - - - 3^ . 1^ . . . 1^ . 3^ - . . | 4^ - - - 2^ . 6 . . . 6 . 2^ - . . | 4^ - - - 2^ . 7 . . . 7 . 2^ - . . | 2^ - - - 7# - - - - - . . . . . .',
+          verse2: '5^ - - - 3^ . 1^ . . . 3^ . 5^ - . . | 6^ - - - 4^ . 2^ . . . 2^ . 4^ - . . | 7^ - - - 5^ . 3^ . . . 3^ . 5^ - . . | 6^ - - - 4^ - - - - - . . . . . . |'
+                + '5^ - - - 3^ . 1^ . . . 3^ . 5^ - . . | 4^ - - - 2^ . 6 . . . 2^ . 4^ - . . | 2^ - - - 4^ . 2^ . . . 7 . 2^ - . . | 5^ - - - 2^ - - - - - . . . . . .',
+          chorus: '4^! - - - - - - - . 5^ . 4^ . 1^ . . | 3^ - - - - - - - . . 5 . 7 . 3^ . | 4^! - - - - - - - . 5^ . 4^ . 1^ . . | 3^ - - - - - - - . . . . . . . . |'
+                + '4^! - - - - - - - . 5^ . 4^ . 1^ . . | 3^ - - - - - - - . . 3^ . 5^ . 7^ . | 4^ - - - - - 2^ . 7 - - - 2^ - - . | 2^ - - - - - 5^ . 7# - - - - - . .',
+          again: '4^! - - - - - - - . 5^ . 4^ . 1^ . . | 5^ - - - - - - - . . 3^ . 5^ . 3^ . | 2^ - - - - - 4^ . 7 - - - 2^ - - . | 7# - - - - - 2^ . 5 - - - - - . .',
+          bridge: '. . . . 4^ - - - - - 2^ . 4^ . . . | . . . . 4^ - - - - - 1^ . 6 . . . | . . . . 3^ - - - - - 7 . 3^ . . . | . . . . 2^ - - - - - - - - - . .',
+          last: '4^! - - - - - - - . 5^ . 4^ . 1^ . . | 3^ - - - - - - - . . 3^ . 5^ . 3^ . | 4^! - - - - - - - . 5^ . 4^ . 1^ . . | 1^ - - - - - - - . . 1^ . 3^ . 5^ . |'
+              + '4^! - - - - - - - . 5^ . 4^ . 1^ . . | 5^ - - - - - - - . . 5^ . 3^ . 5^ . | 6^! - - - - - - - . 5^ . 4^ . 6^ . . | 7# - - - - - 2^ . 5^ - - - - - - -',
+          second: '1^ - - - - - - - . . . . . . . . | . . 7 . 5 . 7 . . . . . . . . . | 2^ - - - - - - - . . . . . . . . | . . 5 . 3 . 5 . . . . . . . . . |'
+                + '2^ - - - - - - - . . . . . . . . | 3^ - - - - - - - . . 3^ . 7 . 3^ . | 4^ - - - - - - - . . . . . 4^ . . | 5 - - - - - 7# . 2^ - - - - - - -' },
     ],
 
     // (call, toms: two bars for an opening: the drums by themselves and then the beat; a figure low on the toms and then the backbeat)
@@ -568,7 +655,7 @@ studioLibrary.chiptune =
           fill:   { kick: 'X.......X.......', snare: 'X.xxX.xxX.xxXxXX', hat: 'x.o.x.o.........' },
           fill2:  { kick: 'X.......X.......', snare: '....X...x.xxX.X.', hat: 'x.o.x.o.........' },
           turn:   { snare: '....X.......XxxX' },
-          break:  { kick: 'X............... | X............... | X............... | ................', snare: 'o...o.ooo...o.oo', hat: 'o...o...o...o...', perc: '............x...' } },
+          break:  { kick: 'X............... | X............... | X............... | ................', hat: 'o...o...o...o...', perc: '............x...' } },
         // four on the floor and an open hat between
         { id: 'chi-p2', feel: ['race', 'sky'],
           intro:  { kick: 'X...X...X...X...', snare: '............X.X.', hat: '..x...x...x...x.' },

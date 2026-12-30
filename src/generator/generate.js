@@ -6,16 +6,19 @@
 // A style (styles.js) is in musicStyles (tables.js) as
 //   { name, parts: { part: (rng, draws) => choices, ..., form }, partInstruments: { part: [indices] },
 //     rows: [[name, [indices], colour]] and palettes (for the bench), euclidRows (rows a Euclid
-//     dial may set), voices (musicVoiceCap), draw(pinned, rng), settle(draws), build(draws, pinned) }
+//     dial may set), voices (musicVoiceCap), draw(pinned, rng), settle(draws),
+//     freshen(draws, heard, rng), build(draws, pinned) }
 // draw makes the choices, a plain object; a part function makes the choices of one part
 // only; build turns choices into a song. Every verb here draws some choices again and
-// builds again, and returns a new song: the song it was given is never changed.
+// builds again, and returns a new song: the song it was given is never changed. (freshen
+// swaps what the last songs have just played: generateFresh. setArrange alone builds nothing.)
 //
 // The choices ride in the song as song.edit = {style, pinned, draws}, which the player
 // ignores. A song without them (hand-written, or from elsewhere) plays, but the verbs
 // cannot work on it.
 //
-// pinned: settings the person has fixed: {bpm, key, scale (a name from musicScales)}.
+// pinned: settings the person has fixed, any of {bpm, key, scale (a name from musicScales),
+//     move (how much the sound moves, studio-moves.js), space, swing (musicFeel): 0, 1 or 2}.
 // rng: a function returning 0 up to 1 (Math.random in the tool, a seeded one in tests).
 //
 // Called from: the bench, and games that want endless new music.
@@ -49,23 +52,32 @@ function musicBuild(style, draws, pinned)
 
 // THE PERSON'S OWN ARRANGEMENT (overnight 24; draws.arrange, kept through every reroll and setting): { order, loop, loopEnd, of }: which of the song's own
 // sections plays when (a section may be there twice, or not at all), and where the loop starts and ends, as song.order, song.loop and song.loopEnd. The
-// sections themselves stay as they were made. of: the sections it was made for: a change that makes others lets it go (New arrangement does, and now
-// and then Mutate).
-const arrangeSections = song => song.sections.map(s => s.name + s.bars).join(' ');
+// sections themselves stay as they were made. of: the form it was made for, by its sections: another form lets it go (New arrangement does, and now
+// and then Mutate). How long they are does not matter: at another tempo an ending has a bar more or less, and a long song shorter sections, in the same places.
+const arrangeSections = song => [song.edit.draws.sForm, ...song.sections.map(s => s.name)].join(' ');
+const arrangeSeconds = (song, order) => order.reduce((sum, k) => sum + song.sections[k].bars, 0)*60/song.bpm*(song.beatsPerBar || 4);
 const arrangeOf = song => ({ order: song.order.slice(), loop: song.loop, loopEnd: song.loopEnd });
 function musicArranged(song)
 {
     const draws = song.edit.draws, a = draws.arrange;
-    if (a && a.of == arrangeSections(song))
-        song.order = a.order.slice(), song.loop = a.loop, song.loopEnd = a.loopEnd;
-    else
-        delete draws.arrange;
+    if (!a || a.of != arrangeSections(song) || !a.order.every(k => song.sections[k]))
+        return delete draws.arrange, song;
+    // (at a tempo too slow for all of it: without the last of its copies, or where it has none left the section before the last, so it still ends on its
+    // ending. The whole of it stays in the draws, and a faster tempo brings it back)
+    let now = a;
+    while (arrangeSeconds(song, now.order) > songMaxSeconds && now.order.length > 1)
+    {
+        const last = now.order.length - 1, copy = now.order.findLastIndex((k, i) => i < last && now.order.indexOf(k) < i);
+        now = arrangeEdit(now, 'delete', copy < 0 ? last - 1 : copy);
+    }
+    song.order = now.order.slice(), song.loop = now.loop, song.loopEnd = now.loopEnd;
     return song;
 }
 
 // a song arranged so (null: as it was made). Throws, with a plain message, what would not fit
 function setArrange(song, arrange)
 {
+    musicStyleOf(song);
     // (nothing is built again: the sections are there, and only when they play changes. As made: each once, the first before the loop, the last after it)
     arrange && arrangeFits(song, arrange);
     const next = musicClone(song), last = next.sections.length - 1;
@@ -77,7 +89,7 @@ function arrangeFits(song, { order })
 {
     if (order.length > songLimits.order)
         throw new Error(`no room: a song has ${songLimits.order} sections at most`);
-    if (order.reduce((sum, k) => sum + song.sections[k].bars, 0)*60/song.bpm*(song.beatsPerBar || 4) > songMaxSeconds)
+    if (arrangeSeconds(song, order) > songMaxSeconds)
         throw new Error('no room: a song is 5 minutes long at most');
 }
 
@@ -138,15 +150,15 @@ function musicOwn(song, own)
 
 // THE PERSON'S OWN SPACE AND SWING (overnight 24; pinned.space and pinned.swing: 0, 1 or 2, none as the song was made).
 // space: how much of every part but the kick and the bass goes to the echo and the reverb: dry (a fifth), as made, roomy (a part sent little goes up more
-// than one that swims already, so that every style gets about as much more room: tools/studio/space-wet.js).
+// than one that swims already, so that every style gets about as much more room, by measurement).
 // swing: straight; light, as the song was made where it was made to swing; heavy. (In steps, as song.swing: every second step comes so much later)
 const musicSpaces = [x => x*.2, x => x, x => 1 - (1 - x)**2.7], musicSwings = made => [0, made >= .04 ? made : .12, Math.min(.3, Math.max(.22, made + .1))];
 function musicFeel(song, { space, swing })
 {
-    const wet = musicSpaces[space], round = x => Math.round(x*1000)/1000;
+    const wet = musicSpaces[space], round = x => Math.round(x*1000)/1000, hands = (studioLibrary[song.edit.style] || {}).hands;
     wet && song.instruments.forEach((x, i) =>
     {
-        if (i && i != 4) // (0 the kick, 4 the bass: the low end stays clean)
+        if (i && (i != 4 || hands)) // (0 the kick, 4 the bass: the low end stays clean. On one keyboard 4 is the left hand, in the same room as the right)
             for (const k of ['echo', 'reverb'])
                 x[k] > 0 && (x[k] = round(wet(Math.min(1, x[k]))));
     });
@@ -169,12 +181,14 @@ function musicFilters(song, filters, style)
         const mine = (s, param) => (s.auto || []).filter(a => a.inst == i && a.param == param), waves = (inst.move || []).filter(w => w.param == 'cutoff');
         if (still)
         {
-            // (a wave's top is where its sound was made; a tune under a closing filter had been lifted, song.edit.moves)
+            // (a wave's top is where its sound was made; a tune under a closing filter had been lifted, song.edit.moves. The volume of any other part is no
+            // part of its filter: the bass's stop before a chorus stays)
+            const tune = (style.partInstruments.melody || []).includes(+i);
             waves.length && (inst.cutoff = Math.round(Math.min(1, (inst.cutoff ?? 1) + Math.max(...waves.map(w => w.depth)))*1000)/1000), inst.move = (inst.move || []).filter(w => w.param != 'cutoff');
             inst.move.length || delete inst.move;
             delete inst.phaser;
             for (const s of song.sections)
-                s.auto && (s.auto = s.auto.filter(a => a.inst != i || a.param != 'cutoff' && a.param != 'hp' && !(a.param == 'vol' && mine(s, 'cutoff').length)), s.auto.length || delete s.auto);
+                s.auto && (s.auto = s.auto.filter(a => a.inst != i || a.param != 'cutoff' && a.param != 'hp' && !(a.param == 'vol' && tune && mine(s, 'cutoff').length)), s.auto.length || delete s.auto);
         }
         const was = inst.cutoff ?? 1, off = Math.max(-1, Math.min(1, +offset || 0)), by = off < 0 ? 1 + .65*off : 1 + musicFilterRoom(song, +i, style)/was*off;
         if (by == 1)
@@ -235,7 +249,18 @@ function musicStyleOf(song)
     const edit = song && song.edit, style = edit && musicStyleNamed(edit.style);
     if (!style || !edit.draws || !edit.draws.studio)
         throw new Error('this song was not made here: make a new one to use the generator');
+    if (!musicWhole(edit))
+        throw new Error('what this song was made from is damaged: it still plays, but only a new one can be changed');
     return style;
+}
+// (a song file may be hand-edited or cut short: what the verbs read and write is there, and of the kind they expect. A layer's name that is not one is
+// no harm: another stands in, studio.js studioResolve)
+function musicWhole({ draws, pinned })
+{
+    const row = x => !!x && typeof x == 'object' && !Array.isArray(x), whole = x => Number.isInteger(x) && x >= 0, a = draws.arrange;
+    return row(draws) && row(pinned) && row(draws.knobs) && ['vols', 'euclid', 'filter', 'own'].every(k => draws[k] == undefined || row(draws[k])) &&
+        ['bpm', 'swing', 'variationSeed'].every(k => Number.isFinite(draws[k])) && Number.isInteger(draws.key) &&
+        (a == undefined || row(a) && Array.isArray(a.order) && a.order.length > 0 && [...a.order, a.loop, a.loopEnd].every(whole));
 }
 
 // a new song in a style
