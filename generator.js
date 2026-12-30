@@ -141,7 +141,7 @@ const musicName = rng => musicPick(rng, musicNameWords[0]) + ' ' + musicPick(rng
 //
 // ONE MOVING LINE AT A TIME: in a bar where the lead sounds the arp plays its thin pattern; it
 // runs only where the lead rests. Where the second voice plays, the arp rests altogether
-// (generate.js musicVoiceCap allows one extra line a section).
+// (generate.js musicVoiceCap allows one extra line a section), but in the last chorus of a style that asks for both (finalArp).
 //
 // THE CHOICES ride in the draws as plain keys (sLoop, sHook, ...) with studio: 1, so every verb
 // of generate.js works on them. A choice that no longer fits (a new key's scale moved the song to
@@ -413,6 +413,8 @@ const studioLoops = (lib, scale) =>
     return near.length ? near : lib.loops;
 };
 const studioHooks = (lib, loop) => lib.hooks.filter(h => h.loops.includes(loop.id));
+// (grooveShare: 0, a library's: the songs with a rhythm for a tune are switched off, wherever there is a tune to have instead)
+const studioOn = (lib, hooks) => { const f = lib.grooveShare === 0 ? hooks.filter(h => h.strategy != 'groove') : hooks; return f.length ? f : hooks; };
 // a loop's top line: semitones above the key, a chord each
 const studioTops = (text, scale) => text ? text.trim().split(/\s+/).map(x => { const m = /^([1-7])([#b]?)$/.exec(x); if (!m) throw new Error('studio: a top line is degrees 1-7, # or b: "' + x + '"'); return scale[m[1] - 1] + (m[2] == '#' ? 1 : m[2] ? -1 : 0); }) : [];
 // two layers a library says fight each other
@@ -449,8 +451,9 @@ function studioResolve(lib, d)
         return kept(list, id) || pick(ok.length ? ok : list, id);
     };
     const had = { pocket: kept(pockets, d.sPocket), bass: kept(basses, d.sBass), comp: kept(comps, d.sComp), intro: kept(lib.intros, d.sIntro) };
-    const hook = stand(studioHooks(lib, loop), d.sHook, [had.intro, had.pocket, had.bass, had.comp], h => !h.basses || !had.bass || h.basses.includes(had.bass.id));
-    const swapped = !kept(studioHooks(lib, loop), d.sHook), named = hook.basses && (swapped || !had.bass) ? lib.basses.filter(x => hook.basses.includes(x.id)) : basses;
+    // (what stands in is never a tune that is switched off, though one asked for by name plays)
+    const tunes = studioHooks(lib, loop), hook = stand(kept(tunes, d.sHook) ? tunes : studioOn(lib, tunes), d.sHook, [had.intro, had.pocket, had.bass, had.comp], h => !h.basses || !had.bass || h.basses.includes(had.bass.id));
+    const swapped = !kept(tunes, d.sHook), named = hook.basses && (swapped || !had.bass) ? lib.basses.filter(x => hook.basses.includes(x.id)) : basses;
     const bass = stand(named, d.sBass, [hook, had.pocket, had.comp]), pocket = stand(pockets, d.sPocket, [hook, bass, had.comp, had.intro]), comp = stand(comps, d.sComp, [hook, bass, pocket, had.intro]);
     return { loop, hook, pocket, bass, comp, arp: kept(swapped && hook.arps ? lib.arps.filter(a => hook.arps.includes(a.id)) : fit(lib.arps), d.sArp) || pick(hook.arps ? lib.arps.filter(a => hook.arps.includes(a.id)) : fit(lib.arps), d.sArp), intro: stand(lib.intros, d.sIntro, [hook, pocket, comp]), form: pick(lib.forms, d.sForm),
         breakdown: pick(lib.breaks, d.sBreak), palette: lib.palettes.find(p => p.name == d.palette) || lib.palettes[0] };
@@ -481,7 +484,7 @@ function studioParts(key)
     const airy = (list, d) => { const f = list.filter(h => !h.arps || !d || !d.sIntro || h.arps.some(a => !studioFight(lib(), a, d.sIntro))); return f.length ? f : list; };
     const hooks = (rng, d) =>
     {
-        const all = airy(beside(d && d.sLoop ? studioHooks(lib(), loopOf(d)) : lib().hooks, d, ['sIntro', 'sBreak', 'sPocket', 'sBass', 'sComp']), d), ok = d && d.sBass ? all.filter(h => !h.basses || h.basses.includes(d.sBass)) : all;
+        const tunes = studioOn(lib(), d && d.sLoop ? studioHooks(lib(), loopOf(d)) : lib().hooks), all = airy(beside(tunes, d, ['sIntro', 'sBreak', 'sPocket', 'sBass', 'sComp']), d), ok = d && d.sBass ? all.filter(h => !h.basses || h.basses.includes(d.sBass)) : all;
         // (a song with no tune is the rarer kind)
         const list = ok.length ? ok : all, groove = rng() < (lib().grooveShare ?? .15), kind = list.filter(h => (h.strategy == 'groove') == groove);
         return kind.length > (kind.some(h => h.id == (d && d.sHook)) ? 1 : 0) ? kind : list;
@@ -650,7 +653,7 @@ function studioInstruments(d, palette)
             return { type: 'none', vol: 0 };
         // (peak: the bass keeps the ring of its filter, which is part of its sound; the others have none unless the set says so)
         const { level, ...rest } = s, inst = { ...(i == 4 ? { peak: 1 } : {}), ...musicClone(rest), knobs: (d.knobs && d.knobs[i]) || s.knobs.slice(), voiceRev: d.voiceRev || 2 };
-        (level ?? 1) != 1 && (inst.trim = level); // (each sound's own level, set by ear and meter: tools/studio/levels.js)
+        (level ?? 1) != 1 && (inst.trim = level); // (each sound's own level, set by ear and meter)
         // (a closed hat cuts an open one's ring short, as on a real kit)
         inst.type == 'ahat' && (inst.chokeGroup = 1);
         return inst;
@@ -858,17 +861,24 @@ function studioBuild(t, d, pinned)
                 b*B + at < to*B && list.push({ step: b*B + at, vel: vel*gain });
         return list;
     };
-    // the bass under its own Euclid dial: the chord's root on the dial's hits
+    // the bass under its own Euclid dial: the dial's hits, on the tones the line it was drawn with has got to (so another bass is another one there too)
     const held = lib.tie ? '1 - - - - - - - - - - - - - - -' : '1 - - - - - - - - - - - - - . .'; // (a style of held notes rings on to the next bar)
     // (a bass that holds or strikes the ones: the dial's pattern all the same, where a person has set one)
     const drone = (text, from, to, gain) => blockEuclidSetting((d.euclid || {}).bass) ? bassLine(text, from, to, gain) : overChords(text, from, to, reg.bass, gain);
     const bassLine = (text, from, to, gain = 1, over = null) =>
     {
-        const set = blockEuclidSetting((d.euclid || {}).bass);
+        const set = blockEuclidSetting((d.euclid || {}).bass), line = overChords(text, from, to, reg.bass, gain, over, bass.walk ? true : lib.inPlace ? from : false, !bass.walk && bass.leads || 0);
         if (!set)
-            return overChords(text, from, to, reg.bass, gain, over, bass.walk ? true : lib.inPlace ? from : false, !bass.walk && bass.leads || 0);
-        return drums('bass', null, from, to, gain).map((x, i, all) => ({ ...x, len: Math.min(4, (all[i + 1] ? all[i + 1].step : to*B) - x.step),
-            pitch: reg.bass[0] + studioMod(studioMod(chordAt(x.step/B).root + key, 12) - reg.bass[0], 12) }));
+            return line;
+        return drums('bass', null, from, to, gain).map((x, i, all) =>
+        {
+            // (the chord's root, until the line has struck another note of it: a step on the way to the next chord is no place to stay)
+            const c = chordAt(x.step/B), start = x.step - x.step%(split(Math.floor(x.step/B)) ? B/2 : B), root = reg.bass[0] + studioMod(studioMod(c.root + key, 12) - reg.bass[0], 12);
+            const near = line.filter(y => y.step >= start && y.step <= x.step && c.tones.slice(0, 4).includes(studioMod(y.pitch - key, 12))).pop();
+            // (none that would be held among the chords' lowest notes: an octave down)
+            const pitch = !near ? root : near.pitch > Math.min(reg.bass[1], reg.chords[0] - 5) ? near.pitch - 12 : near.pitch;
+            return { ...x, len: Math.min(4, (all[i + 1] ? all[i + 1].step : to*B) - x.step), pitch: pitch < reg.bass[0] - 3 ? root : pitch };
+        });
     };
 
     // (inPlace, the library's: a part that comes in partway joins its line at the bar the section has got to, not at its first)
@@ -1448,7 +1458,9 @@ function studioBuild(t, d, pinned)
         if ((lib.ways || !parts.bass.length) && parts.chords.length && has(4) && (kind == 'break' || own))
             for (const at of new Set(parts.chords.map(x => x.step)))
             {
-                const hit = parts.chords.filter(x => x.step == at), c = chordAt(hit[0].push ? Math.floor(at/B) + 1 : at/B), pc = studioMod(c.root + key, 12), low = Math.min(...parts.chords.filter(x => x.step <= at && x.step + x.len > at).map(x => x.pitch));
+                const hit = parts.chords.filter(x => x.step == at), c = chordAt(hit[0].push ? Math.floor(at/B) + 1 : at/B), pc = studioMod(c.root + key, 12), len = Math.max(...hit.map(x => x.len));
+                // (under every voice that sounds while it does: one struck later, from a chord laid down a voice at a time, may be a half step from it)
+                const low = Math.min(...parts.chords.filter(x => x.step < at + len && x.step + x.len > at).map(x => x.pitch));
                 // (a chord rolled up from the one, note by note, by the half bar: its root may be any of them, and where none is, the first stands on it)
                 const rolled = hit.length < 2 && at%B == 0 && parts.chords.some(x => x.step > at && x.step <= at + 8) ? parts.chords.filter(x => x.step >= at && x.step <= at + 8) : null;
                 if (rolled ? rolled.some(x => studioMod(x.pitch, 12) == pc) : hit.length < 2) continue;
@@ -1461,7 +1473,7 @@ function studioBuild(t, d, pinned)
                 // (in place of the fifth, where there is one to spare: the chord gets its root, and no thicker)
                 const fifth = hit.length > 3 && hit.find(x => studioMod(x.pitch - pc, 12) == 7);
                 fifth && (parts.chords = parts.chords.filter(x => x != fifth));
-                parts.chords.push({ ...hit[0], len: Math.max(...hit.map(x => x.len)), pitch });
+                parts.chords.push({ ...hit[0], len, pitch });
             }
         // (yields, the library's: the chords leave the tune its beats. Under it their softer hits and single voices rest, where they are short; the
         // strong ones, the pushes and the first of each bar stay, so its rests are where the band speaks up. The last chorus keeps them all)
@@ -1533,9 +1545,10 @@ function studioBuild(t, d, pinned)
             parts.chords = parts.chords.filter(p => !p.push || !parts.second.some(x => x.step <= p.step && x.step + x.len + 4 > p.step && [1, 11].includes(studioMod(x.pitch - p.pitch, 12))));
         parts.lead.length && (sang = parts.lead.reduce((a, b) => b.step >= a.step ? b : a).pitch);
         // (a style of held chords, tie: true: a voice that would be struck again at a bar line sounds on; so
-        // does a tone two chords share, as a player keeps that finger down. The bass holds over a root that stays, whatever moves above it)
+        // does a tone two chords share, as a player keeps that finger down. The bass holds over a root that stays, whatever moves above it; not under its
+        // Euclid dial, whose hits are all struck)
         if (lib.tie)
-            for (const slot of ['chords', 'bass', 'second'])
+            for (const slot of ['chords', 'second', ...(blockEuclidSetting((d.euclid || {}).bass) ? [] : ['bass'])])
             {
                 const held = new Map;
                 parts[slot] = parts[slot].slice().sort((a, b) => a.step - b.step).filter(x =>
@@ -1552,12 +1565,19 @@ function studioBuild(t, d, pinned)
         // (A PULSE, the library's pulses, overnight 22: one line of clicks that runs under the whole song from its first verse, counted from the song's start and
         // not the section's, so it is a clock in the room and no drummer. peak: its fuller row, for the choruses)
         const pulse = d.sPulse && lib.pulses.find(p => p.id == d.sPulse), wakes = form.findIndex(x => x.kind == 'verse');
-        if (pulse && has(1) && i >= wakes && !blockEuclidSetting((d.euclid || {}).snare))
+        // (the person's Euclid dial plays in its place, over the same bars, in a song that has none too)
+        if (lib.pulses && has(1) && i >= wakes)
         {
-            const { bars: n, notes } = studioParse('drums', peak(kind) && pulse.peak || pulse.row), from = i ? 0 : bars >> 1;
-            for (let b = from; b < bars; ++b)
-                for (const [at, vel] of notes)
-                    Math.floor(at/B) == studioMod(gone + b, n) && parts.snare.push({ step: b*B + at%B, vel: vel*(peak(kind) ? 1 : kind == 'break' ? .7 : .85) });
+            const from = i ? 0 : bars >> 1, loud = peak(kind) ? 1 : kind == 'break' ? .7 : .85;
+            if (blockEuclidSetting((d.euclid || {}).snare))
+                parts.snare = drums('snare', null, from, bars, loud);
+            else if (pulse)
+            {
+                const { bars: n, notes } = studioParse('drums', peak(kind) && pulse.peak || pulse.row);
+                for (let b = from; b < bars; ++b)
+                    for (const [at, vel] of notes)
+                        Math.floor(at/B) == studioMod(gone + b, n) && parts.snare.push({ step: b*B + at%B, vel: vel*loud });
+            }
         }
         for (const slot of ['lead', 'second'])
             parts[slot] = studioTouch(parts[slot], lib.touch ?? .08);
@@ -2037,7 +2057,7 @@ studioLibrary.synthwave =
         { id: 'syn-l4', mode: 'major', feel: ['dream', 'bright'], chords: ['IVadd9', 'V', 'vi7', 'iii7', 'IVadd9', 'I', 'Vsus4', 'V'], top: '6 7 1 2 1 3 1 7', verse2Top: '5 5 5 5 6 5 2 2',
           chorus: ['vi7', 'iii7', 'IVadd9', 'V', 'IVadd9', 'I', 'vi7', 'V'], chorusTop: '6 5 6 7 6 5 6 7',
           last: ['IVadd9', 'V', 'vi7', 'iii7', 'IVadd9', 'I', 'Vsus4', 'V'], lastTop: '6 7 1 2 1 3 1 7',
-          break: ['ii7', 'vi7', 'ii7', 'V'], breakTop: '4 3 1 2' },
+          break: ['ii7', 'vi7', 'ii7', 'V'], breakTop: '4 5 6 7' },
         // (falling fifths that miss home the first time and find it the second)
         { id: 'syn-l5', mode: 'minor', feel: ['dream', 'dark'], chords: ['iv7', 'VII', 'III', 'VI', 'iv7', 'VII', 'i', 'i7'], top: '6 4 5 3 1 2 1 7', verse2Top: '1 7 7 6 4 4 3 3',
           chorus: ['III', 'VII', 'VI', 'iv7', 'VI', 'VII', 'i', 'III'], chorusTop: '3 2 3 4 3 2 1 7',
@@ -2056,7 +2076,7 @@ studioLibrary.synthwave =
           last: ['i', 'i7', 'VII', 'v', 'VI', 'III', 'iv', 'v'],
           lastTop: '1 7 7 2 3 3 4 5' },
         // (a plain major road, and the second time round two chords from another key that lead straight home)
-        { id: 'syn-l8', mode: 'major', feel: ['bright', 'dream'], chords: ['I', 'IVadd9', 'vi7', 'V', 'I', 'IVadd9', 'bVI', 'bVII'], top: '3 5 6 5 3 5 6b 7b', verse2Top: '1 1 1 2 3 1 1 2',
+        { id: 'syn-l8', mode: 'major', feel: ['bright', 'dream'], chords: ['I', 'IVadd9', 'vi7', 'V', 'I', 'IVadd9', 'bVI', 'bVII'], top: '3 5 6 5 3 5 6b 7b', verse2Top: '5 5 6 5 5 6 6b 4',
           chorus: ['vi7', 'IVadd9', 'I', 'V', 'vi7', 'IVadd9', 'bVI', 'bVII'], chorusTop: '5 6 1 7 6 5 6b 7b',
           break: ['vi7', 'IVadd9', 'iii7', 'V'], breakTop: '1 6 5 7',
           last: ['I', 'IVadd9', 'vi7', 'V', 'vi7', 'IVadd9', 'bVI', 'bVII'],
@@ -2070,7 +2090,7 @@ studioLibrary.synthwave =
         // (huge and hopeful: home, then the whole band a tone higher, and down through the fourth and its minor)
         // (keys: those where the hanging fourth has no whole tone low in the pad)
         { id: 'syn-l10', mode: 'major', keys: [-4, -2, -3, -5], feel: ['huge', 'dream'], chords: ['I', 'I', 'II', 'II', 'IV', 'iv', 'I', 'Vsus4'], top: '3 5 4# 6 6 6b 5 2', verse2Top: '5 5 6 6 1 1 1 1',
-          break: ['vi7', 'iv', 'I', 'Vsus4'], breakTop: '5 4 3 2' },
+          break: ['vi7', 'iv', 'I', 'Vsus4'], breakTop: '5 6b 1 1' },
         // (home is the third chord, not the first; the second time round it is passed by)
         { id: 'syn-l11', mode: 'dorian', home: 'VII', feel: ['drive', 'dream'], chords: ['VII', 'IV', 'i', 'i', 'VII', 'IV', 'v7', 'III'], top: '4 6 5 3 4 6 7 5', verse2Top: '7 6 5 5 2 1 2 3',
           break: ['IV', 'v7', 'III', 'IV'], breakTop: '1 2 3 4',
@@ -2662,7 +2682,7 @@ studioLibrary.synthwave =
           chorus: { kick: 'X.....x.X.x..... | X.....x.X.....x.', snare: '....X.......X... | ....X.......X... | ....X.......X... | ....X..x....X...', hat: 'o.x.o.x.o.x.o.x.', perc: '................ | ..............xx' },
           lift:   { kick: 'X.....x.X.x...x. | X..x..x.X.x...x.', hat: 'oxoxoxoxoxoxoxox', perc: '....x.....x.x... | ....x..x..x.x.xx' },
           fill:   { kick: 'X.....x.........', snare: '....X.....X.X...', hat: '..x...x.........', perc: '........xx.x..xx' },
-          break:  { hat: '..o...o...o...o.', perc: '..............xx' },
+          break:  { kick: 'X.....x.........', hat: '..o...o...o...o.', perc: '..............xx' },
           fill2:  { kick: 'X.....x.X.......', snare: '....X.......X.X.', hat: '..x...x.........', perc: '..........x..x.x' },
           turn:   { kick: 'X.....x.X.......', snare: '....X.......X...', hat: 'o.x.o.x.o.......', perc: '..........x..xx.' },
           again:  { kick: 'X.....x.X.....x. | X.....x.X..x..x.', snare: '....X.......X... | ....X.......X..o | ....X.......X... | ....X..x....X...', perc: '................ | ..........x..x..' } },
@@ -2765,7 +2785,7 @@ studioLibrary.synthwave =
           chorus: '1! . 1 . . 1^! . 1 . . 1 . 7 . 5 . | 1! . 1 . . 1^! . 1 . . 1 1 . . 1^ . | 1! . 1 . . 1^! . 1 . . 1 . 1^ . 5 . | 1! . 1 . . 1^! . 1 . 1 . 1 3 . 5 .',
           lift:   '1! . 1 . 1 1^! . 1 . 1 1 . 7 . 5 . | 1! . 1 . 1 1^! . 1 . 1 1 . 7 . 5 . | 1! . 1 . 1 1^! . 1 . 1 1 . 1^ . 5 . | 1! . 1 . 1 1^! . 1 . 1 1^ . 7 . 5 3',
           again: '1! . 1 . . 1^! . 1 . . 1 . 7 . 5 . | 1! . 1 . . 1^! . 7 . . 5 . 7 . 1^ . | 1! . 1 . . 1^! . 1 . . 1 . 5 . 7 . | 1! . 1 . . 1^! . 5 . . 3 . 5 . 1^ .' },
-        // off the beat: the kick has one, the bass has everything after it
+        // off the beat: it says the one with the kick, and then keeps to what comes after each beat
         { id: 'syn-b6', feel: ['bright', 'drive', 'dream'],
           verse:  '1! . . . . . 1 . . . 1 . . . 1^ . | 1! . . . . . 1 . . . 1 . . 1 1^ .',
           verse2: '1! . . . 1^ . 1 . . . 1 . 1^ . . . | 1! . . . 1^ . 1 . . . 1 . 5 . 1^ . | 1! . . . 1^ . 1 . . . 1 . 1^ . . . | 1! . . . 1^ . 1 . . . 5 . . 3 5 .',
@@ -2864,7 +2884,7 @@ studioLibrary.synthwave =
         { id: 'syn-i6', enter: { lead: 0, bass: 0, hat: 1, kick: 2, snare: 2, chords: 2 }, drums: 'verse', bass: 'verse', chords: 'verse' },
         // the whole kit and the chorus's chords at once, wide open, over one held low note a bar; the arp drops in at the third bar
         { id: 'syn-i7', enter: { kick: 0, snare: 0, hat: 0, perc: 0, chords: 0, bass: 0, arp: 2 }, drums: 'verse2', chords: 'chorus', bass: 'hold' },
-        // the chorus's backbeat, clap and hats under one held chord; the kick and the arp in the second bar, the bass riff in the third
+        // the chorus's backbeat, clap and hats under one held chord; the kick and the bass riff in the second bar, the arp in the third
         { id: 'syn-i8', enter: { chords: 0, snare: 0, hat: 0, perc: 0, kick: 1, arp: 2, bass: 1 }, drums: 'chorus', bass: 'chorus', chords: 'hold' },
     ],
 
@@ -2991,7 +3011,7 @@ studioLibrary.house =
 
     // the feels: warm and deep are the classic room, dark the late one, bright the terrace, float the held and airy.
     // top: the riff the stabs sing, a chord a note
-    // (chorus: three loops that stood still have drops on chords of their own, from the sixth or the third; the last one comes home)
+    // (chorus: four loops that stood still have drops on chords of their own, from the sixth, the third or the fourth; the last drop comes home)
     loops: [
         { id: 'hou-l1', mode: 'dorian', feel: ['warm', 'deep'], chords: ['i7', 'i11', 'IV9', 'IV9'], top: '5 7 6 5', verse2Top: '3 4 5 3',
           chorus: ['IIImaj9', 'IV9', 'i7', 'i11', 'IIImaj9', 'IV9', 'i7', 'IV9'], chorusTop: '4 5 5 4 5 6 7 6',
@@ -3568,7 +3588,7 @@ studioLibrary.house =
                 + '. . . . . . . . . . . . . . . . | 7_ - - - 2 . 5_ - . . . . . . . . | . . . . . . . . . . . . . . . . | 6_ - - - 1 . 6_ - . . . . . . . .' },
     ],
 
-    // (an open hat, the perc row, is let ring to the closed hat after it: none is written on its own step)
+    // (an open hat, the perc row, rings to the next closed hat, which cuts it; one on its own step is struck with it and cuts nothing)
     // eight rooms: six over a kick on all four, told apart by where the open hat sits, what the closed hats count and how the kick
     // leads round, and two whose verses have another kick (p7, p8), so that the floor comes with the drop
     pockets: [
@@ -4690,7 +4710,7 @@ studioLibrary.lofi =
     bpm: [74, 84], swing: [.06, .1],
     keys: { major: [-5, -4, -3, -2], minor: [-6, -5, -4, -3], dorian: [-5, -4, -3, -2] },
     registers: { chords: [-8, 10, 0], arp: [3, 20], bass: [-29, -9], lead: [7, 21, 13], second: [0, 14] },
-    home: { minor: 'i7', major: 'Imaj7' }, touch: .1, grooveShare: .1, peakName: 'chorus', verseCutoff: .85, pull: { bass: 8, chords: 14, arp: 12 }, finalBare: 2, inPlace: true, endings: ['hold', 'run', 'beat'], verseSoon: true, finalArp: .7, finalAnswers: true, verseArp: true, verseSoft: .9, clearReplies: true,
+    home: { minor: 'i7', major: 'Imaj7' }, touch: .1, grooveShare: .1, peakName: 'chorus', verseCutoff: .85, finalBare: 2, inPlace: true, endings: ['hold', 'run', 'beat'], verseSoon: true, finalArp: .7, finalAnswers: true, verseArp: true, verseSoft: .9, clearReplies: true,
     // (the basses, stabs and kicks here miss each other by a sixteenth)
     // (the first two lines: chords a sixteenth beside the tune all through a chorus, never with it: at this pace that is a stumble)
     avoid: [['lof-h5b', 'lof-c1'], ['lof-h5b', 'lof-c2'], ['lof-h8c', 'lof-c5'], ['lof-h8d', 'lof-c5'], ['lof-h8d', 'lof-c8'], ['lof-h1b', 'lof-c7'], ['lof-h1b', 'lof-c8'], ['lof-h12a', 'lof-c2'], ['lof-h12b', 'lof-c2'],
@@ -4710,7 +4730,7 @@ studioLibrary.lofi =
           break: ['IVmaj9', 'iii7', 'vi7', 'VI7'], breakTop: '6 5 6 5', close: 'V9sus4',
           last: ['ii7', 'V9', 'iii7', 'IVmaj9', 'ii7', 'V9', 'Imaj9', 'V9sus4'],
           lastTop: '4 6 7 5 4 6 5 4' },
-        { id: 'lof-l2', mode: 'major', feel: ['easy', 'tender'], chords: ['IVmaj9', 'iii7', 'ii7', 'Imaj9'], close: 'V7', top: '6 5 4 5', verse2Top: '3 2 1 2',
+        { id: 'lof-l2', mode: 'major', feel: ['easy', 'tender'], chords: ['IVmaj9', 'iii7', 'ii7', 'Imaj9'], close: 'V7', top: '6 5 4 5', verse2Top: '6 7 1 7',
           chorus: ['vi7', 'iii7', 'IVmaj9', 'V9', 'vi7', 'iii7', 'IVmaj9', 'Imaj9'], chorusTop: '6 7 1 2 3 2 1 7',
           break: ['vi7', 'iii7', 'v7', 'I7'], breakTop: '6 5 7b 5',
           last: ['IVmaj9', 'iii7', 'vi7', 'V9', 'IVmaj9', 'iii7', 'ii7', 'V7'],
@@ -4724,7 +4744,7 @@ studioLibrary.lofi =
           lastTop: '7 6 5 4 5 6 7 7#' },
         { id: 'lof-l5', mode: 'minor', feel: ['late', 'easy'], chords: ['iv7', 'VII9', 'IIImaj9', 'VImaj9', 'iv7', 'V7', 'i7', 'I7'], close: 'V7', top: '6 6 5 5 4 4 3 3#', verse2Top: '1 1 7 7 1 7# 7 7',
           break: ['VImaj9', 'VII9', 'V7', 'I7'], breakTop: '5 6 4 5' },
-        { id: 'lof-l6', mode: 'major', keys: [-4, -3, -2], feel: ['tender'], chords: ['Imaj9', 'ii7', 'IVmaj9', 'iv6'], top: '5 6 5 4', verse2Top: '3 4 3 2',
+        { id: 'lof-l6', mode: 'major', keys: [-4, -3, -2], feel: ['tender'], chords: ['Imaj9', 'ii7', 'IVmaj9', 'iv6'], top: '5 6 5 4', verse2Top: '7 6 6 6b',
           chorus: ['vi7', 'ii7', 'IVmaj9', 'iv6', 'iii7', 'ii7', 'IVmaj9', 'iv6'], chorusTop: '3 4 5 4 5 6 5 4',
           last: ['Imaj9', 'ii7', 'IVmaj9', 'iv6', 'Imaj9', 'ii7', 'IVmaj9', 'iv6'], lastTop: '5 6 5 4 7 6 5 4',
           break: ['vi7', 'iii7', 'IVmaj9', 'V9sus4'], breakTop: '6 5 5 4' },
@@ -4734,28 +4754,28 @@ studioLibrary.lofi =
           break: ['IIImaj9', 'bVImaj9', 'ii7', 'V7'], breakTop: '5 7 6 4' },
         { id: 'lof-l8', mode: 'minor', feel: ['late', 'tender'], chords: ['VImaj9', 'V7', 'i7', 'VII9'], top: '5 4 7 6', verse2Top: '1 2 3 2',
           chorus: ['IIImaj9', 'VII9', 'VImaj9', 'VII9', 'IIImaj9', 'V7', 'i7', 'VII9'], chorusTop: '5 6 7 6 7 7# 7 6',
-          break: ['iv7', 'i7', 'bIImaj9', 'III7'], breakTop: '6 5 4 5',
+          break: ['iv7', 'i7', 'bIImaj9', 'III7'], breakTop: '6 7 6 5',
           last: ['VImaj9', 'VII9', 'i7', 'ii7b5', 'VImaj9', 'V7', 'i7', 'V7'],
           lastTop: '5 6 7 1 7 7# 1 7#' },
         // (out to the third and home by the second and the fifth, the plainest road there is; the tunes lean on its ninths)
-        { id: 'lof-l9', mode: 'major', feel: ['easy'], chords: ['Imaj9', 'iii7', 'ii7', 'V9'], top: '5 7 6 4', verse2Top: '3 2 1 2',
+        { id: 'lof-l9', mode: 'major', feel: ['easy'], chords: ['Imaj9', 'iii7', 'ii7', 'V9'], top: '5 7 6 4', verse2Top: '5 5 6 7',
           break: ['IVmaj9', 'iii7', 'vi7', 'V9sus4'], breakTop: '3 5 6 4',
           last: ['Imaj9', 'iii7', 'ii7', 'V9', 'vi7', 'iii7', 'IVmaj9', 'V9'],
-          lastTop: '5 7 6 4 1 2 3 2' },
-        // (the minor one that climbs: the top goes up a step a chord and comes down again in the break)
-        { id: 'lof-l10', mode: 'minor', feel: ['late', 'tender'], chords: ['i11', 'VImaj9', 'iv7', 'VII9'], top: '4 5 6 1', verse2Top: '7 7 6 6',
+          lastTop: '5 5 6 7 1 7 1 7' },
+        // (the minor one that climbs: the top goes up from the fifth to home and comes down again in the break)
+        { id: 'lof-l10', mode: 'minor', feel: ['late', 'tender'], chords: ['i11', 'VImaj9', 'iv7', 'VII9'], top: '5 5 6 1', verse2Top: '7 7 6 6',
           chorus: ['VImaj9', 'IIImaj9', 'iv7', 'VII9', 'VImaj9', 'IIImaj9', 'iv7', 'VII9'], chorusTop: '1 2 3 4 5 5 3 2',
-          break: ['IIImaj9', 'VImaj9', 'iv7', 'V7'], breakTop: '7 5 4 2', close: 'V7',
+          break: ['IIImaj9', 'VImaj9', 'iv7', 'V7'], breakTop: '2 1 1 7#', close: 'V7',
           last: ['i11', 'VImaj9', 'iv7', 'VII9', 'IIImaj9', 'VImaj9', 'iv7', 'V7'],
           lastTop: '4 5 6 1 2 3 1 7#' },
         // (a sharp in the second chord that falls to a natural in the third)
         { id: 'lof-l11', mode: 'major', feel: ['late', 'easy'], chords: ['vi7', 'II9', 'ii7', 'V9'], top: '5 4# 4 2', verse2Top: '1 1 1 7',
-          break: ['IVmaj9', 'iii7', 'IVmaj9', 'iv6'], breakTop: '3 2 1 6b',
+          break: ['IVmaj9', 'iii7', 'IVmaj9', 'iv6'], breakTop: '6 7 6 6b',
           last: ['vi7', 'II9', 'ii7', 'V9', 'I6', 'II9', 'ii7', 'V9'],
           lastTop: '5 4# 4 2 5 6 1 7' },
         // (the tender minor one, eight bars long: the same two sets of notes twice over a bass that falls by fourths, then the fourth, home, and the
         // plain way back; the top sinks, then climbs by step to the leading note. The chorus sets out from the sixth, the last one from home)
-        { id: 'lof-l12', mode: 'minor', feel: ['tender', 'late'], chords: ['i7', 'v7', 'VImaj9', 'IIImaj9', 'iv7', 'i7', 'ii7b5', 'V7'], top: '5 7 5 4 4 5 6 7#', verse2Top: '5 5 7 7 6 7 1 7#',
+        { id: 'lof-l12', mode: 'minor', feel: ['tender', 'late'], chords: ['i7', 'v7', 'VImaj9', 'IIImaj9', 'iv7', 'i7', 'ii7b5', 'V7'], top: '7 7 1 7 6 5 6 7#', verse2Top: '5 5 7 7 6 7 1 7#',
           chorus: ['VImaj9', 'VII9', 'v7', 'i7', 'VImaj9', 'VII9', 'ii7b5', 'V7'], chorusTop: '5 6 7 1 7 1 2 7#',
           break: ['iv7', 'v7', 'VImaj9', 'V7'], breakTop: '1 7 5 4',
           last: ['i7', 'VII9', 'IIImaj9', 'VImaj9', 'i7', 'iv7', 'ii7b5', 'V7'],
@@ -5245,7 +5265,7 @@ studioLibrary.lofi =
     pockets: [
         // the plain nod: the second kick late, and one more on the way to three
         { id: 'lof-p1', feel: ['easy', 'tender'],
-          intro:  { perc: 'x...........o...|......o.........', hat: '..o...o...o...o.', kick: 'X.........x.....', snare: '....x.......x...' },
+          intro:  { perc: 'x...........o...|......o.........', hat: '..o...o...o...o.', kick: 'X.........x.....' },
           verse:  { kick: 'X.........x.....|X......x..x.....', snare: '....X.......X...', hat: 'x.o.x.o.x.o.x...', perc: 'x...........o...|......o.........' },
           verse2: { kick: 'X......o..x.....|X......x..x.....|X......o..x.....|X..o...x..x.....', snare: '....X.......X...|....X.......X...|....X.......X...|....X.......X..o', hat: 'x.oox.o.x.oox.o.', perc: '..........o.....|......o.........' },
           chorus: { kick: 'X......o..x.....|X..o..x...x.....', snare: '....X.......X...|....X....o..X..o', hat: 'x.o.x.oox.o.x.o.', perc: 'x...........o...|......o.........' },
@@ -5291,9 +5311,9 @@ studioLibrary.lofi =
           fill2:  { kick: 'X..x............', snare: '....X..o....x..o', hat: 'o.x.o.x.........' },
           turn:   { kick: 'X..x......x.....', snare: '....X..o....X...', hat: 'o.x.o.x.o.x.....' },
           again:  { kick: 'X..x...x..x.....|X..x......x...o.', snare: '....X..o....X...|....X.....o.X...' } },
-        // the floating bar: every second bar the one is left to the bass
+        // the floating bar: every second bar the kick only touches the one, and in a middle chorus it leaves it to the bass
         { id: 'lof-p5', feel: ['easy', 'late'],
-          intro:  { perc: '..o.........o...', hat: 'x...x...x...x.o.', kick: 'X..........x....', snare: '....x...........' },
+          intro:  { perc: '..o.........o...', hat: 'x...x...x...x.o.', kick: 'X..........x....' },
           verse:  { kick: 'X..........x....|x.........x.....', snare: '....X.......X...', hat: 'x...x...x...x.o.', perc: '..o.........o...' },
           verse2: { kick: 'X......x..x.....|x.....x...x.....', snare: '....X.......X...|....X.......X...|....X.......X...|....X.....o.X...', hat: 'x.o.x...x.o.x.o.', perc: '..o.........o...|..o...o.........' },
           chorus: { kick: 'X......x..x.....|x.....x...x...o.', snare: '....X.......X...|....X.....o.X...', hat: 'x.o.x...x.o.x.oo', perc: '..o.........o...' },
@@ -5305,7 +5325,7 @@ studioLibrary.lofi =
           again:  { kick: 'X......x..x...o.|..x...x...x...o.', snare: '....X.....o.X...|....X.......X..o' } },
         // hats only on the offbeats, the kick close together round three
         { id: 'lof-p6', feel: ['tender', 'easy'],
-          intro:  { perc: '........x.......', hat: '..x...x...x...x.', kick: 'X.......x.......', snare: '............o...' },
+          intro:  { perc: '........x.......', hat: '..x...x...x...x.', kick: 'X.......x.......' },
           verse:  { kick: 'X.......x.x.....|X......xx.......', snare: '....X.......X...', hat: '..x...x...x...x.', perc: '........x.......|....o...........' },
           verse2: { kick: 'X.......x.x.....|X.....o.x.......', snare: '....X.......X...|....X.......X.o.', hat: '..x..ox...x...x.', perc: '........x.......|....o.........o.' },
           chorus: { kick: 'X.......x.x.....|X......xx.....o.', snare: '....X.......X...|....X.......X.o.', hat: '..x..ox...x..ox.', perc: '........x.......|....o...........' },
@@ -5461,12 +5481,12 @@ studioLibrary.lofi =
 
     intros: [
         { id: 'lof-i1', mark: true, enter: { chords: 0, perc: 0, hat: 0, bass: 1 }, chords: 'verse', open: ['chords'], from: .6 },              // the hand alone, then the bass under it
-        { id: 'lof-i2', mark: true, enter: { chords: 0, bass: 0, perc: 0, hat: 2, kick: 2 }, chords: 'chorus', bass: 'verse' },          // chords and bass, no snare
+        { id: 'lof-i2', mark: true, enter: { chords: 0, bass: 0, perc: 0, hat: 1, kick: 1 }, chords: 'chorus', bass: 'verse' },          // chords and bass, then the kick and the hat, no snare
         { id: 'lof-i3', enter: { kick: 0, snare: 0, hat: 0, perc: 0, chords: 1, bass: 1 }, drums: 'verse', chords: 'hold', bass: 'hold' }, // a bar of drums
-        { id: 'lof-i4', mark: true, enter: { chords: 0, arp: 0, perc: 1, bass: 2 }, chords: 'hold', bass: 'verse', open: ['chords'], from: .5 }, // held chords and the kalimba
-        { id: 'lof-i5', mark: true, enter: { lead: 0, chords: 0, perc: 0, hat: 2 }, chords: 'hold' },                                     // the tune at once, over held chords
+        { id: 'lof-i4', mark: true, enter: { chords: 0, arp: 0, perc: 1, bass: 1 }, chords: 'hold', bass: 'verse', open: ['chords'], from: .5 }, // held chords and the kalimba, then the bass
+        { id: 'lof-i5', mark: true, enter: { lead: 0, chords: 0, perc: 0, hat: 1 }, chords: 'hold' },                                     // the tune at once, over held chords; the hat in the second bar
         { id: 'lof-i6', enter: { kick: 0, bass: 0, hat: 1, snare: 1 }, drums: 'verse', bass: 'verse' },                      // the bass and the kick by themselves, and in the second bar the snare and the hat; the hand waits for the verse
-        { id: 'lof-i7', enter: { lead: 0, kick: 0, snare: 0, hat: 0, bass: 0, chords: 0 }, lead: 'verse', drums: 'verse', bass: 'hold', chords: 'hold' }, // the verse's words hummed over the beat and one held chord a bar; the bass waits, and the verse then says its other words
+        { id: 'lof-i7', enter: { lead: 0, kick: 0, snare: 0, hat: 0, bass: 0, chords: 0 }, lead: 'verse', drums: 'verse', bass: 'hold', chords: 'hold' }, // the verse's words hummed over the beat, one held chord and one held low note a bar, and the verse then says its other words
         { id: 'lof-i8', enter: { arp: 0, bass: 0, kick: 0, hat: 0, chords: 0, snare: 1 }, bass: 'hold', chords: 'verse', drums: 'verse' }, // the thumb piano high over one low note and a soft kick, the hand between them; the snare comes in with the second bar
     ],
 
@@ -5589,7 +5609,6 @@ studioLibrary.lofi =
 studioLibrary.dnb =
 {
     bpm: [168, 175], swing: [0, .05],
-    keys: { minor: [-5, 1, 2, 3, 5], dorian: [-1, 0, 1, 3, 5], major: [-3, -2, 1, 2, 3] }, // (a loop has its own: those where the pads can hold its top line)
     registers: { chords: [-8, 10, 1, 60], arp: [-7, 19], bass: [-29, -6], lead: [7, 22, 14], second: [-1, 17] },
     home: { minor: 'i7', major: 'Iadd9' }, inPlace: true, peakName: 'drop', verseCutoff: .78, replies: true, clearReplies: true, grooveShare: .06, bassClear: true,
     verseSoon: true, finalArp: .7, finalAnswers: true, buildSays: true, // (a build after the first drop says the tune's opening in shrinking pieces)
@@ -5598,22 +5617,22 @@ studioLibrary.dnb =
     master: { drive: .38, echoSteps: 6, echoFeedback: .3, echoTone: .5, reverbSize: .66, reverbDamp: .5, reverbCut: .42, tone: .88, wobble: 0, echoPump: .35, glue: .65 },
 
     // the feels: liquid is warm and jazzy, roller dark and hypnotic, dream wide and major, heavy the reese's own.
-    // top: what the top of the pads holds, the same for both bars of a chord: the pads do not run
+    // top: what the top of the pads holds, the same for both bars of a chord, or nearly always: the pads do not run
     loops: [
         // falling fifths, all sevenths and ninths, that never quite come home
-        { id: 'dnb-l1', keys: [0, 1, 2, 3], mode: 'minor', feel: ['liquid', 'dream'], chords: ['iv7', 'iv7', 'VII9', 'VII9', 'IIImaj9', 'IIImaj9', 'VImaj9', 'VImaj9'], top: '6 6 4 4 5 5 3 3', verse2Top: '1 1 2 2 7 7 1 1',
+        { id: 'dnb-l1', keys: [0, 1, 2, 3], mode: 'minor', feel: ['liquid', 'dream'], chords: ['iv7', 'iv7', 'VII9', 'VII9', 'IIImaj9', 'IIImaj9', 'VImaj9', 'VImaj9'], top: '6 6 4 4 5 5 3 3', verse2Top: '3 3 4 4 5 5 3 3',
           break: ['IVsus4', 'IVsus4', 'VImaj7', 'v7'], breakTop: '1 1 5 4' },
         // home and its shadow, rocking; one step out at the end
-        { id: 'dnb-l2', keys: [-6, -5, -1, 0, 1, 2, 3, 4, 5], mode: 'minor', feel: ['roller', 'heavy'], chords: ['i11', 'i11', 'v7', 'v7', 'i11', 'i11', 'VImaj7', 'VImaj7'], top: '3 3 2 2 3 3 1 1', verse2Top: '5 5 4 4 5 5 3 3', pedal: true,
+        { id: 'dnb-l2', keys: [-6, -5, -1, 0, 1, 2, 3, 4, 5], mode: 'minor', feel: ['roller', 'heavy'], chords: ['i11', 'i11', 'v7', 'v7', 'i11', 'i11', 'VImaj7', 'VImaj7'], top: '3 3 2 2 3 3 1 1', verse2Top: '3 3 2 2 3 4 3 3', pedal: true,
           break: ['III6', 'III6', 'iv7', 'V7'], breakTop: '5 5 6 4',
           last: ['VImaj9', 'VImaj9', 'v7', 'v7', 'III6', 'III6', 'VImaj7', 'VImaj7'], lastTop: '3 3 2 2 3 3 1 1' }, // (the last time home is held back: its shadow in its place)
         // four chords up a scale, their top a tenth above the bass all the way
-        { id: 'dnb-l3', keys: [-1, 0, 1, 2, 3, 4, 5], mode: 'dorian', feel: ['liquid', 'roller'], chords: ['VIImaj9', 'VIImaj9', 'i7', 'i7', 'ii7', 'ii7', 'v7', 'v7'], top: '2 2 3 3 4 4 5 5', verse2Top: '4 4 5 5 6 6 7 7',
-          break: ['IV9', 'IV9', 'i7', 'i7'], breakTop: '6 6 5 5',
+        { id: 'dnb-l3', keys: [-1, 0, 1, 2, 3, 4, 5], mode: 'dorian', feel: ['liquid', 'roller'], chords: ['VIImaj9', 'VIImaj9', 'i7', 'i7', 'ii7', 'ii7', 'v7', 'v7'], top: '2 2 3 3 4 4 5 5', verse2Top: '4 4 3 3 1 1 2 2',
+          break: ['IV9', 'IV9', 'i7', 'i7'], breakTop: '6 5 3 3',
           last: ['ii7', 'ii7', 'i7', 'i7', 'VIImaj9', 'VIImaj9', 'v7', 'v7'], lastTop: '4 4 3 3 4 4 5 5' }, // (the last time it starts from the third chord and comes down through home)
         // the airy one: a top that comes down a step at a time over chords that keep their colour
-        { id: 'dnb-l4', keys: [0, 1, 2, 3], mode: 'major', feel: ['dream', 'liquid'], chords: ['IVmaj9', 'IVmaj9', 'Imaj9', 'Imaj9', 'iii7', 'iii7', 'vi7', 'vi7'], top: '5 5 3 3 2 2 1 1', verse2Top: '3 3 5 5 5 5 3 3',
-          break: ['ii7', 'ii7', 'V9sus4', 'V9sus4'], breakTop: '4 4 6 6',
+        { id: 'dnb-l4', keys: [0, 1, 2, 3], mode: 'major', feel: ['dream', 'liquid'], chords: ['IVmaj9', 'IVmaj9', 'Imaj9', 'Imaj9', 'iii7', 'iii7', 'vi7', 'vi7'], top: '5 5 3 3 2 2 1 1', verse2Top: '5 5 5 5 2 2 3 3',
+          break: ['ii7', 'ii7', 'V9sus4', 'V9sus4'], breakTop: '4 4 1 1',
           last: ['vi7', 'vi7', 'Imaj9', 'Imaj9', 'iii7', 'iii7', 'IVmaj9', 'V9sus4'], lastTop: '5 5 3 3 2 2 1 1' }, // (the last time from the dark side, and the bright fourth is kept for the end)
         // the heavy one: the home note stays on top of three chords and bends to the leading note on the fourth
         { id: 'dnb-l5', keys: [-6, -5, -4, 2, 3, 4, 5], mode: 'minor', feel: ['heavy', 'roller'], chords: ['i7', 'i7', 'VImaj7', 'VImaj7', 'iv7', 'iv7', 'V7', 'V7'], top: '1 1 1 1 1 1 7# 7#', verse2Top: '3 3 3 3 3 3 2 2',
@@ -5628,19 +5647,19 @@ studioLibrary.dnb =
           break: ['iii7', 'iii7', 'iv6', 'V9sus4'], breakTop: '5 5 6b 6', // (the third for home, and the top climbs by half steps back to the drop)
           last: ['iii7', 'iii7', 'IVmaj7', 'IVmaj7', 'iv6', 'iv6', 'iii7', 'V9sus4'], lastTop: '5 5 6 6 6b 6b 5 6' }, // (the last time the third stands in for home)
         // four bars of home, the bright fourth, and a dark sixth from outside
-        { id: 'dnb-l8', keys: [-3, -2, -1, 0, 1, 2, 3], mode: 'dorian', feel: ['roller', 'heavy'], chords: ['i7', 'i7', 'i11', 'i11', 'IV9', 'IV9', 'bVImaj7', 'bVImaj7'], top: '3 3 5 5 6 6 5 5', verse2Top: '5 5 4 4 3 3 3 3', pedal: true,
+        { id: 'dnb-l8', keys: [-3, -2, -1, 0, 1, 2, 3], mode: 'dorian', feel: ['roller', 'heavy'], chords: ['i7', 'i7', 'i11', 'i11', 'IV9', 'IV9', 'bVImaj7', 'bVImaj7'], top: '3 3 5 5 6 6 5 5', verse2Top: '5 5 4 4 5 5 3 3', pedal: true,
           break: ['bVImaj7', 'bVImaj7', 'VIImaj7', 'VIImaj7'], breakTop: '5 5 4 4',
           last: ['bVImaj7', 'bVImaj7', 'i7', 'i7', 'IV9', 'IV9', 'bVImaj7', 'v7'], lastTop: '3 3 5 5 6 6 5 5' }, // (the last time the dark sixth comes first)
-        // the climb: up a step, up a step to home, and past it to the bright third, the top going up with it; the last time the dark fifth stands where the bright third was
-        { id: 'dnb-l9', keys: [-4, -3, -2, -1, 0], mode: 'minor', feel: ['dream', 'heavy', 'liquid'], chords: ['VImaj9', 'VImaj9', 'VII6', 'VII6', 'i11', 'i11', 'IIImaj9', 'IIImaj9'], top: '3 3 4 4 5 5 7 7', verse2Top: '1 1 2 2 3 3 2 2',
-          break: ['v7', 'v7', 'VImaj9', 'VII6'], breakTop: '2 2 3 4',
-          last: ['VImaj9', 'VImaj9', 'VII6', 'VII6', 'i11', 'i11', 'v7', 'VII6'], lastTop: '3 3 4 4 5 5 5 5' },
+        // the climb: up a step, up a step to home, and past it to the bright third, the top coming down to meet it; the last time the dark fifth stands where the bright third was
+        { id: 'dnb-l9', keys: [-4, -3, -2, -1, 0], mode: 'minor', feel: ['dream', 'heavy', 'liquid'], chords: ['VImaj9', 'VImaj9', 'VII6', 'VII6', 'i11', 'i11', 'IIImaj9', 'IIImaj9'], top: '7 7 5 5 4 4 5 5', verse2Top: '7 7 5 5 7 7 5 5',
+          break: ['v7', 'v7', 'VImaj9', 'VII6'], breakTop: '4 7 7 5',
+          last: ['VImaj9', 'VImaj9', 'VII6', 'VII6', 'i11', 'i11', 'v7', 'VII6'], lastTop: '7 7 5 5 4 4 5 4' },
         // the euphoric one: from the dark sixth up through the bright fourth to home, and a dominant that hangs a bar before it opens
         { id: 'dnb-l10', keys: [-3, -2, -1, 0, 1], mode: 'major', feel: ['liquid', 'dream'], chords: ['vi7', 'vi7', 'IVmaj9', 'IVmaj9', 'Imaj9', 'Imaj9', 'V9sus4', 'V9'], top: '3 3 5 5 5 5 4 6', verse2Top: '6 6 5 5 5 5 6 6',
           break: ['ii7', 'iii7', 'IVmaj9', 'V9sus4'], breakTop: '4 2 5 4', // (a bar each, up a step at a time, back to the drop)
           last: ['IVmaj9', 'IVmaj9', 'vi7', 'vi7', 'Imaj9', 'Imaj9', 'ii7', 'V9sus4'], lastTop: '5 5 3 3 5 5 4 6' }, // (the last time the bright fourth comes first, and the end hurries home)
         // fifths the other way, climbing: home, its fifth, the fifth of that, and a bright fourth that falls home; the top holds two notes a half step apart, the light and the dark of it. The break is its light side
-        { id: 'dnb-l11', keys: [-6, -5, -4, -3, 5], mode: 'dorian', feel: ['heavy', 'dream'], chords: ['i7', 'i7', 'v7', 'v7', 'ii7', 'ii7', 'IV9', 'IV9'], top: '7 7 7 7 6 6 6 6', verse2Top: '5 5 4 4 4 4 5 5', pedal: true,
+        { id: 'dnb-l11', keys: [-6, -5, -4, -3, 5], mode: 'dorian', feel: ['heavy', 'dream'], chords: ['i7', 'i7', 'v7', 'v7', 'ii7', 'ii7', 'IV9', 'IV9'], top: '7 7 7 7 6 6 6 6', verse2Top: '7 7 7 7 1 2 1 1', pedal: true,
           break: ['III6', 'III6', 'VIImaj7', 'IV9'], breakTop: '5 5 6 6',
           last: ['III6', 'III6', 'v7', 'v7', 'ii7', 'ii7', 'VIImaj7', 'IV9'], lastTop: '7 7 7 7 6 6 6 6' }, // (the last time the bright third stands in for home, and two chords hurry to the end)
     ],
@@ -6162,7 +6181,8 @@ studioLibrary.dnb =
                 + '. . . . . . . . . . . . . . . . | . . . . . . . . . . 6 - 4 - - - | . . . . . . . . . . . . . . . . | . . . . 6 - - - - - - - - - - -' },
     ],
 
-    // two and four are the snare's (steps 5 and 13; only dnb-p7's verses are in half time); round them, ghosts, and a kick that is never the same two bars running.
+    // two and four are the snare's (steps 5 and 13; only dnb-p7's verses are in half time), though a drop's fourth bar may throw its last one a step or two early or late;
+    // round them, ghosts, and a kick that is seldom the same two bars running.
     // fills: a roll or a cut, no toms
     pockets: [
         // the two-step: a kick on the one and one before four, and in every other bar a third that trips into it
@@ -6184,7 +6204,7 @@ studioLibrary.dnb =
                     hat: 'o...o...o...o...|o...o...o...o...|o.o.o.o.o.o.o.o.|o.o.o.o.o.o.o.o.|x.o.x.o.x.o.x.o.|x.o.x.o.x.o.x.o.|x.xox.xox.xox.xo|x.xox.xox.xox.xo' } },
         // the break: kicks in pairs, ghosts that run up to the snare, the hats loose over it, and the last snare of four bars thrown late
         { id: 'dnb-p2', feel: ['liquid', 'heavy'],
-          intro:  { kick: 'X.x.......X.....', snare: '....X..o.o..X...', hat: 'x.x.x.x.x.x.x.x.' },
+          intro:  { kick: 'X.x.......X.....', snare: '....X..o.o..X...', hat: 'x.x.x.x.x.x.x.x.', perc: '..o...o...o...o.' },
           verse:  { kick: 'X.x.......X.....|X.........xX....', snare: '....X..o.o..X...|....X..o....X..o', hat: 'x.x.x.x.x.x.x.x.' },
           verse2: { kick: 'X.x.......X.....|..X.......X.....|X.x.......X.....|X.........xX....', snare: '....X..o....X..o|.o..X..o.o..X...|....X..o....X..o|....X..o.o..X.oo', hat: 'x.x.x.xox.x.x.xo', perc: '......o.......o.' },
           half:   { kick: 'X.x.............|X.x.......x.....', snare: '........X.......|........X....o.o', hat: 'x.x.x.x.x.x.x.x.', perc: '..o...o...o...o.' },
@@ -6195,7 +6215,7 @@ studioLibrary.dnb =
           turn:   { kick: '..X.......X.....', snare: '.o..X..o.o....Xo' },
           fill:   { kick: 'X.x.......x.....', snare: '....X..o.oxoX.XX', hat: 'x.x.x.x.x.......' },
           fill2:  { kick: 'X.x...x.........', snare: '....X..oXo.oX.xX', hat: 'x.x.x.x.........' },
-          break:  { hat: 'o...x...o...x...', snare: '.......o.o.....o', perc: '..o...o...o...o.' },
+          break:  { hat: 'o...x...o...x...', perc: '..o...o...o...o.' },
           build:  { kick: 'X.x.............|X.x.............|X.x.......X.....|X.x.......X.....|X.x.......X.....|X.x.......X.....|X.x.............|X...............',
                     snare: '.......o.o......|.......o.o.....o|....x..o.o......|....x..o.o..x...|x...x..ox...x..o|x.x.x..ox.x.x..o|x.x.x.x.xoxoxoxo|x.x.x.x.xoxxxxXX',
                     hat: 'o.o.o.o.o.o.o.o.|o.o.o.o.o.o.o.o.|o.o.o.o.o.o.o.o.|o.o.o.o.o.o.o.o.|x.o.x.o.x.o.x.o.|x.o.x.o.x.o.x.o.|x.x.x.x.x.x.x.x.|x.x.x.x.x.x.x.x.' } },
@@ -6217,9 +6237,9 @@ studioLibrary.dnb =
                     snare: '............x...|............x...|....x.......x...|....x.......x..o|x.......x.......|x...x...x...x...|x.x.x.x.x.x.x.x.|x.x.x.x.xoxoxoXX',
                     perc: 'xoooxoooxoooxooo',
                     hat: '......o.......o.|......o.......o.|......o.......o.|......o.......o.|......x.......x.|......x.......x.|x..x..x.x..x..x.|x..x..x.x..x..x.' } },
-        // the hard step: kick, snare, kick, snare, and a gap that hits as hard. The shaker keeps out of it until the last drop
+        // the hard step: kick, snare, kick, snare, and a gap that hits as hard. The shaker says no more than one stroke every other bar until the last drop
         { id: 'dnb-p4', feel: ['heavy', 'roller'],
-          intro:  { kick: 'X.....X...X.....', snare: '....X.......X...', hat: 'x.x.x.x.x.x.x.x.' },
+          intro:  { kick: 'X.....X...X.....', snare: '....X.......X...', hat: 'x.x.x.x.x.x.x.x.', perc: '..............x.|................' },
           verse:  { kick: 'X.....X...X.....|X.........X.....', snare: '....X.......X..o|....X..o.o..X...', hat: 'x.x.x.x.x.x.x.x.' },
           verse2: { kick: 'X.....X...X.....|X.x.......X.....', snare: '....X..o....X...|....X..o.o..X..o|....X..o....X...|....X..o....X.oo', hat: 'X.x.x.x.X.x.x.x.', perc: '..............x.|................' },
           half:   { kick: 'X.....x.........|X.....x...x.....', snare: '........X.......|........X.....oo', hat: 'x.o.x.o.x.o.x.o.', perc: '..............x.|................' },
@@ -6230,13 +6250,13 @@ studioLibrary.dnb =
           turn:   { kick: 'X.....X.........', snare: '....X..o.oo.X.xX', hat: 'x.x.x.x.x.......' },
           fill:   { kick: 'X.....X.........', snare: '....X..o.o....XX', hat: 'x.x.x.x.........' },
           fill2:  { kick: 'X.....X...X.....', snare: '....X..X.oX.oXoX', hat: 'x.x.x...........' },
-          break:  { hat: 'o.o.o.o.o.o.o.o.', snare: '.......o.......o' },
+          break:  { hat: 'o.o.o.o.o.o.o.o.' },
           build:  { kick: 'X.........X.....|X...............|X.........X.....|X.....X...X.....|X.....X...X.....|X.....X.........|X...............|X...............',
                     snare: '............x...|............x...|....x.......x...|....x.......x.oo|....x.......x...|x...x...x...x...|x.x.x.x.x.x.xxxx|x.x.x.x.xxxxXXXX',
                     hat: 'o.o.o.o.o.o.o.o.|o.o.o.o.o.o.o.o.|o.o.o.o.o.o.o.o.|o.o.o.o.o.o.o.o.|x.o.x.o.x.o.x.o.|x.o.x.o.x.o.x.o.|x.x.x.x.x.x.x.x.|x.x.x.x.x.x.x.x.' } },
         // the skipping one: the kick late in its second bar, the hats counting three, three, two, and a snare that slips a step past four
         { id: 'dnb-p5', feel: ['dream', 'roller'],
-          intro:  { kick: 'X.........X.....', snare: '....X.......X...', hat: 'x..x..x.x..x..x.' },
+          intro:  { kick: 'X.........X.....', snare: '....X.......X...', hat: 'x..x..x.x..x..x.', perc: '.......o.......o' },
           verse:  { kick: 'X.........X.....|..X.......X.....', snare: '....X.......X...|....X..o....X..o', hat: 'x..x..x.x..x..x.' },
           verse2: { kick: 'X.........X.....|..X.......X.....|X.....x...X.....|..X.......X.....', snare: '....X..o....X...|....X....o..X..o|....X..o....X...|....X..o....X.oo', hat: 'x.ox..x.x.ox..x.', perc: '.......x........|.......x.......x' },
           half:   { kick: 'X..x............|X.........x.....', snare: '........X.......|........X...o...', hat: 'x..x..x.x..x..x.', perc: '.......o.......o' },
@@ -6253,7 +6273,7 @@ studioLibrary.dnb =
                     hat: 'o..o..o.o..o..o.|o..o..o.o..o..o.|o..o..o.o..o..o.|o..o..o.o..o..o.|x..x..x.x..x..x.|x..x..x.x..x..x.|x.oxo.x.x.oxo.x.|x.oxo.x.x.oxo.x.' } },
         // the hats on the off beats, loud, and a kick that doubles before the last snare
         { id: 'dnb-p6', feel: ['heavy', 'dream'],
-          intro:  { kick: 'X.........X.....', snare: '....X.......X...', hat: '..x...x...x...x.' },
+          intro:  { kick: 'X.........X.....', snare: '....X.......X...', hat: '..x...x...x...x.', perc: 'o...o...o...o...' },
           verse:  { kick: 'X.........X.....|X.........XX....', snare: '....X.......X...|....X....o..X..o', hat: '..x...x...x...x.', perc: 'o...o...o...o...' },
           verse2: { kick: 'X.........X.....|X.....x...X.....|X.........X.....|X.........XX....', snare: '....X..o....X...|....X....o..X..o|....X..o....X...|....X....oo.X..o', hat: 'o.x.o.x.o.x.o.x.', perc: 'x...o...x...o...' },
           half:   { kick: 'X.........xx....|X.....x.........', snare: '........X.......|........X.....o.', hat: '..x...x...x...x.', perc: 'o...o...o...o...' },
@@ -6291,7 +6311,7 @@ studioLibrary.dnb =
         // the stepper: the kick walks on one and three, and everything over it canters: the hats strike each beat and the step before it, the shaker
         // the off beats between, and the ghosts come in pairs that run down to the next kick. The drop after the build puts it on all four now and then
         { id: 'dnb-p8', feel: ['roller', 'dream'],
-          intro:  { kick: 'X.......X.......', snare: '....X.......X...', hat: 'x..xx..xx..xx..x' },
+          intro:  { kick: 'X.......X.......', snare: '....X.......X...', hat: 'x..xx..xx..xx..x', perc: '..o...o...o...o.' },
           verse:  { kick: 'X.......x.......|X.......x.....x.', snare: '....X.......X...|....X.......X.oo', hat: 'x..xx..xx..xx..x', perc: '..o...o...o...o.' },
           verse2: { kick: 'X.......x.......|X.....x.x.......|X.......x.......|X.......x.x.....', snare: '....X.oo....X...|....X.......X.oo|....X.oo....X...|....X..o.o..X.oo', hat: 'x..xx.oxx..xx.ox', perc: '..x...o...x...o.' },
           half:   { kick: 'X.....x.........|X.............x.', snare: '........X.......|........X....oo.', hat: 'x..xx..xx..xx..x', perc: '..o...o...o...o.' },
@@ -6325,7 +6345,7 @@ studioLibrary.dnb =
           again:  '1! - - . . . 1 - 1 . 5 - - . 1 . | . . 1 - . . 1^! - 7 . 5 - - . . . | 1! - - . . . 1 - 1 . 5 - - . 1 . | . . . . 5 - 7 - . . 1^! - 5 - 3 -',
           third:  '1! - - . . . 1 - - . 1 - . . 5 - | 1^! - . . 7 - . . 5 - 7 - . . 1 - | 1! - - . . . 1 - - . 1 - . . 5 - | . . 1^! - . . 7 - 5 - . . 3 - 1 -',
           lift:   '1! - - . . . 1 - - - . . 1^! - 7 - | . . 5 - 5 - . . 1 - - - - - . . | 1! - - . . . 1 - - - . . 1^! - 7 - | . . 5 - 7 - . . 1^! - 7 - 5 - - .' },
-        // deep and slow: a long root and two notes that turn it round, then a bar with nothing on the one
+        // deep and slow: a long root and two notes that turn it round, then a bar that comes in after the one (the first verse and the last drop touch it)
         { id: 'dnb-b3', feel: ['dream', 'roller'],
           verse:  '1! - - - - - - - . . 5 - - . . . | 1 - - - - . . . . . 3 - 1 - - .',
           verse2: '1! - - - - - - - . . 3 - 5 - - . | . . 1 - - - - - . . 5 - 1 - - .',
@@ -6531,17 +6551,17 @@ studioLibrary.dnb =
         // the chords from under a filter, the hats with them, the drums at the third bar
         { id: 'dnb-i1', mark: true, enter: { chords: 0, hat: 0, perc: 0, bass: 1, kick: 2, snare: 2 }, chords: 'verse', bass: 'hold', open: ['chords'], from: .45 },
         // the drums at once, dry; the bass at the third bar. The verse brings the chords, and the voice with them
-        { id: 'dnb-i2', enter: { kick: 0, snare: 0, hat: 0, perc: 0, bass: 2 }, drums: 'verse', bass: 'verse', soon: true },
+        { id: 'dnb-i2', enter: { kick: 0, snare: 0, hat: 0, perc: 0, bass: 2 }, drums: 'verse', bass: 'verse' },
         // the bass riff over the hats, then the drums drop in under it
-        { id: 'dnb-i3', mark: true, enter: { bass: 0, hat: 0, kick: 2, snare: 2, chords: 2 }, bass: 'chorus', chords: 'verse', open: ['chords'], from: .4, soon: true },
+        { id: 'dnb-i3', mark: true, enter: { bass: 0, hat: 0, kick: 2, snare: 2, chords: 2 }, bass: 'chorus', chords: 'verse', open: ['chords'], from: .4 },
         // the small figure and one held chord, then the shaker and the break
         { id: 'dnb-i4', enter: { arp: 0, chords: 0, perc: 1, hat: 2, kick: 2, snare: 2 }, chords: 'hold', open: ['chords', 'arp'], from: .5 },
         // the tune at once over held chords
         { id: 'dnb-i5', mark: true, enter: { lead: 0, chords: 0, hat: 2, kick: 2, snare: 3 }, chords: 'hold', open: ['chords'], from: .55 },
         // the kick, the snare, a shaker and the small figure, dry; the chords and the hats two bars on
-        { id: 'dnb-i6', enter: { kick: 0, snare: 0, perc: 0, arp: 0, hat: 2, chords: 2 }, chords: 'chorus', open: ['chords'], from: .5, soon: true },
+        { id: 'dnb-i6', enter: { kick: 0, snare: 0, perc: 0, arp: 0, hat: 2, chords: 2 }, chords: 'chorus', open: ['chords'], from: .5 },
         // in at full stride: the drop's own kick and snare with the bass line on the first beat; the hats a bar on, the chords at the third
-        { id: 'dnb-i7', enter: { kick: 0, snare: 0, bass: 0, hat: 1, perc: 2, chords: 2 }, drums: 'chorus', bass: 'verse', chords: 'verse', open: ['chords'], from: .45, soon: true },
+        { id: 'dnb-i7', enter: { kick: 0, snare: 0, bass: 0, hat: 1, perc: 2, chords: 2 }, drums: 'chorus', bass: 'verse', chords: 'verse', open: ['chords'], from: .45 },
         // the tune over the kick, the snare and a held chord a bar, then the hats; no floor until the third bar, where the bass lands under it together
         { id: 'dnb-i8', enter: { lead: 0, snare: 0, kick: 0, chords: 0, hat: 1, bass: 2 }, drums: 'verse', bass: 'verse', chords: 'hold', open: ['chords'], from: .55 },
     ],
@@ -6657,15 +6677,14 @@ studioLibrary.dnb =
 'use strict';
 
 // Jazz-hop's layers (run 17; the format is in studio.js). A crisp dry boom-bap, an upright bass that walks from chord to
-// chord, ii-V harmony, and a tune that asks for two bars and is answered: by its own second phrase, or by the piano or
-// kalimba in the gap it leaves.
+// chord, ii-V harmony, and a tune that asks for two bars and is answered: by its own second phrase, or by the piano, the
+// vibes or the marimba in the gap it leaves.
 studioLibrary.jazzhop =
 {
     bpm: [85, 98], swing: [.1, .17],
-    keys: { major: [-2, -1, 0, 1], minor: [-3, -2, -1, 0], dorian: [-2, -1, 0, 1] },
     registers: { chords: [-6, 11, 1], arp: [5, 21], bass: [-29, -9], lead: [8, 24, 15], second: [1, 17] },
-    // (the bass is never cut before a chorus: the drums stop, the hand lifts, and it walks in alone, or with the reply)
-    home: { minor: 'i7', major: 'Imaj9' }, touch: .1, peakName: 'chorus', verseCutoff: .88, pull: { bass: 16, chords: 8, arp: 16 },
+    // (the bass walks into a chorus: the hand lifts and leaves it alone, or with the reply. Only the way called one stops it with the rest)
+    home: { minor: 'i7', major: 'Imaj9' }, touch: .1, peakName: 'chorus', verseCutoff: .88,
     finalBare: 2, bareSung: true, inPlace: true, verseSoon: true, finalArp: .7, finalAnswers: true, replies: true, verseSoft: .9, grooveShare: 0,
     // (an opening on the tune wants a tune, and one that has not just been a chorus)
     avoid: [['held', 'jaz-k4'], ['jaz-k2', 'jaz-a5'], /* (a break that gives the reply the floor wants one that says more than two notes a bar) */ ['jaz-b1a', 'jaz-c3'], ['jaz-i4', 'hookfirst'], ['jaz-i4', 'jaz-h3b'], ['jaz-i4', 'jaz-h3g'], ['jaz-i4', 'jaz-h5g'], ['jaz-i4', 'jaz-h7g'], ['jaz-i4', 'jaz-h8a'], ['jaz-i4', 'jaz-h4a'],
@@ -6688,63 +6707,63 @@ studioLibrary.jazzhop =
     loops: [
         // the turnaround, a chord a bar; the top falls by semitones, and goes on falling through the answer: home turns blue, up to the
         // fourth, which goes minor before the dominant
-        { id: 'jaz-l1', mode: 'major', feel: ['stroll', 'bright', 'w1'], keys: [-5, -4, -3], chords: ['Imaj9', 'VI7', 'ii7', 'V9', 'Imaj9', 'I9', 'IV6+iv6', 'V9'], top: '2 1# 1 7 7 7b 6 6', verse2Top: '5 5 4 4 3 3 2 2',
-          break: ['vi7', 'II9', 'ii7', 'V9sus4'], breakTop: '5 4# 4 4',
+        { id: 'jaz-l1', mode: 'major', feel: ['stroll', 'bright', 'w1'], keys: [-5, -4, -3], chords: ['Imaj9', 'VI7', 'ii7', 'V9', 'Imaj9', 'I9', 'IV6+iv6', 'V9'], top: '2 1# 1 7 7 7b 6 6', verse2Top: '5 5 6 7 7 7b 1 2',
+          break: ['vi7', 'II9', 'ii7', 'V9sus4'], breakTop: '6 1 2 1',
           chorus: ['IVmaj9', 'iii7', 'vi7', 'ii7+V9', 'IVmaj9', 'iv6', 'iii7+VI7', 'ii7+V9'], chorusTop: '1 7 6 6 1 1 7 6',
           last: ['Imaj9', 'VI7', 'ii7', 'V9', 'iii7', 'VI7', 'ii7', 'V9'], lastTop: '2 1# 1 7 2 1# 1 7' },
         // two bars of turning, two of standing still; the last chorus stands home first, then takes the long way round
-        { id: 'jaz-l2', mode: 'major', feel: ['bright', 'w2'], keys: [-5, -4, -3], chords: ['iii7+VI7', 'ii7+V7', 'Imaj9', 'vi7'], top: '2 1 7 1', verse2Top: '5 4 3 3',
-          break: ['VI7', 'iii7', 'IVmaj9', 'iv6'], breakTop: '1# 2 3 4',
-          chorus: ['vi7', 'II9', 'IVmaj9', 'iii7', 'vi7', 'II9', 'ii7', 'V9sus4'], chorusTop: '5 4# 5 5 5 4# 4 4',
+        { id: 'jaz-l2', mode: 'major', feel: ['bright', 'w2'], keys: [-5, -4, -3], chords: ['iii7+VI7', 'ii7+V7', 'Imaj9', 'vi7'], top: '2 1 7 1', verse2Top: '5 6 7 1',
+          break: ['VI7', 'iii7', 'IVmaj9', 'iv6'], breakTop: '1# 2 1 1',
+          chorus: ['vi7', 'II9', 'IVmaj9', 'iii7', 'vi7', 'II9', 'ii7', 'V9sus4'], chorusTop: '1 6 6 7 1 1 2 1',
           last: ['iii7+VI7', 'ii7+V7', 'Imaj9', 'vi7', 'Imaj9', 'iv6+bVII9', 'iii7+VI7', 'ii7+V7'], lastTop: '2 1 7 1 2 1 7 6' },
         // the minor blues without its middle: two bars at home, then the dark dominant and the bright one. The answer comes
         // at the dominant from the lights either side of it; the last chorus has the middle
-        { id: 'jaz-l3', mode: 'minor', feel: ['blue', 'w3'], keys: [-4, -3, -2], chords: ['i7', 'i11', 'VI7', 'V7', 'i7', 'VImaj9', 'bIImaj9', 'V7'], top: '5 5 5b 4 5 7 6 4', verse2Top: '3 3 3 2 1 1 1 7#',
+        { id: 'jaz-l3', mode: 'minor', feel: ['blue', 'w3'], keys: [-4, -3, -2], chords: ['i7', 'i11', 'VI7', 'V7', 'i7', 'VImaj9', 'bIImaj9', 'V7'], top: '5 5 5b 4 5 7 6 4', verse2Top: '5 7 1 7# 7 1 1 7#',
           break: ['iv7', 'VII9', 'VI7', 'V7'], breakTop: '6 6 5b 4',
           chorus: ['VImaj9', 'VII9', 'iv7', 'i7', 'VImaj9', 'IIImaj9', 'ii7b5', 'V7'], chorusTop: '5 6 6 5 7 7 6 4',
           last: ['i7', 'i11', 'VI7', 'V7', 'iv7', 'i7', 'V7', 'i7'], lastTop: '5 5 5b 4 6 5 4 5' },
         // a ii-V to the major and its answer, a ii-V to the minor; the second time the major is missed, and home leans on to the start
-        { id: 'jaz-l4', mode: 'minor', feel: ['late', 'w4'], keys: [-3, -2, -1], chords: ['iv7+VII9', 'IIImaj9', 'ii7b5+V7', 'i7', 'iv7+VII9', 'v7', 'ii7b5+V7', 'i7+I7'], top: '1 7 6 5 1 5 6 7', verse2Top: '4 4 4 3 6 5 4 5',
+        { id: 'jaz-l4', mode: 'minor', feel: ['late', 'w4'], keys: [-3, -2, -1], chords: ['iv7+VII9', 'IIImaj9', 'ii7b5+V7', 'i7', 'iv7+VII9', 'v7', 'ii7b5+V7', 'i7+I7'], top: '1 7 6 5 1 5 6 7', verse2Top: '6 5 6 7 6 5 6 5',
           break: ['VImaj9', 'iv7', 'bIImaj9', 'V7'], breakTop: '7 6 6 4',
           last: ['iv7+VII9', 'IIImaj9+VImaj7', 'ii7b5+V7', 'i7', 'iv7+VII9', 'VImaj9', 'bIImaj9+V7', 'i7'], lastTop: '1 7 6 5 1 7 6 5' },
         // a ii-V-I a whole tone down, and a slide home by semitones; then up to the relative major and its third, and the same slide
-        { id: 'jaz-l5', mode: 'dorian', feel: ['stroll', 'late', 'w5'], keys: [-3, -2, -1, 0], chords: ['i7', 'IV9', 'VIImaj9', 'ii7+bII7', 'i7', 'IIImaj9', 'v7', 'ii7+bII7'], top: '7 6 4 4 5 7 5 6', verse2Top: '3 3 2 1 7 7 7 1',
+        { id: 'jaz-l5', mode: 'dorian', feel: ['stroll', 'late', 'w5'], keys: [-3, -2, -1, 0], chords: ['i7', 'IV9', 'VIImaj9', 'ii7+bII7', 'i7', 'IIImaj9', 'v7', 'ii7+bII7'], top: '7 6 4 4 5 7 5 6', verse2Top: '5 6 6 1 1 7 7 1',
           break: ['bVImaj9', 'v7', 'IV9', 'bII7'], breakTop: '7 7 6 6b',
           chorus: ['IIImaj9', 'VIImaj9', 'v7', 'IV9', 'IIImaj9', 'VIImaj9', 'bVImaj9', 'ii7+bII7'], chorusTop: '7 6 5 5 7 6 5 4',
           last: ['i7', 'IV9', 'VIImaj9', 'ii7+bII7', 'bVImaj9', 'IV9', 'VIImaj9', 'ii7+bII7'], lastTop: '7 6 4 4 7 6 4 4' },
         // the back door: home by way of the borrowed minor
-        { id: 'jaz-l6', mode: 'major', feel: ['late', 'w6'], keys: [-2, -1, 0], chords: ['ii7', 'iv7+bVII9', 'Imaj9', 'VI7'], top: '6 6b 5 5', verse2Top: '4 4 3 3',
-          break: ['vi7', 'v7+I7', 'IVmaj9', 'VI7'], breakTop: '3 4 5 5',
+        { id: 'jaz-l6', mode: 'major', feel: ['late', 'w6'], keys: [-2, -1, 0], chords: ['ii7', 'iv7+bVII9', 'Imaj9', 'VI7'], top: '6 6b 5 5', verse2Top: '4 4 5 5',
+          break: ['vi7', 'v7+I7', 'IVmaj9', 'VI7'], breakTop: '1 7b 6 5',
           chorus: ['vi7', 'iv6', 'IVmaj9', 'I6', 'vi7', 'II9', 'iii7', 'VI7'], chorusTop: '6 6b 5 5 6 6 5 5',
           last: ['ii7', 'iv7+bVII9', 'iii7', 'VI7', 'IVmaj9', 'V9', 'Imaj9', 'iv7+bVII9'], lastTop: '6 6b 5 5 5 6 7 1' },
         // the blues, four bars of it, with a turnaround; the second time its fourth is minor and it takes a chord more to get round
-        { id: 'jaz-l7', mode: 'major', home: 'I9', feel: ['bright', 'blue', 'w7'], keys: [-4, -3, -2, -1], chords: ['I7', 'IV9', 'I7', 'ii7+V7', 'I7', 'iv7+bVII9', 'I7+VI7', 'ii7+V7'], top: '5 6 7b 6 5 6b 7b 6', verse2Top: '3 3b 3 4 3 4 5 4',
-          break: ['vi7', 'IV9', 'II9', 'V9sus4'], breakTop: '5 5 4# 4',
-          chorus: ['IVmaj9', 'II9', 'I6', 'VI7', 'IVmaj9', 'bVII9', 'iii7+VI7', 'ii7+V7'], chorusTop: '5 4# 5 5 5 4 3 4',
+        { id: 'jaz-l7', mode: 'major', home: 'I9', feel: ['bright', 'blue', 'w7'], keys: [-4, -3, -2, -1], chords: ['I7', 'IV9', 'I7', 'ii7+V7', 'I7', 'iv7+bVII9', 'I7+VI7', 'ii7+V7'], top: '5 6 7b 6 5 6b 7b 6', verse2Top: '7b 1 7b 6 7b 6b 5 6',
+          break: ['vi7', 'IV9', 'II9', 'V9sus4'], breakTop: '1 1 6 6',
+          chorus: ['IVmaj9', 'II9', 'I6', 'VI7', 'IVmaj9', 'bVII9', 'iii7+VI7', 'ii7+V7'], chorusTop: '1 6 6 5 6 6b 5 6',
           last: ['I7', 'IV9', 'I7', 'ii7+V7', 'I7', 'IV9', 'iii7+VI7', 'ii7+V7'], lastTop: '5 6 7b 6 5 6 7 6' },
         // minor, down a third, and round through its own ii-V; then up a third, and the ii-V falls short of home
-        { id: 'jaz-l8', mode: 'dorian', feel: ['blue', 'stroll', 'w8'], keys: [-4, -3, -2], chords: ['i7', 'bVImaj9', 'ii7+V7', 'i7+IV9', 'i7', 'IIImaj9', 'ii7+V7', 'bVImaj9+V7'], top: '5 7 6 7 7 2 1 7', verse2Top: '3 3 2 3 5 5 4 5',
-          break: ['VIImaj9', 'bVImaj9', 'v7', 'ii7+V7'], breakTop: '6 5 4 4',
+        { id: 'jaz-l8', mode: 'dorian', feel: ['blue', 'stroll', 'w8'], keys: [-4, -3, -2], chords: ['i7', 'bVImaj9', 'ii7+V7', 'i7+IV9', 'i7', 'IIImaj9', 'ii7+V7', 'bVImaj9+V7'], top: '5 7 6 7 7 2 1 7', verse2Top: '7 1 1 7 5 5 6 5',
+          break: ['VIImaj9', 'bVImaj9', 'v7', 'ii7+V7'], breakTop: '6 7 7 1',
           chorus: ['v7', 'IV9', 'IIImaj9', 'bVImaj9', 'v7', 'IV9', 'ii7', 'V7'], chorusTop: '7 1 2 1 7 1 6 7#',
           last: ['i7', 'bVImaj9', 'ii7+V7', 'i7+IV9', 'v7', 'bVImaj9', 'ii7+V7', 'i7'], lastTop: '5 7 6 7 7 5 6 7' },
         // home, up a third, the fourth, and the fourth with the light gone out of it, over a line that falls by semitones; the second time
         // the way back is open. The last chorus goes round by the relative minor and its bright dominant
-        { id: 'jaz-l9', mode: 'major', feel: ['stroll', 'late', 'w9'], keys: [-5, -4, -3, -2], chords: ['Imaj9', 'iii7', 'IVmaj9', 'iv6', 'Imaj9', 'iii7', 'ii7', 'V9sus4'], top: '7 7 6 6b 5 5 4 4', verse2Top: '3 2 1 1 3 2 1 1',
-          break: ['vi7', 'iii7', 'ii7', 'V9sus4'], breakTop: '5 5 4 6',
+        { id: 'jaz-l9', mode: 'major', feel: ['stroll', 'late', 'w9'], keys: [-5, -4, -3, -2], chords: ['Imaj9', 'iii7', 'IVmaj9', 'iv6', 'Imaj9', 'iii7', 'ii7', 'V9sus4'], top: '7 7 6 6b 5 5 4 4', verse2Top: '5 7 1 1 7 7 1 1',
+          break: ['vi7', 'iii7', 'ii7', 'V9sus4'], breakTop: '1 7 6 6',
           chorus: ['ii7', 'iii7', 'IVmaj9', 'V9sus4', 'vi7', 'iii7', 'ii7', 'V9'], chorusTop: '4 5 6 6 1 7 6 6',
-          last: ['I6', 'iii7', 'IVmaj9', 'iv6', 'vi7', 'II9', 'ii7', 'V9'], lastTop: '1 7 6 6b 5 4# 4 4' },
+          last: ['I6', 'iii7', 'IVmaj9', 'iv6', 'vi7', 'II9', 'ii7', 'V9'], lastTop: '1 7 6 6b 6 6 1 7' },
         // the whole way round by fourths, a chord a bar, home to home; the top falls, climbs to the leading tone and falls again. The chorus steps
         // down through the bright chords, the break down in steps to the dominant, and the last chorus has home in its last bar
-        { id: 'jaz-l10', mode: 'minor', feel: ['late', 'blue', 'w10'], bpm: [85, 93], keys: [-3, -2], chords: ['i11', 'iv7', 'VII9', 'IIImaj9+VImaj9', 'ii7b5', 'V7', 'i7', 'ii7b5+V7'], top: '7 6 6 5 6 7# 7 6', verse2Top: '5 4 2 2 1 2 1 2',
-          break: ['VImaj9', 'v7', 'iv7', 'V7'], breakTop: '3 4 6 7#',
-          chorus: ['VImaj9', 'iv7', 'IIImaj9', 'VII9', 'VImaj9', 'iv7', 'ii7b5', 'V7'], chorusTop: '3 3 4 4 3 4 6 7#',
-          last: ['i11', 'iv7', 'VII9', 'IIImaj9', 'VImaj9', 'iv7', 'ii7b5+V7', 'i7'], lastTop: '7 6 6 5 5 4 4 3' },
+        { id: 'jaz-l10', mode: 'minor', feel: ['late', 'blue', 'w10'], bpm: [85, 93], keys: [-3, -2], chords: ['i11', 'iv7', 'VII9', 'IIImaj9+VImaj9', 'ii7b5', 'V7', 'i7', 'ii7b5+V7'], top: '7 6 6 5 6 7# 7 6', verse2Top: '5 6 6 7 1 7# 1 1',
+          break: ['VImaj9', 'v7', 'iv7', 'V7'], breakTop: '1 7 1 7#',
+          chorus: ['VImaj9', 'iv7', 'IIImaj9', 'VII9', 'VImaj9', 'iv7', 'ii7b5', 'V7'], chorusTop: '5 6 5 6 7 1 1 7#',
+          last: ['i11', 'iv7', 'VII9', 'IIImaj9', 'VImaj9', 'iv7', 'ii7b5+V7', 'i7'], lastTop: '7 6 6 5 5 6 1 7' },
         // up from home by steps, a chord to a stair, as far as the fifth and down again by the same steps; the top comes down while the bass goes up. The chorus
         // never touches home: a leap down and the stairs back up to where it began, then round to the dominant. The last chorus climbs the stairs once more and has home in its last bar
         { id: 'jaz-l11', mode: 'dorian', feel: ['stroll', 'bright', 'w11'], keys: [-5, -4, -3], chords: ['i7', 'ii7', 'IIImaj9', 'IV9', 'v7', 'IV9', 'IIImaj9', 'ii7+V7'], top: '7 6 5 5 7 6 5 4', verse2Top: '3 2 2 3 2 1 7 6',
-          break: ['VIImaj9', 'IV9', 'bVImaj9', 'V7'], breakTop: '4 3 1 7#',
-          chorus: ['bVImaj9', 'IIImaj9', 'IV9sus4', 'v7', 'bVImaj9', 'IIImaj9', 'ii7b5', 'V7'], chorusTop: '3 2 3 4 3 2 1 7#',
-          last: ['i7', 'ii7', 'IIImaj9', 'IV9', 'bVImaj9', 'IIImaj9', 'ii7+V7', 'i7'], lastTop: '3 2 2 3 3 4 4 3' },
+          break: ['VIImaj9', 'IV9', 'bVImaj9', 'V7'], breakTop: '2 1 1 7#',
+          chorus: ['bVImaj9', 'IIImaj9', 'IV9sus4', 'v7', 'bVImaj9', 'IIImaj9', 'ii7b5', 'V7'], chorusTop: '1 2 7 7 1 2 1 7#',
+          last: ['i7', 'ii7', 'IIImaj9', 'IV9', 'bVImaj9', 'IIImaj9', 'ii7+V7', 'i7'], lastTop: '7 1 2 1 1 2 1 7' },
     ],
 
     // (about: the chorus's idea. The verse has a rhythm of its own, later or lower, so that the chorus is the first to say it; a chorus rests in
@@ -7238,7 +7257,7 @@ studioLibrary.jazzhop =
           again:  { kick: 'X.....x...x.....|X.......x.x...x.', snare: '....X..o.o..X...|....X....o..X..o' } },
         // three, three and two under a hat that never stops
         { id: 'jaz-p2', feel: ['blue', 'stroll'],
-          intro:  { hat: 'x.o.x.o.x.o.x.o.', perc: '....o.......o...', kick: 'X..x..x.........', snare: '............x...' },
+          intro:  { hat: 'x.o.x.o.x.o.x.o.', perc: '....o.......o...', kick: 'X..x..x.........' },
           verse:  { kick: 'X..x..x...x.....|X..x......x.....', snare: '....X.......X...|....X.......X..o', hat: 'x.x.o.x.x.x.o.x.', perc: '..o...o...o...o.' },
           verse2: { kick: 'X..x......x.....|X..x..x...x..x..', snare: '....X.......X..o|....X..o....X...', hat: 'x.x.o.xox.x.o.x.', perc: '..o...x...o...x.' },
           chorus: { kick: 'X..x..x...x.....|X..x..x...x..x..', snare: '....X..o....X...|....X....o..X..o', hat: 'x.xoo.x.x.xoo.x.', perc: '..x...x...x...x.' },
@@ -7248,11 +7267,11 @@ studioLibrary.jazzhop =
           turn:   { kick: 'X..x..x.........', snare: '....X..o....X.xo', hat: 'x.x.o.x.x.......' },
           count:  { hat: 'x.x.o.x.x.x.o.x.|x...x...........', kick: 'X...............|X...............', snare: '................|....x..x..x.Xoxx' },
           stop:   { kick: 'X...............', hat: 'x...x...x...x...' },
-          break:  { hat: 'x.o.x.o.x.o.x.o.', perc: '....o.......o...', kick: 'x..x..x.........' },
+          break:  { hat: 'x.o.x.o.x.o.x.o.', perc: '....o.......o...' },
           again:  { kick: 'X..x......x..x..|X..x..x...x.....', snare: '....X....o..X...|....X..o....X.o.' } },
         // the ride: ding, ding-a-ding, and the kick keeps out of the way
         { id: 'jaz-p3', feel: ['late', 'stroll'],
-          intro:  { hat: 'x...x..ox...x..o', perc: '....x.......x...', kick: 'X...............', snare: '............o...' },
+          intro:  { hat: 'x...x..ox...x..o', perc: '....x.......x...', kick: 'X...............' },
           verse:  { kick: 'X.........x.....|X.....x.........', snare: '....X.......X...|....X.......X.o.', hat: 'x...x..ox...x..o', perc: '..o...o...o...o.' },
           verse2: { kick: 'X.....x.........|X.........x...x.', snare: '....X.......X.o.|....X..o....X...', hat: 'x...x..ox...x.oo', perc: 'o.x...x...x...x.' },
           chorus: { kick: 'X.........x.....|X.....x...x.....', snare: '....X..o....X...|....X..o.o..X...', hat: 'X...x..oX...x..o', perc: 'o.x.o.x.o.x.o.x.' },
@@ -7280,7 +7299,7 @@ studioLibrary.jazzhop =
           again:  { kick: 'X.x...x...x.....|X.x.......x...x.', snare: '....X..o....X...|....X....o..X..o' } },
         // the pair before four, lazy hats
         { id: 'jaz-p5', feel: ['late', 'blue', 'bright'],
-          intro:  { hat: '..x...x...x...x.', perc: 'o.......o.......', kick: 'X.........xx....', snare: '............x...' },
+          intro:  { hat: '..x...x...x...x.', perc: 'o.......o.......', kick: 'X.........xx....' },
           verse:  { kick: 'X.........xx....|X.....x...x.....', snare: '....X.......X...|....X.....o.X...', hat: 'x.x...x.x.x...x.', perc: 'o...o...o...o...' },
           verse2: { kick: 'X.....x...x.....|X.........xx....', snare: '....X.....o.X...|....X.......X..o', hat: 'x.xo..x.x.xo..x.', perc: 'o...o.x.o...o.x.' },
           chorus: { kick: 'X.........xx....|X.....x...xx....', snare: '....X..o....X...|....X.....o.X..o', hat: 'x.x.o.x.x.x.o.xo', perc: 'o.x.o...o.x.o...' },
@@ -7294,7 +7313,7 @@ studioLibrary.jazzhop =
           again:  { kick: 'X.....x...xx....|X.........xx....', snare: '....X.....o.X...|....X..o....X.o.' } },
         // a trio's drummer: the kick feathered on all four under the walk, the ride broken, and the snare, brushed on two, says its word off the beat
         { id: 'jaz-p6', feel: ['late', 'bright'],
-          intro:  { hat: 'x...x..ox..ox...', perc: '....x.......x...', kick: 'X...o...o...o...', snare: '......o.....x...' },
+          intro:  { hat: 'x...x..ox..ox...', perc: '....x.......x...', kick: 'X...o...o...o...' },
           verse:  { kick: 'X...o...o...o...|X...o...o...o.x.', snare: '....o.x.....X...|....o.....x.X...', hat: 'x...x..ox..ox...|x..ox...x...x..o', perc: '....o.......o...' },
           verse2: { kick: 'X...o...x...o...|X...o.x.o...o...', snare: '....o.....x.X..o|....o.x..o..X...', hat: 'x..ox...x...x..o|x...x..ox..ox.o.', perc: '....x..o....x...' },
           chorus: { kick: 'X...o...x...o.x.|X...o.x.x...o.x.', snare: '....X.x.....X...|....X.....x.X..o', hat: 'X...x..oX..ox..o|X..ox..oX...x.oo', perc: 'o...x...o...x...' },
@@ -7304,12 +7323,12 @@ studioLibrary.jazzhop =
           turn:   { kick: 'X...o...x.......', snare: '....X.x..o.xX...', hat: 'X..ox...x...x...' },
           count:  { hat: 'x...x..ox..ox...|x...x...........', kick: 'X...............|X...............', snare: '................|....o.x...x..oxX' },
           stop:   { kick: 'X...............', hat: 'x...x...x...x...' },
-          break:  { hat: 'x...x..ox..ox...', perc: '....o.......o...', kick: 'x...o...o...o...' },
+          break:  { hat: 'x...x..ox..ox...', perc: '....o.......o...' },
           again:  { kick: 'X...o.x.x...o...|X...o...x...o.x.', snare: '....X.....x.X..o|....X.x..o..X...' } },
         // the verse nods in half time, its snare on three and a stick late in the bar; the chorus says the same short-long with the kick on
         // three, and two and four come in round it
         { id: 'jaz-p7', feel: ['late', 'blue'],
-          intro:  { hat: 'x.o.o.x.x.o.o.x.', perc: '....o.......o...', kick: 'X.............x.', snare: '........x.......' },
+          intro:  { hat: 'x.o.o.x.x.o.o.x.', perc: '....o.......o...', kick: 'X.............x.' },
           verse:  { kick: 'X.....x.........|X.....x.......x.', snare: '........X.....x.|........X.......', hat: 'x.o.o.x.x.o.o.x.', perc: '....o.......o...' },
           verse2: { kick: 'X.....x.......x.|X.....x...x.....', snare: '........X..o....|........X.....x.', hat: 'x.oxo.x.x.oxo.x.', perc: '....x..o....x..o' },
           chorus: { kick: 'X.....x.X.......|X.....x.X.....x.', snare: '....X.......X..o|....X..o....X...', hat: 'X.o.x.x.X.o.x.xo', perc: 'o.x...x.o.x...x.' },
@@ -7319,11 +7338,11 @@ studioLibrary.jazzhop =
           turn:   { kick: 'X.....x.X.......', snare: '....X.....o.X.xo', hat: 'X.o.x.x.X.......' },
           count:  { hat: 'x.o.o.x.x.o.o.x.|x...x...........', kick: 'X...............|X...............', snare: '................|....x.x...xoxoX.' },
           stop:   { kick: 'X...............', hat: 'x...x...x...x...' },
-          break:  { hat: 'x.o.o.x.x.o.o.x.', perc: '....o.......o...', kick: 'x.....x.........' },
+          break:  { hat: 'x.o.o.x.x.o.o.x.', perc: '....o.......o...' },
           again:  { kick: 'X.....x.X.....x.|X.....x.X.x.....', snare: '....X....o..X...|....X..o....X.o.' } },
         // every second one is the bass's alone, with a kick either side of it; drags into the snare. The last chorus has the kick on every one
         { id: 'jaz-p8', feel: ['blue', 'bright'],
-          intro:  { hat: 'x.o.x.xox.o.x.o.', perc: '......o.......o.', kick: 'X.........x...x.|..x.......x.....', snare: '............x...' },
+          intro:  { hat: 'x.o.x.xox.o.x.o.', perc: '......o.......o.', kick: 'X.........x...x.|..x.......x.....' },
           verse:  { kick: 'X.........x...x.|..x.......x.....', snare: '....X.......X...|....X......oX...', hat: 'x.o.x.xox.o.x.o.', perc: '......o.......o.' },
           verse2: { kick: 'X.....x.......x.|..x...x.........', snare: '....X....o..X...|....X......oX..o', hat: 'x.oox.xox.oox.o.', perc: '..o...x...o...x.' },
           chorus: { kick: 'X.....x...x...x.|..x.....x.x.....', snare: '....X..o....X...|....X....o.oX..o', hat: 'X.o.x.xoX.o.x.xo', perc: '..x...x...x...x.' },
@@ -7333,7 +7352,7 @@ studioLibrary.jazzhop =
           turn:   { kick: 'X.....x.........', snare: '....X...oox.X...', hat: 'X.o.x.xox.......' },
           count:  { hat: 'x.o.x.xox.o.x.o.|x...x...........', kick: 'X...............|X...............', snare: '................|....x...oox.ooxX' },
           stop:   { kick: 'X...............', hat: 'x...x...x...x...' },
-          break:  { hat: 'x.o.x.xox.o.x.o.', perc: '......o.......o.', kick: 'x.........x.....' },
+          break:  { hat: 'x.o.x.xox.o.x.o.', perc: '......o.......o.' },
           again:  { kick: 'X.....x.x.....x.|..x...x...x...x.', snare: '....X....o..X...|....X..o...oX..o' } },
     ],
 
@@ -8058,11 +8077,10 @@ studioLibrary.chiptune =
 {
     bpm: [122, 162],
     keys: { major: [-2, 0, 1, 2, 3, 5], minor: [-2, 0, 1, 2, 3, 5], dorian: [-2, 0, 1, 2, 3, 5] }, // (0 is A)
-    // (the lead's middle is D5: a console lead sits higher, and was heard as harsh there)
+    // (the lead's middle is C#5: a console lead sits higher, and was heard as harsh there)
     registers: { chords: [-5, 12, 3], arp: [-5, 19], bass: [-28, -5], lead: [2, 26, 16], second: [-2, 22] },
     // (the arp is the harmony here: it runs in sixteenths under a chorus, and thins under a verse)
     home: { minor: 'i', major: 'I' }, touch: .07, peakName: 'chorus', verseCutoff: .85, openChords: true, arpUnder: 6, verseSoon: true, verseArp: true, verseSoft: .9, finalBare: 2, grooveShare: 0, inPlace: true,
-    pull: { bass: 8, chords: 8, arp: 12 },
     // (an opening on the tune, and then the tune)
     avoid: [['chi-i3', 'title'], ['chi-i3', 'arcade'], ['chi-i6', 'title'], ['chi-i6', 'arcade'],
         // (a kick and a bass a sixteenth apart, and off-beat stabs against the prowler's holes)
@@ -8079,11 +8097,11 @@ studioLibrary.chiptune =
         { id: 'chi-l1', bpm: [128, 154], mode: 'major', feel: ['quest', 'sky'], chords: ['I', 'IV', 'vi', 'V', 'I', 'IV', 'bVI', 'bVII'], top: '3 4 3 2 5 6 6b 7b', verse2Top: '5 6 6 5 3 4 3b 4',
           chorus: ['vi7', 'IV', 'I', 'V', 'vi7', 'IV', 'bVI', 'bVII'], chorusTop: '5 6 1 2 3 4 3b 2',
           last: ['I', 'IV', 'vi', 'V', 'I', 'IV', 'bVI', 'bVII'], lastTop: '3 4 3 2 5 6 6b 7b',
-          break: ['vi', 'IV', 'ii', 'V'], breakTop: '1 1 2 7' },
+          break: ['vi', 'IV', 'ii', 'V'], breakTop: '3 4 4 5' },
         // (down two steps and back, then the fourth and a real dominant)
-        { id: 'chi-l2', bpm: [145, 162], mode: 'minor', feel: ['race', 'boss'], chords: ['i', 'VII', 'VI', 'VII', 'i', 'VII', 'iv', 'V'], top: '5 4 3 4 5 4 6 7#', verse2Top: '3 2 1 2 3 2 1 2',
+        { id: 'chi-l2', bpm: [145, 162], mode: 'minor', feel: ['race', 'boss'], chords: ['i', 'VII', 'VI', 'VII', 'i', 'VII', 'iv', 'V'], top: '5 4 3 4 5 4 6 7#', verse2Top: '3 4 3 4 5 4 4 2',
           last: ['VI', 'VII', 'i', 'VII', 'VI', 'VII', 'ii7b5', 'V'], lastTop: '3 4 5 4 3 4 6 7#',
-          chorus: ['VI', 'IIImaj7', 'i', 'VII', 'VI', 'IIImaj7', 'iv', 'V'], chorusTop: '6 7 1 2 1 7 6 5',
+          chorus: ['VI', 'IIImaj7', 'i', 'VII', 'VI', 'IIImaj7', 'iv', 'V'], chorusTop: '6 5 5 4 3 5 6 5',
           break: ['VI', 'VII', 'iv', 'V'], breakTop: '3 4 6 7#' },
         // (the fourth turns minor; the second time round a borrowed dominant opens the door to the way back)
         { id: 'chi-l3', bpm: [122, 140], mode: 'major', feel: ['town', 'sky'], chords: ['I', 'iii', 'IV', 'iv', 'I', 'VI7', 'ii7', 'V7'], top: '3 5 6 6b 3 5 6 7', verse2Top: '5 7 1 1 5 3 4 4',
@@ -8094,7 +8112,7 @@ studioLibrary.chiptune =
           last: ['i', 'i', 'iv', 'V', 'i', 'VI', 'bII', 'V'], lastTop: '5 3 4 5 5 6 6 7#',
           break: ['i', 'VI', 'iv', 'V'], breakTop: '5 6 6 5' },
         // (home and the half step over it, twice; then the climb)
-        { id: 'chi-l5', bpm: [140, 162], mode: 'minor', feel: ['boss', 'cave'], chords: ['i', 'bII', 'i', 'bII', 'VI', 'VII', 'i', 'V'], top: '5 6 5 4 3 4 5 7#', verse2Top: '3 4 3 6 1 2 3 2',
+        { id: 'chi-l5', bpm: [140, 162], mode: 'minor', feel: ['boss', 'cave'], chords: ['i', 'bII', 'i', 'bII', 'VI', 'VII', 'i', 'V'], top: '5 6 5 4 3 4 5 7#', verse2Top: '5 4 5 6 6 4 3 2',
           last: ['i', 'bII', 'VImaj7', 'bII', 'VI', 'VII', 'VImaj7', 'V'], lastTop: '5 6 5 4 3 4 5 7#',
           break: ['i', 'bII', 'VI', 'V'], breakTop: '3 4 3 2' },
         // (dorian: the major fourth is the bright side of the hill, the major dominant the way home)
@@ -8103,31 +8121,41 @@ studioLibrary.chiptune =
           last: ['i', 'IV', 'i', 'VII', 'i', 'IV', 'III', 'V'], lastTop: '5 6 5 4 5 6 7 7#',
           break: ['i', 'VII', 'III', 'V'], breakTop: '3 4 5 5' },
         // (starts away from home and climbs to it; the second time a flat seventh swings the door the other way)
-        { id: 'chi-l7', bpm: [138, 162], mode: 'major', feel: ['race', 'sky'], chords: ['IV', 'V', 'vi', 'I', 'IV', 'iii', 'bVII', 'V'], top: '4 5 6 5 4 5 7b 7', verse2Top: '6 7 1 1 6 7 2 2',
+        { id: 'chi-l7', bpm: [138, 162], mode: 'major', feel: ['race', 'sky'], chords: ['IV', 'V', 'vi', 'I', 'IV', 'iii', 'bVII', 'V'], top: '4 5 6 5 4 5 7b 7', verse2Top: '6 5 6 5 6 5 4 2',
           chorus: ['vi', 'iii', 'IV', 'I', 'IV', 'Imaj7', 'bVII', 'V'], chorusTop: '6 5 4 3 4 5 4 5',
           last: ['IV', 'V', 'vi', 'I', 'IV', 'iii', 'bVII', 'V'], lastTop: '4 5 6 5 4 5 7b 7',
           break: ['ii', 'iii', 'IV', 'V'], breakTop: '2 3 4 5' },
         // (the way home at dusk: down by thirds, home again too soon, and a half-diminished sigh before the dominant)
         { id: 'chi-l8', bpm: [122, 142], mode: 'minor', feel: ['town', 'quest'], chords: ['i', 'v', 'VI', 'III', 'iv', 'i', 'ii7b5', 'V'], top: '3 2 1 7 1 3 4 5', verse2Top: '5 5 6 5 4 5 6 7#',
-          chorus: ['VI', 'VII', 'i', 'III', 'VI', 'III', 'iv', 'V'], chorusTop: '6 7 1 7 6 7 1 7#',
+          chorus: ['VI', 'VII', 'i', 'III', 'VI', 'III', 'iv', 'V'], chorusTop: '3 4 5 5 6 5 4 5',
           last: ['i', 'v', 'VI', 'III', 'iv', 'i', 'ii7b5', 'V'], lastTop: '3 2 1 7 1 3 4 5',
           break: ['VI', 'III', 'iv', 'V'], breakTop: '3 3 4 5' },
         // (the long road: home, and three major chords in a row before it comes round; the second time the minor fourth and a real dominant)
-        { id: 'chi-l9', bpm: [136, 160], mode: 'minor', feel: ['race', 'quest', 'sky'], chords: ['i', 'VI', 'III', 'VII', 'i', 'VI', 'iv', 'V'], top: '3 3 5 4 5 6 6 7#', verse2Top: '1 1 3 2 3 3 4 5',
+        { id: 'chi-l9', bpm: [136, 160], mode: 'minor', feel: ['race', 'quest', 'sky'], chords: ['i', 'VI', 'III', 'VII', 'i', 'VI', 'iv', 'V'], top: '3 3 5 4 5 6 6 7#', verse2Top: '5 6 5 4 5 3 4 5',
           last: ['i', 'VI', 'III', 'VII', 'i', 'VII', 'VI', 'V'], lastTop: '3 3 5 4 5 4 3 2',
           chorus: ['VImaj7', 'iv', 'i', 'VII', 'i', 'VI', 'bIImaj7', 'V'], chorusTop: '3 4 3 2 3 3 4 5',
           break: ['VI', 'VII', 'III', 'V'], breakTop: '3 4 5 5' },
         // (the wide map: each chord a fourth under the last, twice, the flat seventh a door in the hillside; the chorus sets out from the
         // fourth and comes home by three major chords in a row. The last time those three wait until the very end)
         { id: 'chi-l10', bpm: [126, 150], mode: 'major', feel: ['quest', 'sky'], chords: ['I', 'V', 'ii', 'vi', 'IV', 'I', 'bVII', 'V'], top: '3 2 4 3 6 5 7b 7', verse2Top: '5 7 6 1 1 3 2 2',
-          chorus: ['IVmaj7', 'V', 'vi', 'iii', 'IVmaj7', 'bVI', 'bVII', 'I'], chorusTop: '6 7 1 7 6 6b 7b 1',
+          chorus: ['IVmaj7', 'V', 'vi', 'iii', 'IVmaj7', 'bVI', 'bVII', 'I'], chorusTop: '3 2 3 5 6 6b 4 5',
           last: ['IVmaj7', 'V', 'vi', 'iii', 'IVmaj7', 'I', 'bVI', 'bVII'], lastTop: '1 2 3 5 6 5 6b 7b',
-          break: ['vi', 'iii', 'ii', 'bVII'], breakTop: '1 7 6 7b' },
+          break: ['vi', 'iii', 'ii', 'bVII'], breakTop: '3 5 4 4' },
         // (down into the hill: the bass goes round by fourths until the light is far behind; the chorus sets out from the fourth and keeps coming back to it)
-        { id: 'chi-l11', bpm: [122, 144], mode: 'minor', feel: ['cave', 'quest'], chords: ['i', 'iv', 'VII', 'III', 'VI', 'iv', 'ii7b5', 'V'], top: '3 4 4 3 3 4 4 5', verse2Top: '5 6 7 7 1 1 2 2',
-          chorus: ['iv', 'VII', 'VI', 'III', 'iv', 'i', 'ii7b5', 'V'], chorusTop: '6 7 1 7 6 5 6 7#',
+        { id: 'chi-l11', bpm: [122, 144], mode: 'minor', feel: ['cave', 'quest'], chords: ['i', 'iv', 'VII', 'III', 'VI', 'iv', 'ii7b5', 'V'], top: '3 4 4 3 3 4 4 5', verse2Top: '5 4 4 5 6 6 4 5',
+          chorus: ['iv', 'VII', 'VI', 'III', 'iv', 'i', 'ii7b5', 'V'], chorusTop: '4 4 3 5 6 5 4 5',
           last: ['iv', 'VII', 'VI', 'III', 'iv', 'i', 'VI', 'V'], lastTop: '6 7 1 7 6 5 3 2',
-          break: ['VI', 'III', 'ii7b5', 'V'], breakTop: '1 7 6 5' },
+          break: ['VI', 'III', 'ii7b5', 'V'], breakTop: '3 3 4 5' },
+        // (dorian, the harbour at low water: home and the chord under it, then the bright fourth let down again; the chorus puts out from that fourth)
+        { id: 'chi-l12', bpm: [122, 144], mode: 'dorian', feel: ['town', 'cave'], chords: ['i', 'VII', 'IV', 'i', 'III', 'VII', 'IV', 'V'], top: '3 2 1 1 3 4 4 5', verse2Top: '5 4 4 5 5 4 6 7#',
+          chorus: ['IV', 'VII', 'i', 'v', 'IV', 'VII', 'III', 'V'], chorusTop: '4 4 5 5 6 7 7 7#',
+          last: ['IV', 'VII', 'i', 'III', 'IV', 'VII', 'ii', 'V'], lastTop: '4 4 5 5 6 7 6 7#',
+          break: ['III', 'VII', 'i', 'V'], breakTop: '5 4 3 2' },
+        // (dorian, the stairs: up a step at a time from home to the bright fourth; the chorus comes down them again, and the last time turns round halfway and climbs)
+        { id: 'chi-l13', bpm: [138, 160], mode: 'dorian', feel: ['sky', 'boss'], chords: ['i', 'ii', 'III', 'IV', 'i', 'ii', 'VII', 'V'], top: '3 4 5 6 3 4 4 5', verse2Top: '5 6 7 6 5 6 7 7#',
+          chorus: ['IV', 'III', 'ii', 'i', 'IV', 'III', 'VII', 'V'], chorusTop: '6 5 4 3 6 5 4 5',
+          last: ['IV', 'III', 'ii', 'i', 'ii', 'III', 'IV', 'V'], lastTop: '6 5 4 3 4 5 6 7#',
+          break: ['VII', 'IV', 'III', 'V'], breakTop: '4 4 5 5' },
     ],
 
     // every hook has a tune of its own for the verse; again: how a middle chorus ends; last: the whole last chorus: the hook, other answers, and its end;
@@ -8602,6 +8630,84 @@ studioLibrary.chiptune =
                + '4^! - - 3^ - - 1^ - - - . . 6 - 1^ . | 5^ - - - - - - - . . 7^! - - - . . | 6^! - - 3^ - - 1^ - - - . . 6 - 1^ . | 2^ - - - - - 5^ - 7# - - - - - - -',
           second: '6 - - - - - - - 4 - - - . . . . | . . . . 4 . 7 . 4 - - - - - . . | 6 - - - - - - - 3 - - - . . . . | . . . . 5 . 7 . 3 - - - - - . . |'
                  + '6 - - - - - - - 4 - - - . . . . | . . . . 5 . 1^ . 3^ - . . 1^ - - . | 6 - - - - - - - 3 - - - . . . . | 7# - - - - - - - 2^ - - - - - - -' },
+        { id: 'chi-h12a', loops: ['chi-l12'], strategy: 'cell', about: 'a shanty, hand over hand: a skip down from the fifth to a held tonic, hauled in three times, and between hauls the crew answers a step higher; the verse hums it low, with one bar to look at the water',
+          verse: '. . 1^ - 3^ - - - 2^ - 1^ - - . . . | . . 7 - 2^ - - - - - - . . . . . | . . 1^ - 4^ - - - 3^ - 1^ - - . . . | . . . . . . . . . . . . . . . . |'
+               + '. . 5 - 3^ - - - 2^ - 7 - - . . . | . . 7 - 4^ - - - - - - . . . . . | . . 1^ - 6 - - - 1^ - 4^ - - . . . | 2^ - - - 7# - - - - - . . . . . .',
+          verse2: '. . 1^ - 3^ - - - 2^ - 1^ - - . . . | . . 7 - 2^ - - - 4^ - 2^ - - . . . | . . 1^ - 4^ - - - 3^ - 1^ - - . . . | . . 3^ - 5^ - - - 3^ - 1^ - - . . . |'
+                + '. . 5 - 3^ - - - 5^ - 3^ - - . . . | . . 2^ - 4^ - - - - - - . . . . . | . . 1^ - 6^ - - - 4^ - 1^ - - . . . | 2^ - - - 5^ - - - 7# - - - - . . .',
+          chorus: '5^ - - 4^ 3^ - 1^! - - - - - . . . . | 2^ - - 4^ - - 2^ - - - - - . . . . | 5^ - - 4^ 3^ - 1^! - - - - - . . . . | 7 - - 2^ - - 5 - - - - - . . . . |'
+                + '5^ - - 4^ 3^ - 1^! - - - - - . . . . | 2^ - - 4^ - - 5^ - - - - - . . . . | 7^! - - - 5^ - . 3^ - - - . . . . . | 2^ - - 3^ 2^ . 7# - - - - - . . . .',
+          again: '5^ - - 4^ 3^ - 1^! - - - - - . . . . | 2^ - - 4^ - - 7^! - - - - - . . . . | 5^ - - - 3^ - . 7 - - - . . . . . | 7# - - 2^ - - 5^ - - - - - . . . .',
+          bridge: '. . . . 5 - - 7 3^ - - - - - . . | . . . . 2^ - - 3^ 4^ - - - - - . . | . . . . 5^ - - 4^ 3^ - - - - - . . | . . . . 2^ - - 1^ 7# - - - - - . .',
+          last: '5^ - - 4^ 3^ - 1^! - - - - - . . . . | 4^ - - 5^ 4^ - 2^ - - - - - . . . . | 5^ - - 4^ 3^ - 1^! - - - - - . . . . | 3^ - - 5^ - - 7^! - - - - - . . . . |'
+              + '5^ - - 4^ 3^ - 1^! - - - - - . . . . | 2^ - - 4^ - - 5^ - - - - - . . . . | 6^! - - - 4^ - . 2^ - - - . . . . . | 5^ - - - 2^ - . 7# - - - - - - - -',
+          second: '. . . . . . 6 - - - - - . . . . | 7 - - - - - 7 - - - - - . . . . | . . . . . . 5 - - - - - . . . . | 7 - - 3^ - - 5^ - - - - - . . . . |'
+                + '. . . . . . 6 - - - - - . . . . | 7 - - 2^ - - 2^ - - - - - . . . . | 4^ - - - 2^ - . 6 - - - . . . . . | 2^ - - - 7# - . 5 - - - - - - - -' },
+        { id: 'chi-h12b', loops: ['chi-l12'], strategy: 'cell', about: 'lamps along the quay: two quick knocks after the beat and a jump up a fourth, then a hop home; every reply lights the next lamp up. The verse strolls: a long step, a short one, and a stop to look in at a window',
+          verse: '5 - - - - - 6 . 1^ - - - - - . . | 7 - - - - - 1^ . 2^ - - - - - . . | 1^ - - - - - 2^ . 4^ - - - - - . . | 3^ - - - 1^ - - - - - . . . . . . |'
+               + '5 - - - - - 7 . 3^ - - - - - . . | 2^ - - - - - 1^ . 7 - - - - - . . | 6 - - - - - 1^ . 4^ - - - - - . . | 2^ - - - 7# - - - - - . . . . . .',
+          verse2: '5 - - - - - 6 . 1^ - - - - - . . | 7 - - - - - 2^ . 4^ - - - - - . . | 4^ - - - - - 2^ . 1^ - - - - - . . | 3^ - - - 5^ - - - - - . . . . . . |'
+                + '5 - - - - - 7 . 3^ - - - - - . . | 4^ - - - - - 5^ . 2^ - - - - - . . | 6^ - - - - - 4^ . 1^ - - - - - . . | 2^ - - - 5^ - - - - - . . . . . .',
+          chorus: '. . 1^ . 1^ . 4^! - - . 3^ . 1^ - - . | . . 7 . 7 . 2^ - - - - - . . . . | . . 1^ . 1^ . 4^! - - . 3^ . 1^ - - . | . . 7 . 2^ . 5^ - - - - - . . . . |'
+                + '. . 1^ . 1^ . 4^! - - . 3^ . 1^ - - . | . . 2^ . 2^ . 4^ - - - - - . . . . | . . 5^ . 5^ . 7^! - - . 5^ . 3^ - - . | . . 2^ . 3^ . 2^ - - - 7# - - - . .',
+          again: '. . 1^ . 1^ . 4^! - - . 3^ . 1^ - - . | . . 2^ . 4^ . 5^ - - - - - . . . . | . . 3^ . 5^ . 7 - - . 2^ . 3^ - - . | . . 2^ . 2^ . 5 - - - - - . . . .',
+          bridge: '. . . . 3^ . 3^ . 5^ - - - 3^ - - . | . . . . 2^ . 2^ . 4^ - - - - - . . | . . . . 1^ . 1^ . 3^ - - - 1^ - - . | . . . . 7# . 7# . 2^ - - - - - . .',
+          last: '. . 1^ . 1^ . 4^! - - . 3^ . 1^ - - . | . . 7 . 2^ . 4^ - - - - - . . . . | . . 1^ . 1^ . 4^! - - . 3^ . 1^ - - . | . . 3^ . 3^ . 5^! - - - - - . . . . |'
+              + '. . 1^ . 1^ . 4^! - - . 3^ . 1^ - - . | . . 2^ . 2^ . 5^ - - . 4^ . 2^ - - . | . . 4^ . 4^ . 6^! - - . 4^ . 2^ - - . | . . 5^ . 4^ . 5^ - - - 2^ - - - - -',
+          second: '. . . . . . 1^ - - . . . 6 - - . | . . . . . . 7 - - - - - . . . . | . . . . . . 1^ - - . . . 5 - - . | . . 7 . 7 . 3^ - - - - - . . . . |'
+                + '. . . . . . 1^ - - . . . 6 - - . | . . 7 . 7 . 2^ - - . 2^ . 7 - - . | . . 2^ . 2^ . 4^ - - . 2^ . 6 - - . | . . 2^ . 2^ . 2^ - - - 7# - - - - -' },
+        { id: 'chi-h12c', loops: ['chi-l12'], strategy: 'cell', about: 'a rowing song in threes: down a third and up a third and over, five strokes to the bar, and then the oars come out of the water; the verse floats on one long note with a turn at its end',
+          verse: '1^ - - - - - - - . . 7 1^ 3^ - - . | 2^ - - - - - - - . . . . . . . . | 1^ - - - - - - - . . 7 1^ 4^ - - . | 3^ - - - - - - - . . . . . . . . |'
+               + '3^ - - - - - - - . . 2^ 3^ 5^ - - . | 4^ - - - - - - - . . . . . . . . | 4^ - - - - - - - . . 3^ 4^ 6^ - - . | 5^ - - - - - - - 2^ - - - . . . .',
+          verse2: '1^ - - - - - - - . . 7 1^ 3^ - - . | 2^ - - - - - 7 - 5 - - - . . . . | 1^ - - - - - - - . . 7 1^ 4^ - - . | 3^ - - - - - 1^ - 5 - - - . . . . |'
+                + '3^ - - - - - - - . . 2^ 3^ 5^ - - . | 4^ - - - - - 2^ - 7 - - - . . . . | 6 - - - - - - - . . 1^ 2^ 4^ - - . | 5^ - - - - - 2^ - 7# - - - . . . .',
+          chorus: '1^ - - 6 - - 1^! - - 3^ - - 1^ - . . | 2^ - - - - - - - 4^ - - . . . . . | 1^ - - 6 - - 1^! - - 3^ - - 1^ - . . | 7 - - - - - - - 5 - - . . . . . |'
+                + '1^ - - 6 - - 1^! - - 3^ - - 1^ - . . | 2^ - - - - - - - 4^ - - - 5^ - - . | 5^ - - 3^ - - 5^! - - 7^ - - 5^ - . . | 2^ - - - - - - - 7# - - - . . . .',
+          again: '1^ - - 6 - - 1^! - - 3^ - - 1^ - . . | 4^ - - - - - - - 2^ - - . . . . . | 3^ - - 7 - - 3^! - - 5^ - - 3^ - . . | 2^ - - - 7# - - - - - - - . . . .',
+          bridge: '. . . . 3^ - - 5^ - - 3^ - - - . . | . . . . 2^ - - 4^ - - 2^ - - - . . | . . . . 1^ - - 3^ - - 1^ - - - . . | . . . . 7# - - 2^ - - 5 - - - . .',
+          last: '1^ - - 6 - - 1^! - - 3^ - - 1^ - . . | 2^ - - - - - - - 4^ - - . . . . . | 1^ - - 6 - - 1^! - - 3^ - - 1^ - . . | 5^ - - - - - - - 3^ - - . . . . . |'
+              + '1^ - - 6 - - 1^! - - 3^ - - 1^ - . . | 4^ - - - - - - - 5^ - - . . . . . | 6^ - - 4^ - - 6^! - - 4^ - - 2^ - . . | 5^! - - - - - - - 2^ - - - - - - -',
+          second: '. . . . . . . . . . . . . . . . | 7 - - - - - - - 2^ - - . 7 . 5 . | . . . . . . . . . . . . 5 - - . | 3^ - - - - - - - 7 - - . 7 . 3^ . |'
+                + '. . . . . . . . . . . . 6 - - . | 2^ - - - - - - - 2^ - - . 7 . 2^ . | 4^ - - 2^ - - 4^ - - 2^ - - 6 - . . | 2^ - - - - - - - 7# - - - - - - -' },
+        { id: 'chi-h13a', loops: ['chi-l13'], strategy: 'cell', about: 'taking the stairs two at a time: a knock, a knock and a third up, held at the landing, with a glance back; the chords go down under it and the tune will not. The verse says one figure from a step higher each bar',
+          verse: '1^ - - . 5 - . 1^ - - - - . . . . | 2^ - - . 6 - . 2^ - - - - . . . . | 3^ - - . 7 - . 3^ - - - - . . . . | 4^ - - - - - 1^ - - - - - . . . . |'
+               + '1^ - - . 5 - . 1^ - - - - . . . . | 2^ - - . 6 - . 2^ - - - - . . . . | 4^ - - . 2^ - . 7 - - - - . . . . | 2^ - - - - - 7# - - - - - . . . .',
+          verse2: '3^ - - . 1^ - . 3^ - - - - . . . . | 4^ - - . 2^ - . 4^ - - - - . . . . | 5^ - - . 3^ - . 5^ - - - - . . . . | 6^ - - - - - 4^ - - - - - . . . . |'
+                + '3^ - - . 1^ - . 3^ - - - - . . . . | 4^ - - . 2^ - . 4^ - - - - . . . . | 2^ - - . 7 - . 2^ - - - - . . . . | 5^ - - - - - 7# - - - - - . . . .',
+          chorus: '4^ . 4^ . 6^! - - - - - 5^ . 4^ - . . | 3^ - - - 5^ - - . . . . . . . . . | 4^ . 4^ . 6^! - - - - - 5^ . 4^ - . . | 3^ - - - 1^ - - . . . . . . . . . |'
+                + '4^ . 4^ . 6^! - - - - - 5^ . 4^ - . . | 5^ - - - 3^ - - . 7 - - - . . . . | 2^ . 2^ . 4^! - - - - - 5^ . 4^ - . . | 5^ - - - - - 2^ . 7# - - - - - . .',
+          again: '4^ . 4^ . 6^! - - - - - 5^ . 4^ - . . | 5^ - - - 7^ - - . . . . . . . . . | 4^ . 4^ . 2^ - - - - - 1^ . 7 - . . | 2^ - - - - - 7# . 5^ - - - - - . .',
+          bridge: '. . . . 4^ . 4^ . 2^ - - - - - . . | . . . . 1^ . 1^ . 4^ - - - - - . . | . . . . 5^ . 5^ . 3^ - - - - - . . | . . . . 2^ . 2^ . 5^ - - - - - . .',
+          last: '4^ . 4^ . 6^! - - - - - 5^ . 4^ - . . | 3^ - - - 5^ - - . . . . . . . . . | 4^ . 4^ . 6^! - - - - - 5^ . 4^ - . . | 5^ - - - 3^ - - . 1^ - - - . . . . |'
+              + '4^ . 4^ . 6^! - - - - - 5^ . 4^ - . . | 5^ . 5^ . 7^! - - - - - 5^ . 3^ - . . | 6^ . 6^ . 4^! - - - - - 5^ . 6^ - . . | 5^ - - - - - 4^ . 2^ - - - - - - -',
+          second: '. . . . 4^ - - - - - . . 1^ - . . | 7 - - - 3^ - - . 5 - 7 - 3^ - . . | . . . . 2^ - - - - - . . 2^ - . . | 3^ - - - 1^ - - . 5 - - - . . . . |'
+                + '2^ . 2^ . 4^ - - - - - . . 2^ - . . | 3^ . 3^ . 5^ - - - - - 3^ . 7 - . . | 4^ . 4^ . 1^ - - - - - . . 4^ - . . | 2^ - - - - - 2^ . 7# - - - - - - -' },
+        { id: 'chi-h13b', loops: ['chi-l13'], strategy: 'cell', about: 'over the rooftops: a run-up of two and a leap of a fourth that hangs in the air, the same leap again from the next roof, and at the last from higher ones; the verse chatters after the beat and looks down',
+          verse: '. . 5 . 5 . 3^ - - . 1^ . 5 - - . | . . 6 . 6 . 4^ - - . 2^ . 6 - - . | . . 7 . 7 . 5^ - - . 3^ . 7 - - . | . . . . . . 4^ - - - 1^ - - - . . |'
+               + '. . 5 . 5 . 3^ - - . 1^ . 5 - - . | . . 6 . 6 . 4^ - - . 2^ . 6 - - . | . . 7 . 7 . 2^ - - . 4^ . 2^ - - . | . . . . . . 2^ - - - 7# - - - . .',
+          verse2: '. . 1^ . 1^ . 5^ - - . 3^ . 1^ - - . | . . 2^ . 2^ . 6^ - - . 4^ . 2^ - - . | . . 3^ . 3^ . 5^ - - . 3^ . 7 - - . | . . 1^ . 1^ . 4^ - - - 6 - - - . . |'
+                + '. . 1^ . 1^ . 5^ - - . 3^ . 1^ - - . | . . 2^ . 2^ . 4^ - - . 2^ . 6 - - . | . . 7 . 7 . 4^ - - . 2^ . 7 - - . | . . 7# . 7# . 5^ - - - 2^ - - - . .',
+          chorus: '6 - - 1^ - - 4^! - - - - - . . . . | 3^ - . 5^ - . 3^ - - - - - . . . . | 6 - - 1^ - - 4^! - - - - - . . . . | 3^ - . 1^ - . 5 - - - - - . . . . |'
+                + '6 - - 1^ - - 4^! - - - - - . . . . | 3^ - . 5^ - . 7^! - - - - - . . . . | 4^ - - - - - 5^ - 4^ - - - 2^ - - . | 2^ - . 5^ - . 7# - - - - - . . . .',
+          again: '6 - - 1^ - - 4^! - - - - - . . . . | 5^ - . 3^ - . 7 - - - - - . . . . | 7 - - 2^ - - 4^! - - - - - . . . . | 5^ - . 2^ - . 5 - - - - - . . . .',
+          bridge: '. . . . 7 - - 2^ - - 4^ - - - . . | . . . . 1^ - - 4^ - - 1^ - - - . . | . . . . 7 - - 3^ - - 5^ - - - . . | . . . . 2^ - - 7# - - 2^ - - - . .',
+          last: '6 - - 1^ - - 4^! - - - - - . . . . | 3^ - . 5^ - . 3^ - - - - - . . . . | 6 - - 1^ - - 4^! - - - - - . . . . | 1^ - . 3^ - . 5^ - - - - - . . . . |'
+              + '6 - - 1^ - - 4^! - - - - - . . . . | 7 - . 3^ - . 5^! - - - - - . . . . | 1^ - - 4^ - - 6^! - - - - - . . . . | 5^ - . 2^ - . 7# - - - - - - - - -',
+          second: '. . . . . . 1^ - - - - - 6 . 4 . | 7 - . 3^ - . 7 - - - - - . . . . | . . . . . . 2^ - - - - - 6 . 4 . | 5 - . 1^ - . 3^ - - - - - . . . . |'
+                + '. . . . . . 2^ - - - - - 4^ . 2^ . | . . . . . . 3^ - - - - - 5^ . 3^ . | . . . . . . 4^ - - - - - 1^ . 4^ . | 2^ - . 7# - . 5 - - - - - - - - -' },
+        { id: 'chi-h13c', loops: ['chi-l13'], strategy: 'cell', about: 'the flag on the tower: one long note with a flutter behind it, over a chord that steps down each bar; the verse drops through each chord and hops back, a step up every time until it can see the sea',
+          verse: '5^ - - - 3^ . 1^ . . . 1^ . 3^ - . . | 4^ - - - 2^ . 6 . . . 6 . 2^ - . . | 5^ - - - 3^ . 7 . . . 7 . 3^ - . . | 4^ - - - 1^ - - - - - . . . . . . |'
+               + '5^ - - - 3^ . 1^ . . . 1^ . 3^ - . . | 4^ - - - 2^ . 6 . . . 6 . 2^ - . . | 4^ - - - 2^ . 7 . . . 7 . 2^ - . . | 2^ - - - 7# - - - - - . . . . . .',
+          verse2: '5^ - - - 3^ . 1^ . . . 3^ . 5^ - . . | 6^ - - - 4^ . 2^ . . . 2^ . 4^ - . . | 7^ - - - 5^ . 3^ . . . 3^ . 5^ - . . | 6^ - - - 4^ - - - - - . . . . . . |'
+                + '5^ - - - 3^ . 1^ . . . 3^ . 5^ - . . | 4^ - - - 2^ . 6 . . . 2^ . 4^ - . . | 2^ - - - 4^ . 2^ . . . 7 . 2^ - . . | 5^ - - - 2^ - - - - - . . . . . .',
+          chorus: '4^! - - - - - - - . 5^ . 4^ . 1^ . . | 3^ - - - - - - - . . 5 . 7 . 3^ . | 4^! - - - - - - - . 5^ . 4^ . 1^ . . | 3^ - - - - - - - . . . . . . . . |'
+                + '4^! - - - - - - - . 5^ . 4^ . 1^ . . | 3^ - - - - - - - . . 3^ . 5^ . 7^ . | 4^ - - - - - 2^ . 7 - - - 2^ - - . | 2^ - - - - - 5^ . 7# - - - - - . .',
+          again: '4^! - - - - - - - . 5^ . 4^ . 1^ . . | 5^ - - - - - - - . . 3^ . 5^ . 3^ . | 2^ - - - - - 4^ . 7 - - - 2^ - - . | 7# - - - - - 2^ . 5 - - - - - . .',
+          bridge: '. . . . 4^ - - - - - 2^ . 4^ . . . | . . . . 4^ - - - - - 1^ . 6 . . . | . . . . 3^ - - - - - 7 . 3^ . . . | . . . . 2^ - - - - - - - - - . .',
+          last: '4^! - - - - - - - . 5^ . 4^ . 1^ . . | 3^ - - - - - - - . . 3^ . 5^ . 3^ . | 4^! - - - - - - - . 5^ . 4^ . 1^ . . | 1^ - - - - - - - . . 1^ . 3^ . 5^ . |'
+              + '4^! - - - - - - - . 5^ . 4^ . 1^ . . | 5^ - - - - - - - . . 5^ . 3^ . 5^ . | 6^! - - - - - - - . 5^ . 4^ . 6^ . . | 7# - - - - - 2^ . 5^ - - - - - - -',
+          second: '1^ - - - - - - - . . . . . . . . | . . 7 . 5 . 7 . . . . . . . . . | 2^ - - - - - - - . . . . . . . . | . . 5 . 3 . 5 . . . . . . . . . |'
+                + '2^ - - - - - - - . . . . . . . . | 3^ - - - - - - - . . 3^ . 7 . 3^ . | 4^ - - - - - - - . . . . . 4^ . . | 5 - - - - - 7# . 2^ - - - - - - -' },
     ],
 
     // (call, toms: two bars for an opening: the drums by themselves and then the beat; a figure low on the toms and then the backbeat)
@@ -8619,7 +8725,7 @@ studioLibrary.chiptune =
           fill:   { kick: 'X.......X.......', snare: 'X.xxX.xxX.xxXxXX', hat: 'x.o.x.o.........' },
           fill2:  { kick: 'X.......X.......', snare: '....X...x.xxX.X.', hat: 'x.o.x.o.........' },
           turn:   { snare: '....X.......XxxX' },
-          break:  { kick: 'X............... | X............... | X............... | ................', snare: 'o...o.ooo...o.oo', hat: 'o...o...o...o...', perc: '............x...' } },
+          break:  { kick: 'X............... | X............... | X............... | ................', hat: 'o...o...o...o...', perc: '............x...' } },
         // four on the floor and an open hat between
         { id: 'chi-p2', feel: ['race', 'sky'],
           intro:  { kick: 'X...X...X...X...', snare: '............X.X.', hat: '..x...x...x...x.' },
@@ -8999,12 +9105,12 @@ studioLibrary.techno =
     loops: [
         // one chord, until the second drop: there the stab stays and the floor falls a third under it, two bars, and comes back
         { id: 'tec-l1', mode: 'minor', feel: ['peak', 'acid'], chords: ['i7', 'i7', 'i7', 'i7'], top: '5 5 5 7',
-          last: ['i7', 'i7', 'i7', 'i7', 'VImaj9', 'VImaj9', 'i7', 'i7'], lastTop: '5 5 5 7 7 7 5 7',
-          break: ['VII6', 'VII6', 'i7', 'i7'], breakTop: '4 5 5 7' },
+          last: ['i7', 'i7', 'i7', 'i7', 'VImaj9', 'VImaj9', 'i7', 'i7'], lastTop: '5 5 5 3 3 5 5 5',
+          break: ['VII6', 'VII6', 'i7', 'i7'], breakTop: '4 5 5 3' },
         // four on home, four a fifth down
         { id: 'tec-l2', mode: 'minor', feel: ['deep', 'dub'], chords: ['i11', 'i11', 'i11', 'i11', 'iv7', 'iv7', 'iv7', 'iv7'], top: '4 4 4 7 4 4 4 6',
           last: ['i11', 'i11', 'VIadd9', 'VIadd9', 'iv7', 'iv7', 'iv7', 'iv7'], lastTop: '4 4 7 3 4 4 4 6',
-          break: ['VI6', 'VI6', 'iv7', 'iv7'], breakTop: '3 1 4 6' },
+          break: ['VI6', 'VI6', 'iv7', 'iv7'], breakTop: '4 4 6 4' },
         // the lowered second, two bars in eight, like a door opening and shutting (in the last drop it opens early)
         { id: 'tec-l3', mode: 'minor', feel: ['peak', 'dub'], chords: ['i7', 'i7', 'i7', 'i7', 'i7', 'i7', 'bIIadd9', 'bIIadd9'], top: '5 5 5 5 5 5 6 6',
           last: ['i7', 'i7', 'bIIadd9', 'bIIadd9', 'i7', 'i7', 'i7', 'bIIadd9'], lastTop: '5 5 6 6 5 5 5 6',
@@ -9016,11 +9122,11 @@ studioLibrary.techno =
         // no third at all: home and its fourth, open and hard
         { id: 'tec-l5', mode: 'minor', feel: ['peak', 'acid'], chords: ['isus4', 'isus4', 'isus4', 'isus4', 'isus2', 'isus2', 'isus2', 'isus2'], top: '4 4 4 5 5 5 5 5', home: 'i7',
           last: ['isus4', 'isus4', 'ivsus4', 'ivsus4', 'isus2', 'isus2', 'isus2', 'isus2'], lastTop: '4 4 4 7 5 5 5 5',
-          break: ['VI6', 'VI6', 'VII6', 'VII6'], breakTop: '3 1 4 4' },
+          break: ['VI6', 'VI6', 'VII6', 'VII6'], breakTop: '4 4 5 4' },
         // home with its sixth: one chord, until the second drop puts the fourth under the very same notes
         { id: 'tec-l6', mode: 'dorian', feel: ['dub', 'peak'], chords: ['i6', 'i6', 'i6', 'i6'], top: '5 5 5 6',
           last: ['i6', 'i6', 'i6', 'i6', 'IV9', 'IV9', 'i6', 'i6'], lastTop: '5 5 5 6 6 6 5 6',
-          break: ['IV9', 'IV9', 'i7', 'i7'], breakTop: '1 3 5 7' },
+          break: ['IV9', 'IV9', 'i7', 'i7'], breakTop: '5 6 5 3' },
         // home and the sixth under it: the warm one, for the small hours
         { id: 'tec-l7', mode: 'minor', feel: ['deep', 'acid'], chords: ['i11', 'i11', 'i11', 'i11', 'VI6', 'VI6', 'VI6', 'VI6'], top: '4 4 4 5 4 4 4 3',
           last: ['i11', 'i11', 'III6', 'III6', 'VI6', 'VI6', 'VI6', 'VI6'], lastTop: '4 4 5 5 4 4 4 3',
@@ -9028,12 +9134,12 @@ studioLibrary.techno =
         // six bars of home, and a lift through the flat seventh to come round again
         { id: 'tec-l8', mode: 'dorian', feel: ['peak', 'dub'], chords: ['i7', 'i7', 'i7', 'i7', 'i7', 'i7', 'VII6', 'VII6'], top: '5 5 5 7 5 5 5 4',
           last: ['i7', 'i7', 'IV9', 'IV9', 'i7', 'i7', 'VII6', 'VII6'], lastTop: '5 5 6 6 5 5 5 4',
-          break: ['IV9', 'IV9', 'VII6', 'VII6'], breakTop: '1 3 4 5' },
+          break: ['IV9', 'IV9', 'VII6', 'VII6'], breakTop: '5 5 4 5' },
         // major: the floor falls to the fourth and the stab keeps three of its four notes over it (home is a sixth chord, so that a bass
         // or an arp that asks for the seventh plays the sixth: no leading tone)
         { id: 'tec-l9', mode: 'major', feel: ['deep', 'peak'], chords: ['I6', 'I6', 'I6', 'I6', 'IVadd9', 'IVadd9', 'IVadd9', 'IVadd9'], top: '5 5 5 6 5 5 5 1',
           last: ['I6', 'I6', 'I6', 'I6', 'vi11', 'vi11', 'IVadd9', 'IVadd9'], lastTop: '5 5 5 6 5 3 5 6',
-          break: ['vi11', 'vi11', 'Vsus4', 'Vsus4'], breakTop: '3 5 2 1' },
+          break: ['vi11', 'vi11', 'Vsus4', 'Vsus4'], breakTop: '3 5 5 2' },
         // major with its seventh flat: six bars of one bright, unsettled chord, and the flat seventh's door at the end
         { id: 'tec-l10', mode: 'major', feel: ['peak', 'dub'], chords: ['I9', 'I9', 'I9', 'I9', 'I9', 'I9', 'bVIIadd9', 'bVIIadd9'], top: '5 5 5 3 5 5 4 2',
           last: ['I9', 'I9', 'I9', 'I9', 'I9', 'I9', 'IVadd9', 'bVIIadd9'], lastTop: '5 5 5 3 5 5 5 4',
@@ -9042,7 +9148,7 @@ studioLibrary.techno =
         // second drop goes up through the third instead, and stands on the fourth
         { id: 'tec-l11', mode: 'dorian', feel: ['dub', 'deep'], chords: ['i11', 'i11', 'v7', 'v7', 'IV9', 'IV9', 'i11', 'i11'], top: '5 4 4 5 6 5 5 4',
           last: ['i11', 'i11', 'v7', 'v7', 'III6', 'III6', 'IV9', 'IV9'], lastTop: '5 4 4 5 5 7 6 5',
-          break: ['III6', 'III6', 'v7', 'v7'], breakTop: '5 7 5 4' },
+          break: ['III6', 'III6', 'v7', 'v7'], breakTop: '5 5 5 4' },
     ],
 
     // each riff: `chorus` says it twice and turns in its second half, another landing, a climb, an answer; `verse` is it with its tail still missing, `again` how it ends a second drop, `last` where it finally goes, and
@@ -9343,7 +9449,7 @@ studioLibrary.techno =
           second: '. . . . . . . . . . . . . . . . | 1! . 3 . . 4 - - . . . . . . . . | . . . . . . . . . . . . . . . . | 2! . 4 . . 5 - - . . . . . . . . |'
                 + '. . . . . . . . . . . . . . . . | 4! . 5 . . 7 - - . . . . . . . . | . . . . . . . . . . . . . . . . | 6! . 1^ . . . . . . . . . . . . .' },
 
-        // ---- major (their arps are the two that keep to the chord: no fourth, no seventh)
+        // ---- major (each names the arps that go with it: most of them keep to the chord, with no fourth and no seventh)
         { id: 'tec-h25', loops: ['tec-l9', 'tec-l10'], arps: ['tec-a1', 'tec-a4', 'tec-a7'], strategy: 'cell', about: 'the major third, twice, in no hurry, and home: all of it off the beat, with the second as the way back in',
           verse: '. . 3! . . . 3 . . . . . . . . . | . . 3! . . . 3 . . 1 . . . . . . | . . 3! . . . 3 . . . . . . . . . | . . 5! . . . 3 . . 2 . . . . . . |'
                 + '. . 3! . . . 3 . . . . . . . . . | . . 3! . . . 3 . . 1 . . . . . . | . . 2! . . . 2 . . . . . . . . . | . . 2! . . . 1 . . 5_ . . . . . .',
@@ -9402,7 +9508,7 @@ studioLibrary.techno =
           second: '. . 1! . . 3 . . . . . . . . . . | . . 5! . . 3 . . . . . . . . . . | . . 1! . . 3 . . . . . . . . . . | . . 5! . . 2 . . . . . . . . . .' },
     ],
 
-    // the perc row is an open hat in most palettes and a tuned drum in some: no closed hat is written on its steps, which would cut it
+    // the perc row is an open hat in most palettes and a tuned drum in some. The next closed hat cuts an open one; one on its own step is struck with it and cuts nothing
     // (every pocket over the plain floor has something hard on the offbeats; `turn` is a drop's last bar before a quieter section)
     pockets: [
         // the plain floor: open hats on the offs, closed ones running round them
@@ -9419,7 +9525,7 @@ studioLibrary.techno =
           break:  { hat: 'o...o...o...o...' } },
         // the roller: sixteenths like a shaker with its weight on the offs, one open hat to turn the bar, half a clap
         { id: 'tec-p2', feel: ['deep', 'dub'],
-          intro:  { kick: floor, hat: 'o.x.o.x.o.x.o.x.' },
+          intro:  { kick: floor, hat: 'o.x.o.x.o.x.o.x.', perc: '................|...........x....' },
           verse:  { kick: times(7, floor) + '|X...X...X.......', snare: '............x...', hat: 'oox.oox.oox.ooxo', perc: '................|...........x....' },
           verse2: { kick: times(7, floor) + '|X...X...X.......', snare: '............x...|....x.......x...|............x...|....x.......x..o', hat: 'ooxoooxooox.ooxo', perc: '...........x....|......x.........' },
           chorus: { kick: times(7, floor) + '|X...X...X.......', snare: '....x.......X...|....x.......X..o|....x.......X...|....x.......X.xo', hat: 'ooXoooXoooXooo.o', perc: '..............X.' },
@@ -9431,7 +9537,7 @@ studioLibrary.techno =
           break:  { hat: 'o.o.o.o.o.o.o.o.' } },
         // threes against the four: a rim that skips across the kick, the hats on the offs it leaves
         { id: 'tec-p3', feel: ['peak', 'dub'],
-          intro:  { kick: floor, perc: '...x..x..x..x...' },
+          intro:  { kick: floor, hat: '..x.......x...x.', perc: '...x..x..x..x...' },
           verse:  { kick: times(7, floor) + '|X...X...X..X....', snare: times(3, '............X...') + '|....x.......X...', hat: '..X..o.o..X...X.', perc: '...x..x..x..x...' },
           verse2: { kick: times(7, floor) + '|X...X...X..X....', snare: '............X...|....x.......X...', hat: 'o.X.o.o.o.X...X.', perc: '...x..x..x..x...|...x..x..x..x..x' },
           chorus: { kick: times(3, floor + '|X...X...X...X..x') + '|' + floor + '|X...X...X..X....', snare: claps, hat: 'o.X.o..oo.X...X.', perc: '...X..X..X..X...|...X..X..X..X..X' },
@@ -9443,7 +9549,7 @@ studioLibrary.techno =
           break:  { hat: '..o...o...o...o.' } },
         // broken: the kick keeps the first two beats and trips over the third; what follows the trip changes every bar of four
         { id: 'tec-p4', feel: ['acid', 'dub'],
-          intro:  { kick: 'X...X..X..X.....', hat: 'x.X.x.X.x.X.x.X.' },
+          intro:  { kick: 'X...X..X..X.....', hat: 'x.X.x.X.x.X.x.X.', perc: '.............x..' },
           verse:  { kick: 'X...X..X..X.....', snare: times(3, claps) + '|....X.......X..o', hat: 'x.X.x.X.x.X.x.X.', perc: '.............x..' },
           verse2: { kick: 'X...X..X..X.....|X...X..X..X...x.', snare: times(3, claps) + '|....X.......X..o', hat: 'x.Xox.X.x.X.x.X.|x.X.x.X.xoX.x.X.', perc: '.............x..|.......x........' },
           chorus: { kick: 'X...X..X..X.....|X...X..X..X...x.|X...X..X..X.....|X...X..X..X.X..x', snare: claps + '|....X.......X..o|' + claps + '|....X..o....X.xo', hat: 'x.Xox.XoxoX.x.X.|x.Xox.X.xoX.x.X.', perc: '...............X|.......X.......X|...............X|.......X........' },
@@ -9455,7 +9561,7 @@ studioLibrary.techno =
           break:  { hat: '..o...o...o...o.' } },
         // the gallop: two sixteenths, the second hard on the off, and an open hat only where the bar turns
         { id: 'tec-p5', feel: ['acid', 'peak'],
-          intro:  { kick: floor, hat: 'o.Xoo.Xoo.Xoo.Xo' },
+          intro:  { kick: floor, hat: 'o.Xoo.Xoo.Xoo.Xo', perc: '................|.............x..' },
           verse:  { kick: times(7, floor) + '|X...X...X.x.....', snare: claps, hat: 'o.xoo.xoo.xoo.xo', perc: '................|.............x..' },
           verse2: { kick: times(7, floor) + '|X...X...X.x.....', snare: times(3, claps) + '|....X.......X..o', hat: 'o.xoo.xoo.xoo..o', perc: '.............x..|......x......x..' },
           chorus: { kick: times(3, floor + '|X...X...X...X.o.') + '|' + floor + '|X...X...X.x.....', snare: claps, hat: 'o.Xoo.Xoo.Xoo..o', perc: '..............X.' },
@@ -9467,7 +9573,7 @@ studioLibrary.techno =
           break:  { hat: 'o.ooo.ooo.ooo.oo' } },
         // the bare one: a tick on the offs, and a small drum that talks to itself over two bars
         { id: 'tec-p6', feel: ['deep', 'peak'],
-          intro:  { kick: floor, hat: '..x...x...x...x.' },
+          intro:  { kick: floor, hat: '..x...x...x...x.', perc: '.......x........|...x......xx....' },
           verse:  { kick: times(7, floor) + '|X...X...X...X.x.', snare: '....x.......x...', hat: '..X...X...X...X.', perc: '.......x........|...x......xx....' },
           verse2: { kick: times(7, floor) + '|X...X...X...X.x.', snare: '....x.......x...', hat: '..X..oX...X...X.', perc: '.......x...x....|...x......xx...x' },
           chorus: { kick: times(7, floor) + '|X...X...X...X.xx', snare: claps, hat: '..X..oX...X..oX.', perc: '.......X...x....|...x.......X...x' },
@@ -9479,7 +9585,7 @@ studioLibrary.techno =
           break:  { hat: '......o.......o.' } },
         // the other broken one: half a bar of floor, half a bar of air
         { id: 'tec-p7', feel: ['deep', 'dub'],
-          intro:  { kick: 'X.....X.x.X.....', hat: 'o.x.o.x.o.x.o.x.' },
+          intro:  { kick: 'X.....X.x.X.....', hat: 'o.x.o.x.o.x.o.x.', perc: '..............x.' },
           verse:  { kick: times(3, 'X.....X...X.....') + '|X..X..X...X.....', snare: '....x.......X...', hat: 'o.Xo..X.o.Xo..X.', perc: '..............x.|................' },
           verse2: { kick: 'X.....X...X.....|X..X..X...X.....', snare: '....x.......X...|....x..o....X...', hat: 'ooXo..Xo.oXo..X.', perc: '..............x.|....x.........x.' },
           chorus: { kick: 'X.....X...X.....|X..X..X...X.....|X.....X...X.....|X..X..X...X..X..', snare: times(3, claps) + '|....X..o....X..X', hat: 'ooXo.oXoooXo..Xo', perc: '.............X..|....X........X..' },
@@ -9722,15 +9828,15 @@ studioLibrary.techno =
 
     intros: [
         // the kick, the stab closed right down, then hats and bass
-        { id: 'tec-i1', enter: { kick: 0, chords: 0, hat: 0, bass: 4, perc: 6 }, chords: 'chorus', bass: 'verse', open: ['chords'], from: .3 },
+        { id: 'tec-i1', enter: { kick: 0, chords: 0, hat: 1, bass: 2, perc: 3 }, chords: 'chorus', bass: 'verse', open: ['chords'], from: .3 },
         // the bass figure alone with the tick, then the floor under it
-        { id: 'tec-i2', mark: true, enter: { bass: 0, hat: 0, kick: 2, perc: 4, chords: 2 }, bass: 'chorus', chords: 'verse', open: ['bass'], from: .5 },
-        // hats and stabs with no floor under them, until the fifth bar
-        { id: 'tec-i5', mark: true, enter: { chords: 0, hat: 0, perc: 2, kick: 4, bass: 4 }, chords: 'chorus', bass: 'verse', drums: 'verse', open: ['chords'], from: .35 },
+        { id: 'tec-i2', mark: true, enter: { bass: 0, hat: 0, kick: 2, chords: 2, perc: 3 }, bass: 'chorus', chords: 'verse', open: ['bass'], from: .5 },
+        // hats and stabs with no floor under them, until the third bar
+        { id: 'tec-i5', mark: true, enter: { chords: 0, hat: 0, perc: 1, kick: 2, bass: 2 }, chords: 'chorus', bass: 'verse', drums: 'verse', open: ['chords'], from: .35 },
         // part of the riff, far away and coming nearer (lead: the line of the hook it says; the verse after it says the next)
-        { id: 'tec-i3', mark: true, lead: 'verse', enter: { lead: 0, kick: 0, hat: 2, bass: 4, perc: 6 }, bass: 'verse', open: ['lead'], from: .3 },
-        // the second riff and the drums
-        { id: 'tec-i4', mark: true, enter: { arp: 0, hat: 0, perc: 2, kick: 4, bass: 4 }, bass: 'verse', open: ['arp'], from: .4 },
+        { id: 'tec-i3', mark: true, lead: 'verse', enter: { lead: 0, kick: 0, hat: 1, bass: 2, perc: 3 }, bass: 'verse', open: ['lead'], from: .3 },
+        // the second riff and the tick, the kick under it halfway, and the bass a bar later
+        { id: 'tec-i4', mark: true, enter: { arp: 0, hat: 0, perc: 1, kick: 2, bass: 3 }, bass: 'verse', open: ['arp'], from: .4 },
         // (three that begin with what none of those do: no pitch, no stroke, no floor)
         // the tops of the kit alone, clap and all, and in the third bar the floor and the bass together
         { id: 'tec-i6', enter: { snare: 0, hat: 0, perc: 0, kick: 2, bass: 2, arp: 3 }, drums: 'chorus', bass: 'verse' },
@@ -9854,7 +9960,7 @@ studioLibrary.techno =
             ['groove', 8, { with: 'kick snare hat perc bass lead chords', enter: { perc: 2, snare: 4, chords: 4 }, filter: { lead: [.4, .9], chords: [.4, .8] } }],
             ['drop', 8, { with: 'kick snare hat perc bass lead chords arp', play: 'chorus', filter: { arp: [.5, .7] } }],
             ['break', 4, { with: 'bass hat perc arp fill', play: 'chorus', filter: { bass: [1, .6], arp: [.7, .5] } }],
-            ['drop', 8, { with: 'kick snare hat perc bass lead chords arp', play: 'chorus', over: 'last', tune: 'last', filter: { arp: [.7, .8] } }],
+            ['drop', 8, { with: 'kick snare hat perc bass lead chords arp', play: 'chorus', over: 'last', filter: { arp: [.7, .8] } }],
             ['groove', 4, { with: 'kick snare hat perc bass lead chords arp', enter: { arp: 2 }, filter: { lead: [.9, .4], chords: [1, .5], arp: [.6, .8] } }],
             ['break', 8],
             ['drop', 8, { with: 'kick snare hat perc bass lead chords arp', play: 'chorus', over: 'last', filter: { arp: [.8, 1] } }],
@@ -9947,7 +10053,7 @@ studioLibrary.techno =
 
 // Ambient's layers (run 17; the format is in studio.js). Slow events, one at a time, on lines of different lengths: a chord lasts
 // two bars, a bell figure three, so they keep meeting in new places. The tune is a phrase of a few long notes that comes
-// back. The parts join one by one to a single peak about two thirds in, and leave. No pullbacks, no drop, and an end that fades.
+// back. The parts join one by one to a single peak about two thirds in, and leave. No fills and no drop, and an end with no last stroke: it fades, is held, or runs down.
 //
 // Three melodic lines at most sound in a section (the style's own limit, styles.js lines: 3), so the bell figure and the bass
 // take turns under the tune: where the tune, the pads and the bass are together, it is the pads that move.
@@ -9960,14 +10066,13 @@ const ambientStride = '1! - - - - - - - 3 - - - - - - - | 5 - - - - - - - 3 - - 
 studioLibrary.ambient =
 {
     bpm: [62, 82], swing: 0,
-    keys: { major: [-5, -4, -3, -2, -1, 0, 1, 2, 3], minor: [-6, -5, -4, -3, -2, -1, 0, 1, 2], dorian: [-5, -4, -3, -2, -1, 0, 1, 2] },
     registers: { chords: [-8, 10, 1, 60], wide: [-8, 14, 4, 60, -6], high: [-8, 16, 3, 30, 1.5, true], arp: [-1, 22], bass: [-29, -9], lead: [7, 21, 14] },
     home: { minor: 'i7', major: 'Iadd9' }, touch: .1, peakName: 'chorus', fade: true, endings: ['fade', 'hold', 'run'], tie: true, arpRuns: true, inPlace: true, secondHeld: true, pull: null, arpUnder: 2, verseArp: true, callBack: true, grooveShare: 0,
     gains: { intro: [.86, .86], break: [.82, .88] },
     master: { drive: .16, echoSteps: 6, echoFeedback: .42, echoTone: .48, reverbSize: .88, reverbDamp: .4, reverbCut: .42, tone: .82, wobble: .08, loudness: -1.7, glue: .2 },
 
     // (a break with no pads wants a figure of more than a note a bar)
-    avoid: [['amb-k3', 'amb-a1'], ['amb-k3', 'amb-a3'], ['amb-k3', 'amb-a7'], ['amb-k3', 'amb-a8'], ['amb-b4', 'amb-h7a'], ...['tide', 'horizon', 'ember', 'hollow'].map(f => ['amb-i3', f]), ...['rise', 'tide', 'hollow', 'drift', 'horizon', 'ember', 'undertow', 'shore'].map(f => ['amb-h7c', f]), ['amb-h1c', 'hollow'], ['amb-b6', 'amb-c3'], ['amb-b6', 'amb-c6'], ['amb-b1', 'amb-c6'], ['amb-i6', 'hollow'], ['amb-i8', 'hollow'], ['amb-i6', 'amb-h1c'], ['amb-i6', 'amb-h4c'], ['amb-i8', 'amb-h5a']], // (the tune's opening and its first verse, twice running; a bass and a chord that both come in late; a step of the floor a semitone from the tune; a tune that waits, after an opening that waits; an opening after which the first verse has the second one's words, where another verse needs them; a tune that starts so late that its opening would be a low note alone; a call that the pads already hold)
+    avoid: [['amb-k3', 'amb-a1'], ['amb-k3', 'amb-a3'], ['amb-k3', 'amb-a7'], ['amb-k3', 'amb-a8'], ['amb-b4', 'amb-h7a'], ...['rise', 'tide', 'hollow', 'drift', 'horizon', 'ember', 'undertow', 'shore'].map(f => ['amb-h7c', f]), ['amb-h1c', 'hollow'], ['amb-b6', 'amb-c3'], ['amb-b6', 'amb-c6'], ['amb-b1', 'amb-c6'], ['amb-i6', 'hollow'], ['amb-i8', 'hollow'], ['amb-i6', 'amb-h1c'], ['amb-i6', 'amb-h4c'], ['amb-i8', 'amb-h5a']], // (a bass and a chord that both come in late; a step of the floor a semitone from the tune; a tune that waits, after an opening that waits; an opening after which the first verse has the second one's words, where another verse needs them; a tune that starts so late that its opening would be a low note alone; a call that the pads already hold)
 
     // the last bar before a chorus, one way a song and the next in the list the second time. No fill: the floor climbs, or stops, or is gone; the pads
     // open a voice at a time, or leave one voice standing; everybody breathes; or nothing is done
@@ -9981,60 +10086,60 @@ studioLibrary.ambient =
     ],
 
     // the feels: dawn is major and open, glass is bells and open fourths or a raised one, deep is minor and low, night is tender.
-    // top: what the top of the pads holds, the same for both bars of a chord (verse2Top: in a later verse, so its pads stand another way). The break's chords are the middle's one real turning;
-    // the peak's second half (last) puts the tune over other roots. climbTop: a top for the peak that only goes up (l4 has none: its tune lives where the climb would)
-    // A chord stays two bars on its root, and in its second bar one or two inner voices move while the rest hold (tie): in the first
-    // half of a song they mostly sigh (Imaj9 to I6), in the middle a chord opens late (IV9sus4 to IV9), in the peak they rise into
-    // the ninth. One pair in four stands still, or every bar would nod
+    // top: what the top of the pads holds, mostly the same for both bars of a chord (verse2Top: in a later verse, so its pads stand another way). The break's chords are the middle's one real turning;
+    // the peak's second half (last) puts the tune over other roots. climbTop: a top for the peak that never goes down (l4 and l10 have none: their tunes live where the climb would)
+    // A chord stays two bars on its root, or nearly always, and in its second bar one or two inner voices move while the rest hold (tie): in the
+    // first half of a song they sigh (Imaj9 to I6) about as often as they open, in the middle a chord may open late (IV9sus4 to IV9), in the peak
+    // they mostly rise into the ninth. One pair in four stands still, or every bar would nod
     loops: [
         // the top climbs to the fifth and leans on the flat seventh's light; the break waits on the second and the third, and the fifth is kept for the end
         { id: 'amb-l1', mode: 'major', feel: ['dawn', 'l1'], keys: [0, 1, 2, 3], chords: ['Imaj9', 'I6', 'IVmaj9', 'IVmaj9', 'vi11', 'vi7', 'bVIImaj7', 'bVIImaj9'], top: '2 1 5 5 5 5 4 4', verse2Top: '5 5 6 5 3 3 4 4',
           break: ['ii7', 'ii11', 'iii7', 'iii11'], breakTop: '4 5 5 6',
           last: ['IVmaj9', 'IVmaj9', 'vi7', 'vi11', 'I6', 'Imaj9', 'V9sus4', 'V9sus4'], lastTop: '5 5 5 5 1 2 4 4', climbTop: '3 5 5 5 6 7 1 1' },
         // one raised note in the second chord, let down in the third; the break puts the same note in shadow
-        { id: 'amb-l2', mode: 'major', feel: ['glass', 'dawn', 'l2'], keys: [-3, -2, -1, 0, 1, 2, 3], chords: ['Imaj9', 'I6', 'II6', 'IIadd9', 'vi7', 'vi7', 'IVmaj7', 'IVmaj9'], top: '3 3 4# 4# 3 3 3 5', verse2Top: '7 6 4# 4# 5 5 3 3',
+        { id: 'amb-l2', mode: 'major', feel: ['glass', 'dawn', 'l2'], keys: [-3, -2, -1, 0, 1, 2, 3], chords: ['Imaj9', 'I6', 'II6', 'IIadd9', 'vi7', 'vi7', 'IVmaj7', 'IVmaj9'], top: '3 3 4# 4# 3 3 3 5', verse2Top: '5 5 4# 4# 5 5 3 5',
           break: ['ii11', 'ii7', 'iv6', 'iv6'], breakTop: '6 6 6b 6b',
-          last: ['vi7', 'vi11', 'II6', 'IIadd9', 'IVmaj9', 'IVmaj9', 'I6', 'Imaj9'], lastTop: '6 5 6 6 6 5 6 7', climbTop: '3 3 4# 4# 5 6 6 7' },
+          last: ['vi7', 'vi11', 'II6', 'IIadd9', 'IVmaj9', 'IVmaj9', 'I6', 'Imaj9'], lastTop: '5 5 4# 4# 5 5 5 5', climbTop: '3 3 4# 4# 5 6 6 7' },
         // open fourths; the break turns to the third and its bright second
-        { id: 'amb-l3', mode: 'dorian', feel: ['glass', 'night', 'l3'], keys: [-4, -3, -2, -1], chords: ['i11', 'i7', 'VIImaj7', 'VIImaj9', 'IV6', 'IV9', 'v7', 'v7'], top: '5 3 6 6 6 6 4 4', verse2Top: '3 3 2 2 4 3 2 2',
+        { id: 'amb-l3', mode: 'dorian', feel: ['glass', 'night', 'l3'], keys: [-4, -3, -2, -1], chords: ['i11', 'i7', 'VIImaj7', 'VIImaj9', 'IV6', 'IV9', 'v7', 'v7'], top: '5 3 6 6 6 6 4 4', verse2Top: '7 7 6 1 6 5 4 4',
           chorus: ['IV6', 'IVsus2', 'v7', 'v7', 'IVsus2', 'IV6', 'v7', 'v11'], chorusTop: '6 5 4 4 5 6 7 7',
           break: ['IIImaj9', 'III6', 'IV9sus4', 'IV9'], breakTop: '7 7 7 6',
-          last: ['IIImaj9', 'IIImaj9', 'VIImaj7', 'VIImaj9', 'IVsus2', 'IV6', 'v7', 'v11'], lastTop: '7 7 6 6 5 6 4 4', climbTop: '7 7 2 2 4 4 4 4' },
+          last: ['IIImaj9', 'IIImaj9', 'VIImaj7', 'VIImaj9', 'IVsus2', 'IV6', 'v7', 'v11'], lastTop: '7 7 6 1 5 6 7 7', climbTop: '7 7 2 2 4 4 4 4' },
         // a semitone up and back; the break moves twice as fast, under one held note
-        { id: 'amb-l4', mode: 'minor', feel: ['deep', 'l4'], keys: [-4, -3, -2, -1], chords: ['i11', 'i7', 'iv7', 'iv6', 'VImaj7', 'VImaj9', 'v7', 'v7'], top: '5 3 6 6 5 7 4 4', verse2Top: '4 3 6 6 3 3 2 2',
+        { id: 'amb-l4', mode: 'minor', feel: ['deep', 'l4'], keys: [-4, -3, -2, -1], chords: ['i11', 'i7', 'iv7', 'iv6', 'VImaj7', 'VImaj9', 'v7', 'v7'], top: '5 3 6 6 5 7 4 4', verse2Top: '7 7 6 6 5 7 7 4',
           break: ['VImaj7', 'VII6', 'i7', 'v7'], breakTop: '5 5 5 5',
           last: ['VImaj9', 'VImaj9', 'iv7', 'iv11', 'i7', 'i11', 'VII6', 'VII6'], lastTop: '7 7 6 7 5 5 7 7' },
         // it falls from the major side of the key to the minor one, and the break goes back up
-        { id: 'amb-l5', mode: 'minor', feel: ['night', 'deep', 'l5'], home: 'IIIadd9', keys: [-4, -3, -2, -1, 0], chords: ['VImaj9', 'VI6', 'IIImaj7', 'IIImaj9', 'iv7', 'iv7', 'i11', 'i7'], top: '7 6 7 7 6 6 5 5', verse2Top: '3 3 2 2 3 3 4 3',
-          chorus: ['iv7', 'iv7', 'VII6', 'VII6', 'VImaj9', 'VImaj9', 'i11', 'i7'], chorusTop: '3 3 4 5 5 5 4 5',
+        { id: 'amb-l5', mode: 'minor', feel: ['night', 'deep', 'l5'], home: 'IIIadd9', keys: [-4, -3, -2, -1, 0], chords: ['VImaj9', 'VI6', 'IIImaj7', 'IIImaj9', 'iv7', 'iv7', 'i11', 'i7'], top: '7 6 7 7 6 6 5 5', verse2Top: '7 6 5 5 3 3 4 5',
+          chorus: ['iv7', 'iv7', 'VII6', 'VII6', 'VImaj9', 'VImaj9', 'i11', 'i7'], chorusTop: '3 3 5 5 7 7 7 7',
           break: ['iv7', 'iv7', 'VII9sus4', 'VII9'], breakTop: '6 6 1 1',
           last: ['iv7', 'iv11', 'IIImaj7', 'IIImaj9', 'VImaj7', 'VImaj9', 'III6', 'III6'], lastTop: '6 6 7 7 5 7 5 5', climbTop: '6 6 7 7 1 1 1 3' },
         // the fourth, its minor, and home
         { id: 'amb-l6', mode: 'major', feel: ['night', 'dawn', 'l6'], keys: [-1, 0, 1, 2], chords: ['IVmaj7', 'IVmaj9', 'iv6', 'iv6', 'Imaj9', 'I6', 'vi7', 'vi11'], top: '3 3 4 4 5 5 3 3', verse2Top: '3 5 4 4 3 3 5 3',
-          break: ['iii7', 'iii11', 'bVIImaj7', 'bVIImaj9'], breakTop: '2 2 2 2',
+          break: ['iii7', 'iii11', 'bVIImaj7', 'bVIImaj9'], breakTop: '5 5 4 4',
           last: ['vi7', 'vi11', 'iv6', 'iv6', 'I6', 'Imaj9', 'IVmaj7', 'IVmaj9'], lastTop: '5 5 6b 6b 5 5 6 6', climbTop: '3 5 6b 6b 6 7 1 1' },
         // an arch over four roots, and the pads' top keeps off the note the tune rests on (the fifth over the first root, the second and the third later): it goes the other way, mostly by step; the break leaves by the second and waits on the fifth
-        { id: 'amb-l7', mode: 'major', feel: ['dawn', 'glass', 'l7'], keys: [-2, -1, 0, 1, 2, 3], chords: ['I6', 'I', 'iii7', 'iii11', 'vi7', 'vi11', 'IVmaj7', 'IVmaj7'], top: '3 3 5 5 3 2 3 3', verse2: ['I6', 'Imaj9', 'iii7', 'iii7', 'vi7', 'vi11', 'IVmaj9', 'IVmaj9'], verse2Top: '3 3 5 5 6 5 6 6',
-          chorus: ['vi7', 'vi11', 'iii7', 'iii7', 'IVmaj7', 'IVmaj7', 'I6', 'Imaj9'], chorusTop: '3 3 5 5 3 3 6 7',
+        { id: 'amb-l7', mode: 'major', feel: ['dawn', 'glass', 'l7'], keys: [-2, -1, 0, 1, 2, 3], chords: ['I6', 'I', 'iii7', 'iii11', 'vi7', 'vi11', 'IVmaj7', 'IVmaj7'], top: '3 3 5 5 3 2 3 3', verse2: ['I6', 'Imaj9', 'iii7', 'iii7', 'vi7', 'vi11', 'IVmaj9', 'IVmaj9'], verse2Top: '3 3 2 2 3 5 5 5',
+          chorus: ['vi7', 'vi11', 'iii7', 'iii7', 'IVmaj7', 'IVmaj7', 'I6', 'Imaj9'], chorusTop: '3 3 5 5 3 3 1 2',
           break: ['ii7', 'IVmaj7', 'vi7', 'V9sus4'], breakTop: '4 3 3 4',
           last: ['IVmaj7', 'IVmaj7', 'iii7', 'iii11', 'vi7', 'vi11', 'I6', 'Imaj9'], lastTop: '3 3 5 5 3 2 6 5', climbTop: '3 3 5 5 5 5 6 7' },
         // no third at all, then two warm chords and the minor fifth; the break holds one note while a dark chord opens under it
-        { id: 'amb-l8', mode: 'minor', feel: ['deep', 'glass', 'l8'], keys: [-6, -5, -4, -3, -2], chords: ['Isus2', 'Isus4', 'III6', 'IIImaj9', 'VImaj7', 'VImaj9', 'v7', 'v7'], top: '2 4 3 2 3 3 4 4', verse2Top: '5 4 5 5 3 3 4 4',
+        { id: 'amb-l8', mode: 'minor', feel: ['deep', 'glass', 'l8'], keys: [-6, -5, -4, -3, -2], chords: ['Isus2', 'Isus4', 'III6', 'IIImaj9', 'VImaj7', 'VImaj9', 'v7', 'v7'], top: '2 4 3 2 3 3 4 4', verse2Top: '2 1 7 7 1 1 7 7',
           break: ['iv7', 'iv7', 'bIImaj7', 'bIImaj7'], breakTop: '1 1 1 1',
-          last: ['VImaj7', 'VImaj9', 'III6', 'IIImaj9', 'i7', 'i11', 'v7', 'v11'], lastTop: '5 5 7 7 7 7 4 4', climbTop: '5 7 7 2 3 3 4 4' },
-        // one still note, the fifth, over four roots that share no key but that; a later verse lets its top down by half steps; the middle is plain daylight, and moves faster
-        { id: 'amb-l9', mode: 'major', feel: ['dawn', 'night', 'l9'], keys: [-2, -1, 0, 1, 2], chords: ['Imaj9', 'I6', 'bIIImaj7', 'bIIImaj9', 'IVmaj9', 'IVmaj9', 'bVImaj7', 'bVImaj9'], top: '5 5 5 5 5 5 5 5', verse2Top: '7 6 5 4 3 3 3b 3b',
+          last: ['VImaj7', 'VImaj9', 'III6', 'IIImaj9', 'i7', 'i11', 'v7', 'v11'], lastTop: '1 1 7 7 3 3 2 2', climbTop: '5 7 7 2 3 3 4 4' },
+        // one still note, the fifth, over four roots that share no key but that; a later verse moves its top about under it; the middle is plain daylight, and moves faster
+        { id: 'amb-l9', mode: 'major', feel: ['dawn', 'night', 'l9'], keys: [-2, -1, 0, 1, 2], chords: ['Imaj9', 'I6', 'bIIImaj7', 'bIIImaj9', 'IVmaj9', 'IVmaj9', 'bVImaj7', 'bVImaj9'], top: '5 5 5 5 5 5 5 5', verse2Top: '5 3 2 4 5 5 3b 3b',
           break: ['iii7', 'iii7', 'vi7', 'ii11'], breakTop: '5 5 5 5',
           last: ['IVmaj9', 'IVmaj9', 'bIIImaj7', 'bIIImaj9', 'I6', 'Imaj9', 'bVImaj7', 'bVImaj9'], lastTop: '5 5 5 5 6 7 5 5', climbTop: '3 3 5 5 6 7 1 1' },
         // deep breathing: a third let go into an open chord and taken back, a sigh over the fourth, and one breath a bar at the end. The chorus breathes in, its
         // floor going up by a step under each half; the last one says the same two halves the other way about, and so comes home
-        { id: 'amb-l10', mode: 'dorian', feel: ['deep', 'night', 'l10'], keys: [-3, -2, -1, 0], chords: ['i11', 'isus4', 'IV9', 'IV6', 'i11', 'i7', 'IIImaj9', 'VIImaj9'], top: '4 4 5 6 4 3 4 6', verse2Top: '7 4 3 4 5 7 7 6',
+        { id: 'amb-l10', mode: 'dorian', feel: ['deep', 'night', 'l10'], keys: [-3, -2, -1, 0], chords: ['i11', 'isus4', 'IV9', 'IV6', 'i11', 'i7', 'IIImaj9', 'VIImaj9'], top: '4 4 5 6 4 3 4 6', verse2Top: '7 4 5 6 7 7 7 6',
           chorus: ['VIImaj9', 'VII6', 'i7', 'i11', 'IIImaj9', 'III6', 'IV6', 'IV9'], chorusTop: '4 4 5 5 5 7 6 6',
           break: ['v7', 'ii7', 'IIImaj9', 'IV9sus4'], breakTop: '5 4 4 5',
           last: ['IIImaj9', 'III6', 'IV6', 'IV9', 'VII6', 'VIImaj9', 'i7', 'i11'], lastTop: '4 3 4 6 5 6 7 7' },
         // it sets out from the bright side of the key and finds home second; the fourth opens late, and the step under home lets the end hang. The last time home comes first
-        { id: 'amb-l11', mode: 'dorian', feel: ['glass', 'deep', 'l11'], home: 'i11', keys: [-4, -3, -2, -1], chords: ['IIImaj9', 'III6', 'i11', 'i7', 'IV9sus4', 'IV9', 'VIImaj7', 'VIImaj9'], top: '5 5 4 3 5 6 6 4', verse2Top: '2 1 7 7 3 3 2 2',
-          break: ['VIImaj9', 'VIImaj9', 'v7', 'v11'], breakTop: '4 6 4 4',
+        { id: 'amb-l11', mode: 'dorian', feel: ['glass', 'deep', 'l11'], home: 'i11', keys: [-4, -3, -2, -1], chords: ['IIImaj9', 'III6', 'i11', 'i7', 'IV9sus4', 'IV9', 'VIImaj7', 'VIImaj9'], top: '5 5 4 3 5 6 6 4', verse2Top: '7 7 7 7 5 6 6 1',
+          break: ['VIImaj9', 'VIImaj9', 'v7', 'v11'], breakTop: '1 1 7 7',
           last: ['i11', 'i7', 'IIImaj9', 'III6', 'IV9sus4', 'IV9', 'VII6', 'VIImaj9'], lastTop: '4 3 5 5 5 6 5 6', climbTop: '5 5 5 7 7 1 2 2' },
     ],
 
@@ -10042,7 +10147,7 @@ studioLibrary.ambient =
     // verse2: the call with one thing changed, a turn or a step filled in, so that its return is not a copy; and an answer of its own.
     // last: the call over other roots, an answer that reaches further than it has, and then the song's highest words.
     // echo: what another voice says in the gaps of the first verse, late, soft and from further down, as if across water.
-    // farewell: two bars over the loop's second root, the call once more, turned so that home is the next step: the last thing the tune says in four forms (tide, drift, ember, two-rooms).
+    // farewell: two bars over the loop's second root, the call once more, turned so that home is the next step: the last thing the tune says in seven forms (tide, horizon, aurora, drift, ember, two-rooms, hollow).
     // again: the middle's words, four bars over the break's own chords: the call's rhythm on other notes, or its notes over other roots)
     hooks: [
         // ---- Imaj9 | IVmaj9 | vi11 | bVIImaj7: the top climbs into the flat seventh
@@ -10465,8 +10570,8 @@ studioLibrary.ambient =
               + '4^ - - - - - 1^ - - - - - - - - - | 7 - - - - - - - - - - - . . . . | . . . . . . . . 5 - - - - - - - | - - - - - - . . . . . . . . . .',
           verse2: '4^ - - - - - 1^ - - - - - 7 - - - | 5 - - - - - - - - - - - . . . . | . . . . . . . . 3^ - - - - - - - | 2^ - - - - - - - . . . . . . . . |'
               + '. . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . 5 - - - - - - - | 4 - - - - - - - - - . . . . . .',
-          echo: '. . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . 6 - - - - - - - | 4 - - - - - - - - - - - . . . . |'
-              + '. . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . 2 - - - - -',
+          echo: '. . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . 4 - - - - - 1 - - - - - | - - - - - - - - . . . . . . . . |'
+              + '. . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . 4 - - - - -',
           chorus: '4^! - - - - - - - - - 1^ - - - - - | 5 - - - - - - - - - . . . . . . | . . . . 3^ - - - - - - - - - - - | - - - - - - - - . . . . . . . . |'
               + '4^! - - - - - - - - - 1^ - - - - - | 5 - - - - - - - - - . . . . . . | . . . . . . . . 4^ - - - 5^ - - - | - - - - - - - - - - . . . . . .',
           last: '4^! - - - - - - - - - 1^ - - - - - | 5 - - - - - - - - - . . . . . . | . . . . 1^ - - - - - - - - - - - | - - - - - - - - . . . . . . . . |'
@@ -10929,8 +11034,6 @@ studioLibrary.ambient =
         { id: 'amb-i1', enter: { chords: 0, bass: 0, arp: 2 }, chords: 'hold', bass: 'hold', open: ['chords'], from: .5 },
         // the bell figure alone, then the floor, then the pads
         { id: 'amb-i2', enter: { arp: 0, bass: 1, chords: 2 }, chords: 'hold', bass: 'hold', open: ['chords', 'arp'], from: .55 },
-        // the tune at once, over held pads and a low floor
-        { id: 'amb-i3', enter: { lead: 0, chords: 0, bass: 0 }, chords: 'hold', bass: 'hold', open: ['chords'], from: .55 },
         // a low note, pads over it, the figure last
         { id: 'amb-i4', enter: { bass: 0, chords: 0, arp: 1 }, chords: 'verse', bass: 'hold', open: ['chords'], from: .45 },
         // the figure over the floor, and the pads a bar behind them
@@ -10957,15 +11060,11 @@ studioLibrary.ambient =
     ],
 
     // (a section names who plays: at most three lines. play: 'chorus' in an opening keeps the tune's first words for its first verse.
-    // The tune is there by the eighth bar and never away for much longer than that: in the middle it says its first phrase
-    // once more, over the chords it was written on, with the last chorus's chords (over: 'last') as the way back to them)
-    // In every middle it has words of its own (tune: 'again') over the break's chords, and after the peak it comes back changed: with
-    // the figure answering it, with a second voice under it, or said by another voice)
-    // (a section names who plays: at most three lines. play: 'chorus' in an opening keeps the tune's first words for its first verse.
-    // The tune is there by the fifth bar or soon after. In every middle it has words of its own (tune: 'again') over the break's chords. The last chorus
-    // pays off in one of four ways: the pads stand wide and high (wide: tide over one held note a chord, undertow, ember with no floor for its first two bars, hollow);
-    // the bass walks right through it (stride: rise, lantern, horizon); the top of the pads climbs from its first bar to its last (climb: aurora, mirror, two-rooms, drift);
-    // or the other voice, not the floor, joins the tune (shore). Twelve plans, and only one of them has two choruses together)
+    // The tune is there by the fifth bar or soon after. In nearly every middle it has words of its own (tune: 'again') over the break's chords, and after the peak it
+    // comes back changed: with the figure answering it, with a second voice under it, or said by another voice. The last chorus
+    // pays off in one of three ways: the pads stand wide and high (wide: tide over one held note a chord, undertow, ember with no floor for its first two bars, hollow);
+    // the bass walks right through it (stride: rise, lantern, horizon, shore); or the top of the pads climbs from its first bar to its last (climb: aurora, mirror, two-rooms, drift).
+    // Twelve plans, and only one of them has two choruses together)
     forms: [
         // the parts join one by one: pads, a few drops of bell, a floor, the tune; between the two choruses the floor goes and the figure gathers; then they leave
         { id: 'rise', sections: [
@@ -11157,7 +11256,7 @@ studioLibrary.ambient =
 // Piano's layers (run 17; the format is in studio.js). One pianist, two hands, no drums: the bass is the left hand's rolling
 // line, the chords are the inner notes between the hands, the lead is the tune, the arp a word or two in the holes the tune
 // leaves, and the second voice is the right hand's own, kept for the last chorus. The verse is spoken low and the chorus sung
-// a third to a fifth higher; the break is a few notes over one held bass; the last chorus stands on other chords.
+// higher, mostly a third to a fifth; the break is a bridge of the tune's own over a barer left hand; the last chorus stands on other chords.
 //
 // The feels: song is a ballad, rain rolls in eighths, night is slow with rich chords, walk has a light step. A loop has its own
 // tempos (bpm), so the tempo belongs to the feel. Every tune is written on the notes its chords allow, over the loop and over
@@ -11173,7 +11272,6 @@ const pianoHands = { with: 'bass chords arp lead', play: 'chorus', enter: { lead
 studioLibrary.piano =
 {
     bpm: [58, 116], swing: 0,
-    keys: { major: [0, 1, 2, 3, 4], minor: [-2, -1, 0, 1], dorian: [-2, -1, 0, 1, 2] },
     // (the bass is a hand, not a bass: its figures reach two octaves and a half over the lane's floor and are kept whole. The hands
     // share no key: where they did, a new tune moved a chord off a key and the left hand took it, so a melody reroll moved the bass)
     registers: { chords: [2, 14, 6, 16], arp: [6, 26], bass: [-29, 1], lead: [7, 25, 16], second: [3, 19] },
@@ -12089,7 +12187,7 @@ studioLibrary.piano =
 //
 // How deep an opening goes is said by where a part's filter STARTS (0 to 1, player/effects.js effectFilterHz: .1 some 120 Hz,
 // .3 some 370 Hz), since the sounds' own filters differ. The tune carries most of a band's brightness: where it stays
-// open nobody hears the band open (tools/studio/depth.js), so it starts low too, and is open by the middle of the section.
+// open nobody hears the band open (measured), so it starts low too, and is open by the middle of the section.
 //
 // HOW MUCH (overnight 23): the person's own setting, pinned.move: 0 still, 1 as the style moves (also when there is none), 2
 // dramatic. The draw is the same at every amount: each choice is made with the style's own numbers first, and only then is what
@@ -12266,13 +12364,14 @@ function studioMovement(m, seed, { sections, instruments, patterns, trace, form,
 //   fall: the last bars before a break close, so filters fall as well as rise
 //   thin: the bass, and the kick with it, thins away over the last bars before a chorus and is back on the one (section.auto hp)
 //   hats: where the band goes muffled for the bar before a chorus (door), and in a dip, hats, snare and percussion go under with it, and are bright on the one
-// closed: how far the parts close, 0 their start in an opening, 1 as open as their sound is
+// What the bass and the chords do is decided by the two of them alone, not by what the tune, the arp or the second voice does beside them: another tune moves nobody
+// else's filter. closed: how far the parts close, 0 their start in an opening, 1 as open as their sound is
 function studioSweeps(m, seed, { sections, trace, all, sounds, peak, own, curves, put, live, starts, opens, doors, sung, thin, landed }, more)
 {
     const x = m.more, rng = musicSeeded(seed*31 + 7), crowns = sections.map((s, k) => k).filter(peak), last = crowns[crowns.length - 1], used = [];
     const under = s => all.filter(([slot, i]) => sounds(s, i) && (slot != 'lead' || m.riff || !sung) && own(i) - Math.min(own(i), starts(slot)) > .12);
     const at = (slot, i, open) => { const low = Math.min(own(i), starts(slot)); return low + (own(i) - low)*open; }, moving = (s, i) => curves(s, i, 'cutoff').some(a => Math.max(...a.points.map(p => p[1])) - Math.min(...a.points.map(p => p[1])) >= .06);
-    const weigh = o => { const list = Object.entries(o).filter(e => e[1] > 0); let r = rng()*list.reduce((a, e) => a + e[1], 0); return (list.find(e => (r -= e[1]) < 0) || list[0] || [])[0]; };
+    const weigh = (o, pick) => { const list = Object.entries(o).filter(e => e[1] > 0); let r = pick*list.reduce((a, e) => a + e[1], 0); return (list.find(e => (r -= e[1]) < 0) || list[0] || [])[0]; };
     // a staircase from one openness to another between two bars
     const stairs = (from, to, a, b, count) => Array.from({ length: count }, (_, j) => { const v = a + (b - a)*(count > 1 ? j/(count - 1) : 1), t = from + (to - from)*j/count; return [[t + (j ? .02 : 0), v], [from + (to - from)*(j + 1)/count, v]]; }).flat();
     const valueAt = (q, b) => { const j = q.findIndex(p => p[0] >= b); return j < 0 ? q[q.length - 1][1] : !j || q[j][0] == q[j - 1][0] ? q[j][1] : q[j - 1][1] + (q[j][1] - q[j - 1][1])*(b - q[j - 1][0])/(q[j][0] - q[j - 1][0]); };
@@ -12280,7 +12379,7 @@ function studioSweeps(m, seed, { sections, trace, all, sounds, peak, own, curves
 
     sections.forEach((s, k) =>
     {
-        const n = s.bars, kind = trace[k].kind, crown = peak(k), next = trace[k + 1] && trace[k + 1].kind, draw = [rng(), rng(), rng(), rng()], parts = under(s), dips = crown && draw[3] < x.dip && !landed.has(k);
+        const n = s.bars, kind = trace[k].kind, crown = peak(k), next = trace[k + 1] && trace[k + 1].kind, draw = [rng(), rng(), rng(), rng()], pick = rng(), parts = under(s), band = all.filter(([, i]) => (i == 4 || i == 6) && sounds(s, i)), floor = band.length ? band : all, dips = crown && draw[3] < x.dip && !landed.has(k);
         if (kind == 'ending' || n < 4)
             return;
         const open = opens.get(k), door = doors.has(k);
@@ -12294,16 +12393,16 @@ function studioSweeps(m, seed, { sections, trace, all, sounds, peak, own, curves
 
         // a stretch where nothing moves
         if (!x.chorus); // (one kind of sweep by itself, for a listening page)
-        else if (!all.some(([, i]) => sounds(s, i) && moving(s, i)) && parts.length)
+        else if (!floor.some(([, i]) => sounds(s, i) && moving(s, i)) && parts.length)
         {
             const deep = (k == last ? 1 - (1 - x.closed)*.5 : x.closed)*(1 - .5*more), can = { ...x.chorus };
-            // (an answer takes two parts, one of them the chords)
-            parts.length > 1 && parts.some(p => p[0] == 'chords') || (can.answer = 0);
+            // (an answer takes the chords, and the arp where there is one)
+            parts.some(p => p[0] == 'chords') || (can.answer = 0);
             dips && (can.breathe = 0);
             n >= 8 && crown || (can.breathe = 0), n >= 8 && crown && k != last || (can.steps = 0);
             for (const u of used.slice(-2)) Object.values(can).filter(Boolean).length > 1 && (can[u] = 0);
-            const what = weigh(can);
-            used.push(what);
+            const what = weigh(can, pick);
+            band.length && used.push(what);
             for (const [slot, i] of parts)
             {
                 // (the bass only breathes: it holds the chorus up)
@@ -12323,11 +12422,11 @@ function studioSweeps(m, seed, { sections, trace, all, sounds, peak, own, curves
         // and a stretch of four bars or more left still beside one that moves: a part that stands still there sinks and is lifted out of it
         else if (parts.length)
         {
-            const still = Array.from({ length: n }, (_, b) => !all.some(([, i]) => sounds(s, i) && curves(s, i, 'cutoff').some(a => Math.abs(valueAt(a.points, b) - valueAt(a.points, b + .5)) + Math.abs(valueAt(a.points, b + .5) - valueAt(a.points, b + 1)) >= .03)));
+            const still = Array.from({ length: n }, (_, b) => !floor.some(([, i]) => sounds(s, i) && curves(s, i, 'cutoff').some(a => Math.abs(valueAt(a.points, b) - valueAt(a.points, b + .5)) + Math.abs(valueAt(a.points, b + .5) - valueAt(a.points, b + 1)) >= .03)));
             let from = 0, size = 0;
             for (let b = 0, run = 0; b < n; ++b)
                 run = still[b] ? run + 1 : 0, run > size && (size = run, from = b + 1 - run);
-            const free = parts.filter(([slot, i]) => slot != 'bass' && !moving(s, i)), some = free.length ? free : parts.filter(([slot]) => slot != 'bass'), to = from + size, deep = (k == last ? 1 - (1 - x.closed)*.5 : x.closed)*(1 - .5*more);
+            const some = parts.filter(([slot, i]) => slot == 'chords' || slot != 'bass' && !moving(s, i)), to = from + size, deep = (k == last ? 1 - (1 - x.closed)*.5 : x.closed)*(1 - .5*more);
             if (size >= 4)
                 for (const [slot, i] of some)
                 {
@@ -12495,16 +12594,19 @@ musicStyles.jazzhop = studioStyle('jazzhop', 'Jazz-hop');
 // A style (styles.js) is in musicStyles (tables.js) as
 //   { name, parts: { part: (rng, draws) => choices, ..., form }, partInstruments: { part: [indices] },
 //     rows: [[name, [indices], colour]] and palettes (for the bench), euclidRows (rows a Euclid
-//     dial may set), voices (musicVoiceCap), draw(pinned, rng), settle(draws), build(draws, pinned) }
+//     dial may set), voices (musicVoiceCap), draw(pinned, rng), settle(draws),
+//     freshen(draws, heard, rng), build(draws, pinned) }
 // draw makes the choices, a plain object; a part function makes the choices of one part
 // only; build turns choices into a song. Every verb here draws some choices again and
-// builds again, and returns a new song: the song it was given is never changed.
+// builds again, and returns a new song: the song it was given is never changed. (freshen
+// swaps what the last songs have just played: generateFresh. setArrange alone builds nothing.)
 //
 // The choices ride in the song as song.edit = {style, pinned, draws}, which the player
 // ignores. A song without them (hand-written, or from elsewhere) plays, but the verbs
 // cannot work on it.
 //
-// pinned: settings the person has fixed: {bpm, key, scale (a name from musicScales)}.
+// pinned: settings the person has fixed, any of {bpm, key, scale (a name from musicScales),
+//     move (how much the sound moves, studio-moves.js), space, swing (musicFeel): 0, 1 or 2}.
 // rng: a function returning 0 up to 1 (Math.random in the tool, a seeded one in tests).
 //
 // Called from: the bench, and games that want endless new music.
@@ -12538,23 +12640,32 @@ function musicBuild(style, draws, pinned)
 
 // THE PERSON'S OWN ARRANGEMENT (overnight 24; draws.arrange, kept through every reroll and setting): { order, loop, loopEnd, of }: which of the song's own
 // sections plays when (a section may be there twice, or not at all), and where the loop starts and ends, as song.order, song.loop and song.loopEnd. The
-// sections themselves stay as they were made. of: the sections it was made for: a change that makes others lets it go (New arrangement does, and now
-// and then Mutate).
-const arrangeSections = song => song.sections.map(s => s.name + s.bars).join(' ');
+// sections themselves stay as they were made. of: the form it was made for, by its sections: another form lets it go (New arrangement does, and now
+// and then Mutate). How long they are does not matter: at another tempo an ending has a bar more or less, and a long song shorter sections, in the same places.
+const arrangeSections = song => [song.edit.draws.sForm, ...song.sections.map(s => s.name)].join(' ');
+const arrangeSeconds = (song, order) => order.reduce((sum, k) => sum + song.sections[k].bars, 0)*60/song.bpm*(song.beatsPerBar || 4);
 const arrangeOf = song => ({ order: song.order.slice(), loop: song.loop, loopEnd: song.loopEnd });
 function musicArranged(song)
 {
     const draws = song.edit.draws, a = draws.arrange;
-    if (a && a.of == arrangeSections(song))
-        song.order = a.order.slice(), song.loop = a.loop, song.loopEnd = a.loopEnd;
-    else
-        delete draws.arrange;
+    if (!a || a.of != arrangeSections(song) || !a.order.every(k => song.sections[k]))
+        return delete draws.arrange, song;
+    // (at a tempo too slow for all of it: without the last of its copies, or where it has none left the section before the last, so it still ends on its
+    // ending. The whole of it stays in the draws, and a faster tempo brings it back)
+    let now = a;
+    while (arrangeSeconds(song, now.order) > songMaxSeconds && now.order.length > 1)
+    {
+        const last = now.order.length - 1, copy = now.order.findLastIndex((k, i) => i < last && now.order.indexOf(k) < i);
+        now = arrangeEdit(now, 'delete', copy < 0 ? last - 1 : copy);
+    }
+    song.order = now.order.slice(), song.loop = now.loop, song.loopEnd = now.loopEnd;
     return song;
 }
 
 // a song arranged so (null: as it was made). Throws, with a plain message, what would not fit
 function setArrange(song, arrange)
 {
+    musicStyleOf(song);
     // (nothing is built again: the sections are there, and only when they play changes. As made: each once, the first before the loop, the last after it)
     arrange && arrangeFits(song, arrange);
     const next = musicClone(song), last = next.sections.length - 1;
@@ -12566,7 +12677,7 @@ function arrangeFits(song, { order })
 {
     if (order.length > songLimits.order)
         throw new Error(`no room: a song has ${songLimits.order} sections at most`);
-    if (order.reduce((sum, k) => sum + song.sections[k].bars, 0)*60/song.bpm*(song.beatsPerBar || 4) > songMaxSeconds)
+    if (arrangeSeconds(song, order) > songMaxSeconds)
         throw new Error('no room: a song is 5 minutes long at most');
 }
 
@@ -12627,15 +12738,15 @@ function musicOwn(song, own)
 
 // THE PERSON'S OWN SPACE AND SWING (overnight 24; pinned.space and pinned.swing: 0, 1 or 2, none as the song was made).
 // space: how much of every part but the kick and the bass goes to the echo and the reverb: dry (a fifth), as made, roomy (a part sent little goes up more
-// than one that swims already, so that every style gets about as much more room: tools/studio/space-wet.js).
+// than one that swims already, so that every style gets about as much more room, by measurement).
 // swing: straight; light, as the song was made where it was made to swing; heavy. (In steps, as song.swing: every second step comes so much later)
 const musicSpaces = [x => x*.2, x => x, x => 1 - (1 - x)**2.7], musicSwings = made => [0, made >= .04 ? made : .12, Math.min(.3, Math.max(.22, made + .1))];
 function musicFeel(song, { space, swing })
 {
-    const wet = musicSpaces[space], round = x => Math.round(x*1000)/1000;
+    const wet = musicSpaces[space], round = x => Math.round(x*1000)/1000, hands = (studioLibrary[song.edit.style] || {}).hands;
     wet && song.instruments.forEach((x, i) =>
     {
-        if (i && i != 4) // (0 the kick, 4 the bass: the low end stays clean)
+        if (i && (i != 4 || hands)) // (0 the kick, 4 the bass: the low end stays clean. On one keyboard 4 is the left hand, in the same room as the right)
             for (const k of ['echo', 'reverb'])
                 x[k] > 0 && (x[k] = round(wet(Math.min(1, x[k]))));
     });
@@ -12658,12 +12769,14 @@ function musicFilters(song, filters, style)
         const mine = (s, param) => (s.auto || []).filter(a => a.inst == i && a.param == param), waves = (inst.move || []).filter(w => w.param == 'cutoff');
         if (still)
         {
-            // (a wave's top is where its sound was made; a tune under a closing filter had been lifted, song.edit.moves)
+            // (a wave's top is where its sound was made; a tune under a closing filter had been lifted, song.edit.moves. The volume of any other part is no
+            // part of its filter: the bass's stop before a chorus stays)
+            const tune = (style.partInstruments.melody || []).includes(+i);
             waves.length && (inst.cutoff = Math.round(Math.min(1, (inst.cutoff ?? 1) + Math.max(...waves.map(w => w.depth)))*1000)/1000), inst.move = (inst.move || []).filter(w => w.param != 'cutoff');
             inst.move.length || delete inst.move;
             delete inst.phaser;
             for (const s of song.sections)
-                s.auto && (s.auto = s.auto.filter(a => a.inst != i || a.param != 'cutoff' && a.param != 'hp' && !(a.param == 'vol' && mine(s, 'cutoff').length)), s.auto.length || delete s.auto);
+                s.auto && (s.auto = s.auto.filter(a => a.inst != i || a.param != 'cutoff' && a.param != 'hp' && !(a.param == 'vol' && tune && mine(s, 'cutoff').length)), s.auto.length || delete s.auto);
         }
         const was = inst.cutoff ?? 1, off = Math.max(-1, Math.min(1, +offset || 0)), by = off < 0 ? 1 + .65*off : 1 + musicFilterRoom(song, +i, style)/was*off;
         if (by == 1)
@@ -12724,7 +12837,18 @@ function musicStyleOf(song)
     const edit = song && song.edit, style = edit && musicStyleNamed(edit.style);
     if (!style || !edit.draws || !edit.draws.studio)
         throw new Error('this song was not made here: make a new one to use the generator');
+    if (!musicWhole(edit))
+        throw new Error('what this song was made from is damaged: it still plays, but only a new one can be changed');
     return style;
+}
+// (a song file may be hand-edited or cut short: what the verbs read and write is there, and of the kind they expect. A layer's name that is not one is
+// no harm: another stands in, studio.js studioResolve)
+function musicWhole({ draws, pinned })
+{
+    const row = x => !!x && typeof x == 'object' && !Array.isArray(x), whole = x => Number.isInteger(x) && x >= 0, a = draws.arrange;
+    return row(draws) && row(pinned) && row(draws.knobs) && ['vols', 'euclid', 'filter', 'own'].every(k => draws[k] == undefined || row(draws[k])) &&
+        ['bpm', 'swing', 'variationSeed'].every(k => Number.isFinite(draws[k])) && Number.isInteger(draws.key) &&
+        (a == undefined || row(a) && Array.isArray(a.order) && a.order.length > 0 && [...a.order, a.loop, a.loopEnd].every(whole));
 }
 
 // a new song in a style

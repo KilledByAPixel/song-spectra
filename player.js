@@ -57,7 +57,7 @@ const songMoveShapes = ['sine', 'tri', 'drift'];
 const songDefaultScale = [0,3,5,7,10];
 
 // the sample packs a song may name (instrument.pack): ids only, a song never carries a URL
-const musicApprovedPacks = ['upright', 'upright-nr1', 'kitsnare', 'kithat', 'vibes', 'marimba', 'kalimba', 'fmpiano', 'cymbal', 'dbass']; // (overnight 9: the orchestral packs retired with Adventure and Action; overnight 4: a kit's snare and hats, CC0 VCSL)
+const musicApprovedPacks = ['upright', 'kitsnare', 'kithat', 'vibes', 'marimba', 'kalimba', 'fmpiano', 'cymbal', 'dbass']; // (overnight 9: the orchestral packs retired with Adventure and Action; overnight 4: a kit's snare and hats, CC0 VCSL)
 
 // OVERNIGHT 11: a type this player has no voice for (a removed one, as the glock an old song names, or
 // a newer song's) plays a voice of its family rather than silence: a removed type its stand-in; any
@@ -160,7 +160,7 @@ function songValidate(input)
             instrument.grit = number(x.grit, 0, 1, 0);
         if (x.pumpMode == 'kick')
             instrument.pumpMode = 'kick';
-        // Pass 3 (docs/pass-3-contracts.md): a voice revision past the first, a shared
+        // Pass 3: a voice revision past the first, a shared
         // damper pedal, and the sample pack a revised piano prefers (an approved id, never a URL)
         if (typeof x.voiceRev == 'number' && x.voiceRev >= 2)
             instrument.voiceRev = 2;
@@ -170,8 +170,8 @@ function songValidate(input)
         // beat (lo-fi's late snare); applied by layout.js
         if (typeof x.lag == 'number' && isFinite(x.lag) && x.lag)
             instrument.lag = number(x.lag, -40, 40, 0);
-        // overnight 3: a held note slides from the one it follows (bake.js, a voice that glides)
-        if (typeof x.glide == 'number' && x.glide > 0)
+        // overnight 3: a held note slides from the one it follows (bake.js; only on a voice that can, its type's glides)
+        if (typeof x.glide == 'number' && x.glide > 0 && (instrumentType(instrument.type) || {}).glides)
             instrument.glide = number(x.glide, 0, 1, 0);
         // overnight 3: a gated reverb on this instrument alone (effects.js effectGateSteps)
         if (typeof x.gate == 'number' && x.gate > 0)
@@ -349,6 +349,7 @@ function songValidate(input)
 //         length is ignored
 //   mono: (overnight 10) a one-shot played one note at a time, as a bass player's hand: each
 //         note rings until the next begins (cut over 20 ms) or is damped at its own end (80 ms)
+//   glides: a held voice that can slide from the note before it (instrument.glide)
 // A pitched voice's pitch 0 is A3 (220 Hz). RETUNING A VOICE CHANGES HOW EVERY SONG USING IT
 // SOUNDS, so change one only on purpose.
 //
@@ -367,8 +368,9 @@ const instrumentTypes = {};
 // ours (a type called toString would otherwise find Object.prototype's)
 const instrumentType = name => Object.prototype.hasOwnProperty.call(instrumentTypes, name) ? instrumentTypes[name] : undefined;
 
-// the longest a held note may sound, in seconds (a file may ask for minutes)
-const instrumentMaxSeconds = 20;
+// the longest a held note may sound, in seconds (a file may ask for minutes). Past the longest the generator
+// writes: Ambient holds a chord for eight bars, 48 s at the slowest tempo
+const instrumentMaxSeconds = 60;
 
 // how an instrument is played: {drum, hold, damp} (and whole, mute, mono where the type has them)
 //   damp: rendered once a pitch at its whole ring, and faded at each note's end (the piano)
@@ -378,7 +380,7 @@ function instrumentInfo(instrument)
     return { drum: !!type.drum, hold: !!type.hold, damp: !!type.damp, ...(type.whole ? { whole: true } : {}), ...(type.mute ? { mute: type.mute } : {}), ...(type.mono ? { mono: true } : {}), ...(type.stepDamp ? { stepDamp: true } : {}), ...(type.tail ? { tail: type.tail } : {}) };
 }
 
-// ---- Pass 3: voice revisions, velocity buckets, sample packs (docs/pass-3-contracts.md) ----
+// ---- Pass 3: voice revisions, velocity buckets, sample packs ----
 
 // a note's velocity as one of four tiers, for a revised voice's timbre only: the bake still
 // scales every note by its own velocity, once
@@ -480,8 +482,8 @@ function instrumentRender(instrument, pitch, seconds, velBucket, renderCtx)
 // sampler.js - the sampled piano: a sample pack (.mgpk) and the notes played from it
 //
 // A pack is a recorded instrument: one sample per root key and loudness layer, each
-// played for the few keys just above its root (only upward transposition) and for the
-// root itself. The file (docs/pass-3-contracts.md §6) is the magic 'MGPK', a little-endian
+// played for the keys of its zone, about its root (the piano's: the few just above it; a
+// drum's one zone: every key). The file is the magic 'MGPK', a little-endian
 // uint32 manifest length, the JSON manifest, then the sample data. Each layer is stored
 // either as 16-bit PCM or as 4-bit IMA-ADPCM in fixed blocks (each block restarts the
 // predictor from its own 4-byte header, so an error never runs past a block).
@@ -727,13 +729,14 @@ function samplerKernelAt(kernel, u)
 // then loops for as long as the note is held, then fades over samplerRelease; a layer
 // without one ignores it and rings as recorded.
 const samplerRelease = .2; // seconds
-function* samplerRenderSteps(pack, pitch, velBucket, seconds = 0)
+// tune: semitones on top of the pitch, the recording still the pitch's own (a drum's tuning knob, a copy to beat against)
+function* samplerRenderSteps(pack, pitch, velBucket, seconds = 0, tune = 0)
 {
     isFinite(pitch) || (pitch = 0);
     const bucket = Math.min(3, Math.max(0, Math.round(velBucket) || 0)),
         zone = samplerZone(pack, Math.round(pitch)), layer = zone.layers[pack.velMap[bucket]] || zone.layers[0],
         data = layer.data, frames = data.length, kernel = samplerKernelTable(), half = samplerTaps/2,
-        step = 2**((pitch - zone.root - zone.cents/100)/12)*pack.sampleRate/musicRate, // input samples per output sample
+        step = 2**((pitch + tune - zone.root - zone.cents/100)/12)*pack.sampleRate/musicRate, // input samples per output sample
         scale = layer.gain/32768;
     if (layer.loopEnd && seconds > 0)
         return yield* samplerLoopSteps(layer, step, seconds);
@@ -932,11 +935,6 @@ const pianoTable = [[21,-6.33,0.00069,[12.3,0.284,2.69,4.9,-6.4,-63,-49.5,-40.5,
 // fades it at the note's end, as a damper would (type.damp; bake.js). Everything is
 // repeatable: the thump's noise comes from a fixed generator, not Math.random.
 //
-// pianoStringRender is the other method the design names, a vibrating-string model
-// (Karplus-Strong with fractional tuning). It sounds more like a harpsichord or a guitar.
-// It is kept only for piano-test.html, to compare the two by ear; to switch
-// methods, point instrumentTypes.piano.renderSteps at a generator that returns it.
-//
 // Called from: instruments.js instrumentRender (through instrumentTypes.piano).
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -1023,7 +1021,7 @@ function* pianoRenderSteps(knobs, pitch)
     return pianoFinish(out);
 }
 
-// the same, at once
+// the same, at once (tests)
 function pianoRender(knobs, pitch)
 {
     for (const steps = pianoRenderSteps(knobs, pitch);;)
@@ -1032,43 +1030,6 @@ function pianoRender(knobs, pitch)
         if (s.done)
             return s.value;
     }
-}
-
-// the other method, for the ear test: a vibrating-string model. Each of two strings is a
-// delay line one period long, fed back through a gentle lowpass (brightness) and a
-// fractional-delay allpass that tunes it exactly; the hammer is a burst of noise.
-function pianoStringRender(knobs, pitch)
-{
-    const [bright, hard, sustain] = knobs, { f0, ring, length } = pianoNote(knobs, pitch), out = new Float32Array(length),
-        blend = .5 + .45*bright;                          // the loop lowpass: .5 is the classic average
-    for (const detune of [1, 2**(.8/1200)])
-    {
-        const period = musicRate/(f0*detune), whole = Math.floor(period - (1 - blend) - .1),
-            frac = period - (1 - blend) - whole, c = (1 - frac)/(1 + frac),
-            loss = 10**(-3/(ring*f0*detune)),             // -60 dB over the ring
-            line = new Float32Array(whole + 2);
-        let seed = 777, lo = 0, at = 0, apIn = 0, apOut = 0;
-        const smooth = .2 + .7*hard;
-        for (let i = 0; i < length; ++i)
-        {
-            let x = 0;
-            if (i < whole)
-            {
-                seed = Math.imul(seed, 1103515245) + 12345 | 0;
-                lo += smooth*((seed >>> 16)/32768 - 1 - lo);
-                x = lo;
-            }
-            const a = line[(at + line.length - whole)%line.length], b = line[(at + line.length - whole - 1)%line.length],
-                filtered = loss*(blend*a + (1 - blend)*b),
-                tuned = c*filtered + apIn - c*apOut;
-            apIn = filtered;
-            apOut = tuned;
-            line[at] = x + tuned;
-            at = (at + 1)%line.length;
-            out[i] += line[(at + line.length - 1)%line.length];
-        }
-    }
-    return pianoFinish(out);
 }
 
 // ---- Pass 3: the piano's second revision (instrument.voiceRev = 2) ----
@@ -1103,6 +1064,31 @@ const pianoRegisterGain = pitch => .175*(pitch < -24 ? 1 + Math.min(24, -24 - pi
 const pianoSynthGain = 8.2; // (the table is the recordings at their own level, about 18 dB under the sampled pack's calibrated level at every register: measured at A1 to A6, the middle velocity tier)
 const pianoVelDynamic = [0, .7, 1.3, 2];
 
+// EVEN KEYS (review of 2026-12-30): the recordings, and the table measured from them, have each key as loud as it was played and
+// as the room had it: 7.4 dB up from C#4 to A4, then 14.5 down by A5, the same at every strike. Both pianos are brought four fifths of the
+// way to one straight fall, .35 dB a semitone (level below A1), so the register's own balance and a fifth of each key's own
+// difference stay. How hard a note is struck, and how that varies from note to note, is the song's (its velocities), and not touched.
+// pianoEven: the gain for a key that is at a level (dB RMS over its first half second), 8 dB either way at the most. a3: the
+// fall's level at A3, set for each piano so that a baked Piano song is as loud as it was
+const pianoEven = (level, pitch, a3) => 10**(Math.max(-8, Math.min(8, .8*(a3 - .35*Math.max(-24, pitch) - level)))/20);
+// the table's keys' own levels: the mean of the four touches with the knobs in the middle, before this
+const pianoTableLevel = [-14.6, -14.5, -15.6, -14.9, -10.1, -14.4, -16, -14.9, -22.1, -22.5, -26, -20.4, -19.3, -22.7, -29.4, -33.6, -28.7, -37.1, -32.9, -34.5, -49.3, -47.6, -44.3];
+// a recorded key's, measured the first time it is played (its zone's other keys play it a little higher, as loud but for .2 dB a key)
+const pianoLayerLevels = new WeakMap;
+function pianoLayerLevel(layer, rate)
+{
+    let level = pianoLayerLevels.get(layer);
+    if (level === undefined)
+    {
+        const half = Math.round(.5*rate);
+        let e = 0;
+        for (let i = 0; i < half && i < layer.data.length; ++i)
+            e += layer.data[i]**2;
+        pianoLayerLevels.set(layer, level = 10*Math.log10(e/half*(layer.gain/32768)**2 + 1e-12));
+    }
+    return level;
+}
+
 function* pianoMeasuredSteps(knobs, pitch, velBucket)
 {
     const T = pianoTable, b = Math.min(3, Math.max(0, velBucket|0)), [bright, hard0, sustain] = knobs,
@@ -1136,6 +1122,8 @@ function* pianoMeasuredSteps(knobs, pitch, velBucket)
             late = 10**(mix((row, dy) => dy[4])/20);
         parts.push({ n, fn, amp, d1: Math.exp(-r1*np/musicRate), d2: Math.exp(-r2*np/musicRate), late, r2 });
     }
+    if (!parts.length)
+        return new Float32Array(0); // (a key so far over a piano's top that nothing of it can be heard)
     // how long it rings: the partials' aftersound to -70 dB, the longest of the strong ones, at most 8 s
     const strongest = Math.max(...parts.map(p => p.amp)),
         ring = Math.min(8, Math.max(.6, ...parts.filter(p => p.amp > .05*strongest).map(p => 70/(p.r2 || 1)))),
@@ -1171,8 +1159,9 @@ function* pianoMeasuredSteps(knobs, pitch, velBucket)
         lo += smooth*((seed >>> 16)/32768 - 1 - lo);
         out[t] += lo*level*Math.exp(-t/(.005*musicRate))*(t < 44 ? t/44 : 1);
     }
+    const gain = pianoSynthGain*pianoEven(pianoTableLevel[i]*(1 - wk) + pianoTableLevel[i + 1]*wk, pitch, -19.1);
     for (let t = 0; t < length; ++t)
-        out[t] *= pianoSynthGain;
+        out[t] *= gain;
     return out;
 }
 
@@ -1182,7 +1171,13 @@ function* pianoMeasuredSteps(knobs, pitch, velBucket)
 function* pianoRenderSteps2(knobs, pitch, seconds, velBucket = 2, rev = 2, pack)
 {
     if (pack)
-        return yield* samplerRenderSteps(pack.pack, pitch, velBucket);
+    {
+        const out = yield* synthShapedSteps(synthShapes.piano, knobs, pitch, pack.pack, velBucket, 0), zone = samplerZone(pack.pack, Math.round(pitch)),
+            gain = pianoEven(pianoLayerLevel(zone.layers[pack.pack.velMap[velBucket]] || zone.layers[0], pack.pack.sampleRate), pitch, -20.4);
+        for (let i = 0; i < out.length; ++i)
+            out[i] *= gain;
+        return out;
+    }
     return yield* pianoRenderStepsPass3(knobs, pitch, seconds, velBucket);
 }
 
@@ -1283,7 +1278,7 @@ const synthYield = 4096; // samples between generator yields
 // pitch in semitones from A3 (220 Hz), clamped to audible range
 const synthHz = pitch => Math.min(8000, Math.max(20, 220 * 2 ** ((isFinite(pitch) ? pitch : 0) / 12)));
 
-// ---- Pass 3, voice revision 2 (instrument.voiceRev = 2; docs/pass-3-contracts.md) ----
+// ---- Pass 3, voice revision 2 (instrument.voiceRev = 2) ----
 // A revised voice is called with the note's velocity tier (0 soft .. 3 hard) and rev = 2.
 // What changes, and only for rev 2:
 //   - velocity opens the filter: a soft note is darker, not only quieter (synthVelCut).
@@ -2111,8 +2106,8 @@ function* synthCrackleSteps(k, pitch)
     const n = Math.max(80, Math.round(dur * musicRate));
     const out = new Float32Array(n);
     const bp = synthSVF();
-    // (2026-11-27: the pitch moves the pop's colour, up to 3.5 semitones either way of its tone, so a bed
-    // of pops on several pitches is several pops, not one repeated)
+    // (2026-11-27: the pitch moves the pop's colour, up to 3.5 semitones either way of its tone from A3 up and
+    // 3.5 to 10.5 under it below A3, so a bed of pops on several pitches is several pops, not one repeated)
     const colour = 2 ** (((isFinite(pitch) ? Math.round(pitch) : 0) % 8 - 3.5) / 12);
     synthSVFSet(bp, Math.min(9000, (1800 + 3600 * tone) * colour), 1.8);
     const popTau = (.0007 + .0014 * grit) * musicRate;
@@ -2191,8 +2186,8 @@ function synthBassRun(out, from, stop, voice, state, sag, fall)
             const sub = Math.sin(2 * Math.PI * pSub), x = r2 ? Math.tanh(preDrive * saws[j]) * preNorm * .75 : saws[j];
             const v3 = x - l2, v1 = a1 * l1 + a2 * v3, filtered = l2 + a2 * l1 + a3 * v3;
             l1 = 2 * v1 - l1, l2 = 2 * filtered - l2;
-            const amp = i < atkSamples ? i / atkSamples :
-                i < holdSamples ? 1 - .18 * bite * (1 - sag[i - atkSamples]) : fall[i - holdSamples];
+            // (the attack and the sag go on under the release, so it falls from the level the note had: the leads and pads below too)
+            const amp = (i < atkSamples ? i / atkSamples : 1 - .18 * bite * (1 - sag[i - atkSamples])) * (i < holdSamples ? 1 : fall[i - holdSamples]);
             out[i] = r2 ? (filtered * .62 + sub * .5) * amp * .3 :
                 Math.tanh(drive * (filtered * .72 + sub * .42)) * amp * .28;
         }
@@ -2397,8 +2392,7 @@ function synthLeadRun(out, from, stop, voice, state, bloom, fall)
         let l1 = lp.ic1, l2 = lp.ic2;
         for (let j = 0; j < count; ++j)
         {
-            const i = b + j, amp = i < atkSamples ? i / atkSamples :
-                i < holdSamples ? .78 + .22 * bloom[i - atkSamples] : fall[i - holdSamples] * .78;
+            const i = b + j, amp = (i < atkSamples ? i / atkSamples : .78 + .22 * bloom[i - atkSamples]) * (i < holdSamples ? 1 : fall[i - holdSamples]);
             const x = r2 ? Math.tanh(.7 * sum[j]) * 1.5 : sum[j], v3 = x - l2, v1 = a1 * l1 + a2 * v3, y = l2 + a2 * l1 + a3 * v3;
             l1 = 2 * v1 - l1, l2 = 2 * y - l2;
             // (rev 2: a pulse narrower than half has an offset; the blocker takes it out)
@@ -2462,9 +2456,7 @@ function* synthBrassSteps(k, pitch, seconds, velBucket, rev)
             phases[v] = p;
             s += (2 * p - 1 - synthBlep(p, dt)) * (v == 1 ? .42 : .29);
         }
-        const amp = i < atkSamples ? i / atkSamples :
-            i < holdSamples ? 1 :
-            Math.max(0, 1 - (i - holdSamples) / relSamples) ** 1.5;
+        const amp = (i < atkSamples ? i / atkSamples : 1) * (i < holdSamples ? 1 : Math.max(0, 1 - (i - holdSamples) / relSamples) ** 1.5);
 
         out[i] = r2 ? synthSVFLp(lp, Math.tanh(.7 * s) * 1.5) * amp * .2 : Math.tanh(1.25 * synthSVFLp(lp, s)) * amp * .2;
         if ((i & 4095) === 4095) yield;
@@ -2537,7 +2529,7 @@ function synthPadRun(out, from, stop, voice, state, rise, fall)
         }
         for (let j = 0; j < count; ++j)
         {
-            const i = b + j, amp = i < atkSamples ? rise[i] : i < holdSamples ? 1 : fall[i - holdSamples];
+            const i = b + j, amp = (i < atkSamples ? rise[i] : 1) * (i < holdSamples ? 1 : fall[i - holdSamples]);
             out[i] = sum[j] * amp * .14;
         }
     }
@@ -2639,7 +2631,7 @@ function synthStringsRun(out, from, stop, voice, state, d0, d1, d2, rise, fall)
             wet += line[k1 & mask]*(1 - t1) + line[(k1 + 1) & mask]*t1;
             wet += line[k2 & mask]*(1 - t2) + line[(k2 + 1) & mask]*t2;
             w = (w + 1) & mask;
-            const amp = i < atkSamples ? rise[i] : i < holdSamples ? 1 : fall[i - holdSamples], x = dry*.35 + wet*.33;
+            const amp = (i < atkSamples ? rise[i] : 1) * (i < holdSamples ? 1 : fall[i - holdSamples]), x = dry*.35 + wet*.33;
             y1 = x - x1 + dcR*y1, x1 = x;
             out[i] = y1*amp*.2;
         }
@@ -2882,10 +2874,187 @@ function synthKeysRun(out, from, stop, voice, body, tineEnv, warmEnv, trem, fall
 
 // ---- overnight 4: sampled types and their fallbacks ----
 
-// a sampled type: its pack (instruments.js hands the entry) or its fallback voice
-const synthSampledSteps = fallback => function* (k, pitch, seconds, velBucket = 2, rev, pack)
+// THE KNOBS OF A RECORDING (synthShapes): what a sampled type's three knobs do to its recording, once it is rendered. plain: where
+// the generator sets them, and there and a little about it (a quarter of the way to either end, synthTurn) the recording plays exactly
+// as it is: the generator's knobs differ a little from sound to sound, and those songs keep the recording's own sound. does, one for
+// each knob:
+//   tune     its pitch, up to 7 semitones either way
+//   ring     how long it rings: its own fall up to eight times as deep (or shorter times), or a longer-th of it (synthRingSteps)
+//   tone     its highs, over hz: 20 dB less, up to 15 more (more than that is the recording's hiss)
+//   strike   its highs in its first moments (fade, in seconds): the stick, the finger, the hammer
+//   metal    more: its highs ring on six bands tuned as a cymbal's plate; less: smeared to a hiss
+//   shimmer  more: beats against a copy of itself a little sharp; less: its highs are gone after the strike
+//   wobble   its level swings, 6 dB at the most, up to 6.4 times a second
+// up: only what lies past plain is done here. (The electric piano under it: its tone is synthFmSoftHz's, its length the type's
+// tail's, and the recording has no wobble to take away.)
+// Whatever is done to its highs, it stays as strong, its peak and its loudest moment near the recording's own.
+const synthShapes = {
+    kitsnare:  { plain: [.5, .45, .55], does: ['tune', 'ring', 'strike'], hz: 1500, fade: .015, longer: 3 },
+    kithat:    { plain: [.05, .5, .5], does: ['ring', 'tone', 'metal'], hz: 5000, longer: 6 },
+    vibes:     { plain: [.4, .5, .4], does: ['tone', 'ring', 'shimmer'], longer: 3 },
+    marimba:   { plain: [.4, .5, .4], does: ['tone', 'ring', 'shimmer'], longer: 3 },
+    kalimba:   { plain: [.5, .5, .5], does: ['tone', 'ring', 'shimmer'], longer: 3 },
+    suscymbal: { plain: [.5, .4, .5], does: ['ring', 'tone', 'metal'], hz: 4000, longer: 3 },
+    dbass:     { plain: [.5, .5, .5], does: ['tone', 'ring', 'strike'], fade: .03, longer: 3 },
+    fmpiano:   { plain: [.5, .5, .4], up: 1, does: ['tone', 'ring', 'wobble'], longer: 2 },
+    piano:     { plain: [.38, .3, .8], does: ['tone', 'strike', 'ring'], fade: .08, longer: 2, shorter: 5 },
+};
+// how far a knob is turned from where the recording is plain, -1 to 1: nothing for the first quarter of the way, then faster and faster
+const synthTurn = (k = .5, plain) => { const x = k < plain ? (k - plain)/plain : (k - plain)/(1 - plain || 1); return Math.sign(x)*Math.max(0, (Math.abs(x) - .26)/.74)**1.5; };
+
+function* synthShapedSteps(shape, k, pitch, pack, velBucket, seconds)
 {
-    return yield* (pack ? samplerRenderSteps(pack.pack, pitch, velBucket, seconds) : fallback(k, pitch, seconds, velBucket, rev));
+    const turn = { tune: 0, ring: 0, tone: 0, strike: 0, metal: 0, shimmer: 0, wobble: 0 };
+    shape.does.forEach((what, i) => turn[what] = Math.max(shape.up ? 0 : -1, synthTurn(k[i], shape.plain[i])));
+    // where its highs begin: a drum's as its table says, a pitched voice's over its second partial (its strike's an octave up)
+    const hz = shape.hz || Math.min(7000, Math.max(400, 2.2*synthHz(pitch))), fallIn = time => Math.exp(-1/(time*musicRate));
+    let out = yield* samplerRenderSteps(pack, pitch, velBucket, seconds, 7*turn.tune);
+    if (!shape.does.some(what => turn[what]))
+        return out;
+
+    const [, peak] = synthPower(out, out.length);
+    if (turn.shimmer > 0)
+    {
+        // (sharp enough to beat four times a second, an eighth of a semitone at the most. In step at the start, so it only ever dips)
+        const copy = yield* samplerRenderSteps(pack, pitch, velBucket, seconds, Math.min(.125, 12*Math.log2(1 + 4/synthHz(pitch)))), level = .8*turn.shimmer;
+        for (let i = 0; i < out.length; ++i)
+            out[i] = (out[i] + level*(copy[i] || 0))/(1 + level);
+        yield;
+    }
+    // (before its highs are turned: a louder strike would read as a faster fall)
+    if (turn.ring)
+        out = yield* synthRingSteps(out, turn.ring > 0 ? shape.longer**turn.ring : (shape.shorter || 8)**turn.ring);
+    const n = out.length;
+    if (turn.tone || turn.strike || turn.metal || turn.shimmer < 0)
+    {
+        const [was, , most] = synthPower(out, n);
+        if (turn.tone)
+            yield* synthShelfSteps(out, hz, turn.tone > 0 ? 15*turn.tone : 20*turn.tone, 1, 1, 0);
+        if (turn.strike)
+            yield* synthShelfSteps(out, shape.hz || 2*hz, (turn.strike > 0 ? 15 : 20)*turn.strike, 1, fallIn(shape.fade), 0);
+        if (turn.shimmer < 0)
+            yield* synthShelfSteps(out, hz, 24*turn.shimmer, -1, fallIn(.02), 1);
+        if (turn.metal)
+            yield* synthMetalSteps(out, turn.metal);
+        const [is, high, loudest] = synthPower(out, n), gain = is > 0 ? Math.min(Math.sqrt(was/is), 1.4*peak/high, 1.25*Math.sqrt(most/loudest)) : 1;
+        for (let i = 0; i < n; ++i)
+            out[i] *= gain;
+        yield;
+    }
+    if (turn.wobble)
+    {
+        const w = 2*Math.PI*(3.6 + 2.8*k[2])/musicRate, depth = .5*turn.wobble;
+        for (let i = 0; i < n; ++i)
+            out[i] *= 1 - depth*(.5 - .5*Math.cos(i*w));
+        yield;
+    }
+    return out;
+}
+// its power, its peak and the power of its loudest 20 ms, over a count of samples
+function synthPower(x, count)
+{
+    const block = Math.round(.02*musicRate);
+    let all = 0, peak = 0, most = 0;
+    for (let at = 0; at < count; at += block)
+    {
+        let e = 0;
+        for (let i = at, stop = Math.min(count, at + block); i < stop; ++i)
+            e += x[i]*x[i], peak = Math.max(peak, Math.abs(x[i]));
+        all += e, most = Math.max(most, e);
+    }
+    return [all, peak, most];
+}
+// what is over hz, louder or softer by db: a high shelf, from + by*fall**i of it at sample i
+function* synthShelfSteps(x, hz, db, by, fall, from)
+{
+    const A = 10**(db/40), w = 2*Math.PI*hz/musicRate, c = Math.cos(w), al = Math.sin(w)/Math.SQRT2, r = 2*Math.sqrt(A)*al, a0 = A + 1 - (A - 1)*c + r,
+        filter = { b0: A*(A + 1 + (A - 1)*c + r)/a0, b1: -2*A*(A - 1 + (A + 1)*c)/a0, b2: A*(A + 1 + (A - 1)*c - r)/a0, a1: 2*(A - 1 - (A + 1)*c)/a0, a2: (A + 1 - (A - 1)*c - r)/a0,
+            z1: 0, z2: 0, level: by, fall, from };
+    for (let at = 0; at < x.length; at += 4*synthYield)
+    {
+        synthShelfRun(x, at, Math.min(x.length, at + 4*synthYield), filter);
+        yield;
+    }
+}
+function synthShelfRun(x, at, stop, filter)
+{
+    const { b0, b1, b2, a1, a2, fall, from } = filter;
+    let { z1, z2, level } = filter;
+    for (let i = at; i < stop; ++i)
+    {
+        const v = x[i], y = b0*v + z1;
+        z1 = b1*v - a1*y + z2, z2 = b2*v - a2*y;
+        x[i] = v + (y - v)*(from + level);
+        level *= fall;
+    }
+    filter.z1 = z1, filter.z2 = z2, filter.level = level;
+}
+// a hat's or a cymbal's metal: the recording against its own ring on six narrow bands (more), or against itself times a slow
+// noise, which spreads each of its partials into a hiss (less). Both as strong as the recording, so only the character turns
+function* synthMetalSteps(x, turn)
+{
+    const n = x.length, other = new Float32Array(n), noise = synthNoise(6060), smooth = 1 - Math.exp(-2*Math.PI*1500/musicRate);
+    if (turn > 0)
+        for (const ratio of synthMetalRatios)
+        {
+            const band = synthSVF();
+            synthSVFSet(band, 3300*ratio, 90*ratio);
+            for (let i = 0; i < n; ++i)
+                other[i] += synthSVFBp(band, x[i]);
+            yield;
+        }
+    else
+    {
+        for (let i = 0, slow = 0; i < n; ++i)
+            slow += smooth*(noise() - slow), other[i] = x[i]*slow;
+        yield;
+    }
+    const count = Math.min(n, Math.round(.5*musicRate)), [own] = synthPower(x, count), [its] = synthPower(other, count), angle = Math.PI/2*.9*Math.abs(turn), a = Math.cos(angle), b = its > 0 ? Math.sin(angle)*Math.sqrt(own/its) : 0;
+    for (let i = 0; i < n; ++i)
+        x[i] = a*x[i] + b*other[i];
+    yield;
+}
+// how long it rings, times over: how far it has fallen from its loudest moment, in dB (each 10 ms by the loudest still to come, evened
+// over the 90 before), made that many times less or more. Longer: 24 dB louder at the most, and from where the recording is 40 dB down (its own
+// hiss from there) it falls on at the pace it had
+function* synthRingSteps(x, times)
+{
+    const block = Math.round(.01*musicRate), count = Math.ceil(x.length/block) + 1, fallen = new Float64Array(count + 1), even = new Float64Array(count + 1);
+    for (let b = 0; b < count; ++b)
+        fallen[b] = 10*Math.log10(synthPower(x.subarray(b*block, (b + 1)*block), Math.min(block, Math.max(0, x.length - b*block)))[0]/block + 1e-12);
+    fallen[count] = -120;
+    for (let b = count - 1; b >= 0; --b)
+        fallen[b] = Math.max(fallen[b], fallen[b + 1]);
+    const top = fallen[0];
+    for (let b = 0; b <= count; ++b)
+    {
+        let sum = 0;
+        for (let i = b - 8; i <= b; ++i)
+            sum += top - fallen[Math.max(0, i)];
+        even[b] = sum/9;
+    }
+    yield;
+    const hiss = Math.max(1, even.findIndex(v => v > 40)), more = 1/times - 1, // (even ends far under 40)
+        gainAt = b => more > 0 ? -more*even[b] : 24*(1 - Math.exp(more*Math.min(40, even[b])/24)) - 40/times/hiss*Math.max(0, b - hiss);
+    // (shorter: it ends where it is 75 dB down, over its last 5 ms)
+    const cut = more > 0 ? even.findIndex(v => v/times > 75)*block : 0, end = cut > 0 ? Math.min(x.length, cut) : x.length, out = end < x.length ? x.slice(0, end) : x;
+    for (let b = 0; b*block < end; ++b)
+    {
+        const g = 10**(gainAt(b)/20), step = (10**(gainAt(b + 1)/20) - g)/block;
+        for (let i = 0, at = b*block, n = Math.min(block, end - at); i < n; ++i)
+            out[at + i] *= g + step*i;
+        b % 64 || (yield);
+    }
+    if (end < x.length)
+        for (let i = 0, fade = Math.min(end, Math.round(.005*musicRate)); i < fade; ++i)
+            out[end - 1 - i] *= i/fade;
+    return out;
+}
+
+// a sampled type: its pack (instruments.js hands the entry), shaped by the knobs, or its fallback voice
+const synthSampledSteps = (type, fallback) => function* (k, pitch, seconds, velBucket = 2, rev, pack)
+{
+    return yield* (pack ? synthShapedSteps(synthShapes[type], k, pitch, pack.pack, velBucket, seconds) : fallback(k, pitch, seconds, velBucket, rev));
 };
 
 // OVERNIGHT 24: A PERSON'S OWN SOUND (own.js; its pack is registered by musicRegisterOwn, without it a voice of ours stands in). Its knobs: start, how far
@@ -2946,8 +3115,8 @@ const synthLeadSoftHz = (k, pitch) =>
     return Math.min(5000*(1 + 5*o), Math.max(5000*(1 - 5*o), cap));
 };
 
-// the FM piano's softening corner (overnight 12): its tone knob moves it, an octave a half turn: 5300 Hz at .5 (4000 until overnight 19)
-// (every style's fmpiano plays .5), 2000 at 0. The Lo-fi Rhodes lead, heard harsh, plays it darker. tests/harshness-fix.test.js
+// the FM piano's softening corner (overnight 12): its tone knob moves it, an octave a half turn: 2650 Hz at 0, 5300 at .5 (4000 until
+// overnight 19) and no higher over it, where synthShapes lifts the highs instead. Every style plays it under .5: heard harsh, brighter
 // (overnight 19: a harder touch opens it, as the recording's own hard layer did, without that layer's bark: see synthFmSteps)
 const synthFmTouch = [.75, .87, 1, 1.12], synthFmSoftHz = (k, pitch, velBucket = 2) => 5300*2**(2*Math.min(.5, (k && k[0] != null ? k[0] : .5)) - 1)*synthFmTouch[velBucket];
 
@@ -2956,7 +3125,7 @@ const synthFmTouch = [.75, .87, 1, 1.12], synthFmSoftHz = (k, pitch, velBucket =
 // Jazz-hop, Techno and Ambient, which no setting could take away. tests/voices19.test.js
 const synthFmSteps = function* (k, pitch, seconds, velBucket = 2, rev, pack)
 {
-    return yield* (pack ? samplerRenderSteps(pack.pack, pitch, 0, seconds) : synthKeysSteps(k, pitch, seconds, velBucket, rev));
+    return yield* (pack ? synthShapedSteps(synthShapes.fmpiano, k, pitch, pack.pack, 0, seconds) : synthKeysSteps(k, pitch, seconds, velBucket, rev));
 };
 
 // the brass's softening corner (overnight 11, Synthwave #1): the Synthwave chorus brass, an octave over its
@@ -2989,32 +3158,32 @@ Object.assign(instrumentTypes, {
     airbed:     { drum: 1, hold: 1, knobNames: ['tone', 'movement', 'warmth'], renderSteps: synthAirBedSteps },
     drone:      { hold: 1, knobNames: ['tone', 'movement', 'depth'], renderSteps: synthDroneSteps },
     strings:    { hold: 1, knobNames: ['bright', 'swell', 'ensemble'], renderSteps: synthSoftened(synthStringsSteps, 5500) }, // (overnight 9: the tops softened, synthSoftened)
-    reese:      { hold: 1, knobNames: ['detune', 'bright', 'grit'], renderSteps: synthReeseSteps },
+    reese:      { hold: 1, glides: 1, knobNames: ['detune', 'bright', 'grit'], renderSteps: synthReeseSteps },
     woodkick:   { drum: 1, knobNames: ['tune', 'decay', 'snap'], renderSteps: synthWoodKickSteps },
     woodsnare:  { drum: 1, knobNames: ['tune', 'decay', 'snap'], renderSteps: synthWoodSnareSteps },
     woodtom:    { drum: 1, knobNames: ['tune', 'decay', 'snap'], renderSteps: synthWoodTomSteps },
     // overnight 4: a kit's sampled snare and closed hats (packs/kitsnare.mgpk, kithat.mgpk; CC0 VCSL)
-    kitsnare:    { drum: 1, sampled: 'kitsnare', knobNames: ['tune', 'decay', 'snap'], renderSteps: synthSampledSteps(synthWoodSnareSteps) },
-    kithat:      { drum: 1, sampled: 'kithat', knobNames: ['open', 'bright', 'metal'], renderSteps: synthSampledSteps(synthHatSteps) },
+    kitsnare:    { drum: 1, sampled: 'kitsnare', knobNames: ['tune', 'decay', 'snap'], renderSteps: synthSampledSteps('kitsnare', synthWoodSnareSteps) },
+    kithat:      { drum: 1, sampled: 'kithat', knobNames: ['open', 'bright', 'metal'], renderSteps: synthSampledSteps('kithat', synthHatSteps) },
     // overnight 9: sampled mallets, a kalimba, an FM electric piano and a suspended cymbal (packs/
     // vibes, marimba, kalimba, fmpiano, cymbal .mgpk; CC0 VCSL; the glock, never drawn, removed overnight 10): soft tops for the voices
     // the user rated harsh. The mallets ring until the chord changes, as the bell (overnight 11: or are damped where
     // their voice next strikes a second away, stepDamp, bake.js)
-    vibes:     { mute: 'chord', stepDamp: 1, sampled: 'vibes', knobNames: ['tone', 'length', 'shimmer'], renderSteps: synthSampledSteps(synthBellSteps) },
-    marimba:   { mute: 'chord', stepDamp: 1, sampled: 'marimba', knobNames: ['tone', 'length', 'shimmer'], renderSteps: synthSampledSteps(synthBellSteps) },
-    kalimba:   { mute: 'chord', stepDamp: 1, sampled: 'kalimba', knobNames: ['tone', 'length', 'shimmer'], renderSteps: synthSoftened(synthSampledSteps(synthBellSteps), 3500) }, // (its tines buzz: softened)
+    vibes:     { mute: 'chord', stepDamp: 1, sampled: 'vibes', knobNames: ['tone', 'length', 'shimmer'], renderSteps: synthSampledSteps('vibes', synthBellSteps) },
+    marimba:   { mute: 'chord', stepDamp: 1, sampled: 'marimba', knobNames: ['tone', 'length', 'shimmer'], renderSteps: synthSampledSteps('marimba', synthBellSteps) },
+    kalimba:   { mute: 'chord', stepDamp: 1, sampled: 'kalimba', knobNames: ['tone', 'length', 'shimmer'], renderSteps: synthSoftened(synthSampledSteps('kalimba', synthBellSteps), 3500) }, // (its tines buzz: softened)
     // (overnight 20: the recording is one whole ring, and nothing ended it at its note's end: it rings as the mallets do)
     // (its length knob, under .45: damped that soon after a note's end)
     fmpiano:   { hold: 1, mute: 'chord', stepDamp: 1, tail: k => k[1] < .45 ? .5*k[1] : Infinity, sampled: 'fmpiano', knobNames: ['tone', 'length', 'wobble'], renderSteps: synthSoftened(synthFmSteps, synthFmSoftHz) }, // (bright FM: softened)
-    suscymbal: { drum: 1, sampled: 'cymbal', knobNames: ['length', 'bright', 'metal'], renderSteps: synthSampledSteps(synthCymbalSteps) },
+    suscymbal: { drum: 1, sampled: 'cymbal', knobNames: ['length', 'bright', 'metal'], renderSteps: synthSampledSteps('suscymbal', synthCymbalSteps) },
     // overnight 10: the upright (double) bass, plucked (packs/dbass.mgpk, CC0 VSCO 2 CE), for Jazz-hop;
     // a warm woody pluck (synthUprightSteps) until its pack is registered. Monophonic: a note is
     // cut where the next begins, and damped at its own end (bake.js, mono)
     own:       { hold: 1, own: 1, sampled: 'own', knobNames: ['start', 'ring', 'soft'], renderSteps: synthOwnSteps(false, synthBellSteps) },
     ownhit:    { drum: 1, own: 1, sampled: 'own', knobNames: ['start', 'length', 'soft'], renderSteps: synthOwnSteps(true, synthWoodSnareSteps) },
-    dbass:     { mono: 1, sampled: 'dbass', knobNames: ['tone', 'length', 'pluck'], renderSteps: synthSampledSteps(synthUprightSteps) },
+    dbass:     { mono: 1, sampled: 'dbass', knobNames: ['tone', 'length', 'pluck'], renderSteps: synthSampledSteps('dbass', synthUprightSteps) },
     sbass:  { hold: 1, knobNames: ['grit', 'bite', 'release'],    renderSteps: synthBassSteps },
-    slead:  { hold: 1, glideSpan: 5, knobNames: ['tone', 'softness', 'detune'], renderSteps: synthSoftened(synthLeadSteps, synthLeadSoftHz) },
+    slead:  { hold: 1, glides: 1, glideSpan: 5, knobNames: ['tone', 'softness', 'detune'], renderSteps: synthSoftened(synthLeadSteps, synthLeadSoftHz) },
     spad:   { hold: 1, knobNames: ['bright', 'swell', 'detune'],  renderSteps: synthPadSteps },
     brass:  { hold: 1, knobNames: ['bright', 'swell', 'detune'],  renderSteps: synthSoftened(synthBrassSteps, synthBrassSoftHz) },
 
@@ -3200,7 +3369,7 @@ function songLayout(song)
     notes.sort((a, b) => a.time - b.time || a.inst - b.inst || a.pitch - b.pitch);
 
     // each pedal group's intervals (in samples already, through the section's time map): sorted, half-open, merged where they overlap
-    // (touching is a lift and a press again: docs/pass-3-contracts.md)
+    // (touching is a lift and a press again, which damps what was held)
     const pedals = {};
     for (const group in pedalSteps)
     {
@@ -3624,7 +3793,7 @@ const effectEcho = (...a) => effectRun(effectEchoSteps(...a));
 // causal (a preview is still its opening); a loop's are primed over its last half second, so
 // its seam meets, and the intro's last 10 ms ease into that state (inside the same 100 ms).
 // The buffers are processed in place (mono: the same buffer twice). Returns the fixed gain.
-const effectMasterGain = 1.3, effectLimitCeiling = .891; // (calibrated, tools/master-calibrate.js: every style's median active-span level at the starting commit's, -16.97 dBFS over seeds 1001-1040; 1.5 measured -16.09, 1.36 -16.59 (40 seeds), 1.3 -16.73 against -16.97 (seeds 1001-1010): stopped there)
+const effectMasterGain = 1.3, effectLimitCeiling = .891; // (calibrated: every style's median active-span level at the starting commit's, -16.97 dBFS over seeds 1001-1040; 1.5 measured -16.09, 1.36 -16.59 (40 seeds), 1.3 -16.73 against -16.97 (seeds 1001-1010): stopped there)
 const effectEqBands = [100, 280, 6000], effectMonoBelow = 120, effectGlueListen = 100, effectClipKnee = .8;
 function* effectMasterSteps(left, right, drive = 0, glue = 0, loudness = 0, loop = null, opts = null)
 {
@@ -4226,21 +4395,55 @@ function effectReverbAllpass(a, sum, count)
 }
 const effectReverb = (...a) => effectRun(effectReverbSteps(...a));
 
+// A CAUSAL STAGE ROUND THE LOOP: a stage over the whole mix that remembers (the tone, the dust), run so a
+// loop meets itself. loop: {start, end} for a looping bake, else null and the stage runs from the top. The
+// loop starts in the state its own last `warm` samples leave (run first, on a copy), not in silence's or
+// the intro's; the step that makes where the intro meets it is eased into the intro's last 10 ms, as the
+// master's EQ does (effectMasterSteps).
+// make(): a fresh state; run(state, left, right, from, stop): a stretch in place, right null in mono;
+// join(state, intro): what the loop's state takes from the intro's (where the dust's holds fall)
+function* effectRoundSteps(left, right, loop, warm, make, run, join)
+{
+    const mono = left == right, n = left.length, start = loop ? loop.start : 0, all = function* (state, from, to)
+    {
+        for (let at = from; at < to; at += effectSlice)
+        {
+            run(state, left, mono ? null : right, at, Math.min(to, at + effectSlice));
+            yield;
+        }
+    };
+    const state = make();
+    if (!loop || loop.end <= start)
+        return yield* all(state, 0, n);
+    const from = Math.max(start, loop.end - warm), endLeft = left.slice(from, loop.end), endRight = mono ? null : right.slice(from, loop.end), round = make();
+    for (let at = 0; at < endLeft.length; at += effectSlice)
+    {
+        run(round, endLeft, endRight, at, Math.min(endLeft.length, at + effectSlice));
+        yield;
+    }
+    yield* all(state, 0, start);
+    join && join(round, state);
+    // (the intro's own state run one sample on, onto the loop's top: what the intro was heading for)
+    const nextLeft = left.slice(start, start + 1), nextRight = mono ? null : right.slice(start, start + 1), ease = Math.min(start, Math.round(.01*musicRate));
+    start && run(state, nextLeft, nextRight, 0, 1);
+    yield* all(round, start, n);
+    for (const [b, next] of mono ? [[left, nextLeft]] : [[left, nextLeft], [right, nextRight]])
+        for (let j = 1, step = b[start] - next[0]; j <= ease; ++j)
+            b[start - j] += step*(.5 + .5*Math.cos(Math.PI*j/(ease + 1)));
+}
+
 // the master tone: a gentle lowpass over the whole mix, for a dull, warm, worn sound.
-// tone 1 is open (skipped), 0 about 1.2 kHz. Mono: pass the same buffer twice.
-function* effectToneSteps(left, right, tone)
+// tone 1 is open (skipped), 0 about 1.2 kHz. Mono: pass the same buffer twice. loop: a looping bake's (effectRoundSteps)
+function* effectToneSteps(left, right, tone, loop = null)
 {
     if (tone >= .999)
         return;
     const a = Math.exp(-2*Math.PI*1200*2**(tone*4)/musicRate);
-    let l = 0, r = 0;
-    for (let at = 0; at < left.length; at += effectSlice)
+    yield* effectRoundSteps(left, right, loop, Math.round(.1*musicRate), () => ({ l: 0, r: 0 }), (s, l, r, from, stop) =>
     {
-        const stop = Math.min(left.length, at + effectSlice);
-        l = effectToneRun(left, at, stop, a, l);
-        left == right || (r = effectToneRun(right, at, stop, a, r));
-        yield;
-    }
+        s.l = effectToneRun(l, from, stop, a, s.l);
+        r && (s.r = effectToneRun(r, from, stop, a, s.r));
+    });
 }
 
 function effectToneRun(buffer, from, stop, a, y)
@@ -4313,27 +4516,30 @@ function effectGateRun(work, from, stop, onsets, state, combs, passes, hold, clo
 // counted up from the song's top as the whole bake counts it, sample by sample (the same sums, so the same holds,
 // bit for bit), not from the window's start. (Overnight 11's review: counted from the window, every held sample of
 // a Lo-fi song's window was another one than the whole bake's, about -15 dBFS of difference all through it.)
-function* effectDustySteps(left, right, amount, start = 0)
+// loop: a looping bake's (effectRoundSteps), primed over two seconds, eight of the compressor's releases; the
+// holds are counted from the song's top through it, so a preview's are its song's
+function* effectDustySteps(left, right, amount, start = 0, loop = null)
 {
     if (!(amount > 0))
         return;
-    const mono = left == right, rate = (32000 - 10000*amount)/musicRate, levels = 2**(13 - 4*amount);
-    const lp = [synthSVF(), synthSVF()];
-    lp.forEach(f => synthSVFSet(f, 12000 - 5000*amount, .6));
+    const rate = (32000 - 10000*amount)/musicRate, levels = 2**(13 - 4*amount);
     const att = Math.exp(-1/(.01*musicRate)), rel = Math.exp(-1/(.25*musicRate)), threshold = .2, ratio = 1 + 2*amount;
-    const state = new Float64Array([1, 0, 0, 0]); // (the hold's phase, what it holds left and right, the level)
-    for (let at = 0, phase = 1; at < start; at += 1 << 20)
+    let phase = 1; // (the hold's, at the buffers' start)
+    for (let at = 0; at < start; at += 1 << 20)
     {
         for (let i = at, stop = Math.min(start, at + (1 << 20)); i < stop; ++i)
             (phase += rate) >= 1 && (phase -= 1);
-        state[0] = phase;
         yield;
     }
-    for (let at = 0; at < left.length; at += effectSlice)
+    const make = () =>
     {
-        effectDustyRun(left, right, at, Math.min(left.length, at + effectSlice), state, rate, levels, lp[0], lp[1], att, rel, threshold, ratio);
-        yield;
-    }
+        const lp = [synthSVF(), synthSVF()];
+        lp.forEach(f => synthSVFSet(f, 12000 - 5000*amount, .6));
+        return { lp, held: new Float64Array([phase, 0, 0, 0]) }; // (the hold's phase, what it holds left and right, the level)
+    };
+    yield* effectRoundSteps(left, right, loop, 2*musicRate, make,
+        (s, l, r, from, stop) => effectDustyRun(l, r || l, from, stop, s.held, rate, levels, s.lp[0], s.lp[1], att, rel, threshold, ratio),
+        (round, intro) => round.held[0] = intro.held[0]);
 }
 
 function effectDustyRun(left, right, from, stop, state, rate, levels, lpL, lpR, att, rel, threshold, ratio)
@@ -4755,7 +4961,8 @@ function effectMixBlock(from, end, outL, outR, gains, left, right, sendLeft, sen
 // parts that duck on it, a silent hat still chokes the open one, a silent piano still holds the pedal, and
 // the tail is as long. So the bake is the whole song's mix less those parts, every other track the same (read
 // from the instrument cache: a mute renders nothing), through the same master. (Only a song past its work
-// budgets, a hostile file, can differ more: a silent part spends none.)
+// budgets can differ more, as a silent part spends none: a made-up file, never a song the generator writes. See
+// THE WORK BUDGETS.)
 
 // A WINDOW (options.from, with options.until and an ending, overnight 11): the whole bake's samples from
 // `from` to `until` alone, quickly, for the bench to hear a mute at once wherever the song is playing
@@ -4776,15 +4983,21 @@ const musicWindowWarm = 3, musicWindowGrid = 256;
 // works one part instead of every part, and only that part's echo and reverb from before the warm-up are missing.
 // The mix must be of the same song (the bench checks), heard with the same options.
 
-// PREMASTER (options.premaster, for tests): the mix before the master bus (musicFinishSteps), with its tail.
+// PREMASTER (options.premaster, for zzfxm.js and tests): the mix before the master's work on it (musicFinishSteps), with
+// an ending's tail (a looping bake's is folded onto its loop by then).
 // KEEPMIX (options.keepMix, a whole bake's): the result also holds mix, a copy of that, and silence.
 
-// returns {samples, layout, song, gain}: the audio ([left, right], or [mono]), the note
-// list it was made from, the validated song and the finish's gain
+// returns {samples, layout, song, gain, dropped}: the audio ([left, right], or [mono]), the note
+// list it was made from, the validated song, the finish's gain, and how many notes the work budgets
+// left out (0 but for a hostile file: musicBakeSteps, THE WORK BUDGETS)
 // options.renders: a Map to keep note renders in from one bake to the next (a preview's,
 // then its whole song's; a song, then the song with new drums), up to musicRenderKeep
 // samples (or the Map's own keep_). A render taken from it is the one this bake would have made.
 const musicRenderKeep = 8e6;
+
+// the most samples a bake mixes, note by note, and the part of each work budget no other instrument
+// can take from one (musicBakeSteps, THE WORK BUDGETS)
+const musicMixBudget = 1e9, musicBudgetShare = 1/32;
 
 // THE INSTRUMENT CACHE (overnight 4): options.stems, a
 // Map that keeps each instrument's finished track (its notes rendered and its own effects run:
@@ -4957,7 +5170,7 @@ function musicMixGains(curves, instrument, mono, offset = 0, sign = 1)
     return gains;
 }
 
-// THE PEDAL (Pass 3, docs/pass-3-contracts.md): when a damped note of an instrument in a
+// THE PEDAL (Pass 3): when a damped note of an instrument in a
 // pedal group lets go, as a Map from layout note to sample. Key-off under a pedal already
 // down (start < off < end) holds until the pedal lifts at end; a later strike of the same
 // pitch in the group ends it there. Notes not in the map let go at their own end.
@@ -5037,6 +5250,8 @@ function musicStemKey(instrument, renderCtx, notes, release, nextChoke, kickTime
 // musicBakeSteps. A generator that yields is resumed in its slow code and its loops must be
 // entered again; a plain function runs at full speed from its first sample.
 
+// (each returns how many samples it mixed, which is what the note costs the bake's mix budget)
+
 // a render's stretch (from to end, counted from the note) into a track at a level. What falls
 // past the track's end is dropped
 function musicAdd(work, time, samples, amp, from, end)
@@ -5044,6 +5259,7 @@ function musicAdd(work, time, samples, amp, from, end)
     end = Math.min(end, work.length - time);
     for (let i = from; i < end; ++i)
         work[time + i] += samples[i]*amp;
+    return Math.max(0, end - from);
 }
 
 // the same under the revised damper (a table of its fall, read at speed from sustain)
@@ -5052,6 +5268,7 @@ function musicAddDamped(work, time, samples, amp, from, end, sustain, speed, dam
     end = Math.min(end, work.length - time);
     for (let i = from; i < end; ++i)
         work[time + i] += samples[i]*amp*damper[Math.round((i - sustain)*speed)];
+    return Math.max(0, end - from);
 }
 
 // a mono voice's note (overnight 10): whole until its end (damped over endFade) or the next
@@ -5064,6 +5281,7 @@ function musicAddMono(work, time, samples, amp, end, endFade, next, nextFade)
         work[time + i] += samples[i]*amp;
     for (; i < stop; ++i)
         work[time + i] += samples[i]*amp*Math.min(i < end ? 1 : 1 - (i - end)/endFade, i < next ? 1 : 1 - (i - next)/nextFade);
+    return i;
 }
 
 // a render cut off: whole up to cut, then faded out in a line over fade
@@ -5075,6 +5293,7 @@ function musicAddCut(work, time, samples, amp, cut, fade)
         work[time + i] += samples[i]*amp;
     for (; i < end; ++i)
         work[time + i] += samples[i]*amp*(1 - (i - cut)/fade);
+    return i;
 }
 
 // a track's stretch into the mix and the sends (right: null in mono; roomLeft: null with no reverb)
@@ -5185,6 +5404,13 @@ function* musicBakeSteps(input, options = {})
         if (inst.vol && musicKickTypes.includes(inst.type))
             kickTimes.push(note.time);
     }
+    // (a looping bake hears the loop's kicks again past the song's end, so what rings over the wrap ducks on
+    // them, and the song's last moment eases out for the first. A preview's are its song's)
+    const loopSamples = layout.length - layout.loopStart, loopKicks = ending ? [] : [...new Set(kickTimes.filter(t => t >= layout.loopStart))];
+    for (let round = loopSamples; loopKicks.length && round < loopSamples + tail; round += loopSamples)
+        for (const t of loopKicks)
+            kickTimes.push(t + round);
+    kickTimes.sort((a, b) => a - b);
 
     // the pedal: when each pedalled note lets go (musicPedalReleases)
     const release = musicPedalReleases(song, layout);
@@ -5293,17 +5519,24 @@ function* musicBakeSteps(input, options = {})
         return first < before ? first : Infinity;
     };
 
-    // the most rendering and mixing a bake does, in samples: far past any song the
-    // generator writes, and a few seconds of work at worst
-    let renderBudget = Math.max(Math.min(8*length, 8e7), 24e6), mixBudget = 2e8;
-
-    for (let k = 0; k < song.instruments.length; ++k)
+    // THE WORK BUDGETS: the most rendering and mixing a bake does, in samples, so a small hostile file
+    // cannot hold a machine for minutes. The render budget is spent by each new sound's whole length, the mix
+    // budget (musicMixBudget) by what each note really mixes, up to where it is cut or damped. Both are past
+    // any song the generator writes, at any tempo and extended to five minutes. (The most measured: 70 million
+    // rendered, Ambient at 40 bpm, of 120; 340 million mixed, Lo-fi at 240 bpm, of a billion. The renders of a
+    // short song are nearly a long one's: a Piano song of under two minutes makes 38 million, of 60.)
+    // An instrument may spend all that is left but a share (musicBudgetShare of the whole) for each one
+    // still to come, and always its own share: a song over a budget loses the later notes of its
+    // hungriest parts, never the parts that happen to be baked last. How many notes were left out is
+    // the result's dropped.
+    const renderAll = Math.max(Math.min(12*length, 1.2e8), 48e6), renderShare = renderAll*musicBudgetShare, mixShare = musicMixBudget*musicBudgetShare;
+    let renderBudget = renderAll, mixBudget = musicMixBudget, dropped = 0;
+    const all = song.instruments.map((instrument, k) => ({ k, instrument, sign: signOf(k), notes: [] }));
+    for (const note of layout.notes)
+        note.time < length && all[note.inst].notes.push(note);
+    const parts = all.filter(({ notes, instrument, sign }) => notes.length && instrument.vol && sign);
+    for (const [turn, { k, instrument, sign, notes }] of parts.entries())
     {
-        const instrument = song.instruments[k], notes = layout.notes.filter(n => n.inst == k && n.time < length);
-        const sign = signOf(k);
-        if (!notes.length || !instrument.vol || !sign)
-            continue;
-
         // the notes. A held note is rendered no longer than the buffer has room for; each
         // render is kept only until its last note, and the bake as a whole renders and mixes
         // no more than its budgets (a small hostile file can ask for hours of sound)
@@ -5357,9 +5590,12 @@ function* musicBakeSteps(input, options = {})
         const stemKey = stems && musicStemKey(instrument, renderCtx, notes, release, nextChoke, kickTimes, layout, length, muteChanges, curves.cutoffKey,
             monoVoice ? time => nextMono(k, time) : null, curves.hpKey);
         let stem = stemKey && stems.get(stemKey);
-        if (stem && (stem.render >= renderBudget || stem.mix >= mixBudget))
+        // (what this instrument may spend: down to these the budgets may fall)
+        const later = parts.length - 1 - turn, renderStop = Math.min(renderBudget - renderShare, later*renderShare),
+            mixStop = Math.min(mixBudget - mixShare, later*mixShare);
+        if (stem && (stem.render >= renderBudget - renderStop || stem.mix >= mixBudget - mixStop))
             stem = undefined; // (a fresh bake would have run out part way: render it as one)
-        const budgetBefore = [renderBudget, mixBudget];
+        const budgetBefore = [renderBudget, mixBudget], droppedBefore = dropped;
         if (stem)
         {
             stems.delete(stemKey), stems.set(stemKey, stem); // (the newest last)
@@ -5382,12 +5618,20 @@ function* musicBakeSteps(input, options = {})
             (rev2 ? '|r2|' + instrumentVoiceMode(instrument, renderCtx) : '') + (instrument.glide ? '|gl' + instrument.glide : '');
         for (const note of stem ? [] : notes)
         {
+            if (mixBudget <= mixStop)
+            {
+                ++dropped; // past the budget (see THE WORK BUDGETS)
+                continue;
+            }
             const key = keyOf(note) + glideKey(note);
             let samples = renders.get(key);
             if (!samples)
             {
-                if (renderBudget <= 0 || mixBudget <= 0)
-                    continue; // past the budget: the rest of this song's new sounds are silent
+                if (renderBudget <= renderStop)
+                {
+                    ++dropped; // past the budget: this instrument's new sounds are silent from here
+                    continue;
+                }
                 const kept = shared && sound + '|' + note.pitch + '|' + held(note) + (rev2 ? '|' + bucket(note) : '') + glideKey(note);
                 samples = shared && shared.get(kept);
                 if (samples)
@@ -5397,8 +5641,9 @@ function* musicBakeSteps(input, options = {})
                     samples = yield* instrumentRenderSteps(instrument, note.pitch, held(note)/musicRate, bucket(note), renderCtx, glideFrom.get(note));
                     if (shared)
                     {
-                        shared.set(kept, samples);
-                        shared.size_ = (shared.size_ || 0) + samples.length;
+                        // (another bake running between this one's slices may have kept the same render: it is replaced, and counted once)
+                        shared.size_ = (shared.size_ || 0) - (shared.get(kept) || []).length + samples.length;
+                        shared.delete(kept), shared.set(kept, samples);
                         for (const [k, s] of shared)
                         {
                             if (shared.size_ <= (shared.keep_ || musicRenderKeep))
@@ -5424,27 +5669,27 @@ function* musicBakeSteps(input, options = {})
                 uses.set(dark, uses.get(dark) - 1);
                 uses.get(dark) || renders.delete(dark);
             }
-            mixBudget -= samples.length;
             // the note's amplitude: its velocity, and its section's dynamics (if any)
             const amp = note.gain === undefined ? note.vel : note.vel*note.gain;
+            let mixed; // how many samples of it were mixed
             if (damper)
             {
                 // the revised damper: held until the key (or the pedal) lets go, then a
                 // raised-cosine fall
                 const sustain = release.has(note) ? release.get(note) - note.time : note.length, fall = damperOf(note.pitch),
                     end = Math.min(samples.length, sustain + fall), hold = Math.min(end, sustain), speed = damperMax/fall;
-                musicAdd(work, note.time, samples, amp, 0, hold);
-                musicAddDamped(work, note.time, samples, amp, hold, end, sustain, speed, damper);
+                mixed = musicAdd(work, note.time, samples, amp, 0, hold) +
+                    musicAddDamped(work, note.time, samples, amp, hold, end, sustain, speed, damper);
             }
             else if (damp)
             {
                 // the damper: the whole ring, faded out over 120 ms from the note's end (or
                 // where the pedal lets it go)
                 const sustain = release.has(note) ? release.get(note) - note.time : note.length;
-                musicAddCut(work, note.time, samples, amp, sustain, fade);
+                mixed = musicAddCut(work, note.time, samples, amp, sustain, fade);
             }
             else if (monoVoice)
-                musicAddMono(work, note.time, samples, amp, note.length, monoRelease, nextMono(k, note.time) - note.time, monoFade);
+                mixed = musicAddMono(work, note.time, samples, amp, note.length, monoRelease, nextMono(k, note.time) - note.time, monoFade);
             else if (mute == 'chord' && (muteChanges.length || stepDamp))
             {
                 // overnight 5: rings until the first chord change half a beat or more after its
@@ -5455,16 +5700,17 @@ function* musicBakeSteps(input, options = {})
                 while (lo < hi) { const mid = (lo + hi) >> 1; changes[mid] < after ? lo = mid + 1 : hi = mid; }
                 const change = lo < changes.length ? Math.max(changes[lo], hold ? note.time + note.length : 0) : Infinity, step = Math.min(stepDamp ? nextStep(k, note, change) : Infinity, ringOut ? note.time + note.length + ringOut(instrument.knobs || [])*musicRate : Infinity);
                 // (overnight 11: or damped sooner, where its voice next strikes a second away)
-                step < change ? musicAddCut(work, note.time, samples, amp, step - note.time, stepFade) : musicAddCut(work, note.time, samples, amp, change - note.time, muteFade);
+                mixed = step < change ? musicAddCut(work, note.time, samples, amp, step - note.time, stepFade) : musicAddCut(work, note.time, samples, amp, change - note.time, muteFade);
             }
             else if (instrument.chokeGroup)
             {
                 // choked: cut at the group's next hit, over chokeFade
-                musicAddCut(work, note.time, samples, amp, nextChoke(instrument.chokeGroup, note.time) - note.time, chokeFade);
+                mixed = musicAddCut(work, note.time, samples, amp, nextChoke(instrument.chokeGroup, note.time) - note.time, chokeFade);
             }
             else
-                musicAdd(work, note.time, samples, amp, 0, samples.length);
-            if ((done += samples.length) > effectSlice)
+                mixed = musicAdd(work, note.time, samples, amp, 0, samples.length);
+            mixBudget -= mixed;
+            if ((done += mixed) > effectSlice)
             {
                 done = 0;
                 yield;
@@ -5499,11 +5745,12 @@ function* musicBakeSteps(input, options = {})
                 : effectPumpSteps(work, layout.beatSamples, instrument.pump));
 
         // the track kept for the next bake, if it was made whole (no budget ran out on it)
-        if (stemKey && !stem && renderBudget > 0 && mixBudget > 0)
+        if (stemKey && !stem && dropped == droppedBefore)
         {
             const entry = { track: work.slice(0, length), render: budgetBefore[0] - renderBudget, mix: budgetBefore[1] - mixBudget, bake: bakeMark };
-            stems.set(stemKey, entry);
-            stems.size_ = (stems.size_ || 0) + length;
+            // (a track another bake kept meanwhile is replaced, and counted once)
+            stems.size_ = (stems.size_ || 0) - (stems.has(stemKey) ? length : 0) + length;
+            stems.delete(stemKey), stems.set(stemKey, entry);
             for (const [k, v] of stems)
             {
                 if (stems.size_ <= (stems.keep_ || musicStemKeep))
@@ -5601,14 +5848,14 @@ function* musicBakeSteps(input, options = {})
         yield;
     }
     if (options.premaster)
-        return { samples: processed, layout, song };
+        return { samples: processed, layout, song, dropped };
     const kept = options.keepMix && !windowed && !until ? { mix: processed.map(x => x.slice()), silence: [...silence] } : {};
     const gain = yield* musicFinishSteps(...both, song, layout, !ending && !until ? { start: layout.loopStart, end } : null, base);
     if (windowed)
-        return { samples: processed.map(s => s.subarray(windowFrom - base, windowTo - base)), layout, song, gain, from: windowFrom };
+        return { samples: processed.map(s => s.subarray(windowFrom - base, windowTo - base)), layout, song, gain, dropped, from: windowFrom };
     const samples = processed.map(s => s.subarray(0, keep));
     if (!ending)
-        return { samples, layout, song, gain, ...kept };
+        return { samples, layout, song, gain, dropped, ...kept };
 
     // the ring-out: trimmed where it falls under -80 dB, the last second of it faded
     let last = keep;
@@ -5618,7 +5865,7 @@ function* musicBakeSteps(input, options = {})
     for (const s of out)
         for (let i = 0; i < fade; ++i)
             s[last - fade + i] *= .5 + .5*Math.cos(Math.PI*(i + 1)/fade);
-    return { samples: out, layout, song, gain, ...kept };
+    return { samples: out, layout, song, gain, dropped, ...kept };
 }
 
 // the master's work on a mix (in place; mono: the same buffer twice): the tone, the wobble, the dust and the master
@@ -5626,9 +5873,9 @@ function* musicBakeSteps(input, options = {})
 // looping bake, else null; base: where the buffers start in the song (a window's). Returns the master's gain.
 function* musicFinishSteps(left, right, song, layout, loop = null, base = 0)
 {
-    yield* effectToneSteps(left, right, song.master.tone);
+    yield* effectToneSteps(left, right, song.master.tone, loop);
     yield* effectWobbleSteps(left, right, song.master.wobble, layout.loopStart - base, layout.length - base);
-    yield* effectDustySteps(left, right, song.master.dusty, base);
+    yield* effectDustySteps(left, right, song.master.dusty, base, loop);
     return yield* effectMasterSteps(left, right, song.master.drive, song.master.glue || 0, song.master.loudness || 0, loop, { eq: song.master.eq });
 }
 
