@@ -84,6 +84,9 @@ void main()
 }`;
 
     let program = null, quad = null;
+    // (its clock goes round, before its numbers get too big for the shader's fine steps, after whole turns of its sine; over the last of a round the picture
+    // dissolves into the one the next opens with, as the noise does not come round: djDissolve)
+    const round = 1600*Math.PI, over = 6;
     const s = { t: 0, hA: 190, hB: 190, energy: .4, bass: 0 }, notes = [], data = new Float32Array(noteCount*3);
 
     djVisuals.push({
@@ -104,7 +107,7 @@ void main()
             const gl = djGL, dt = state.dt;
             s.energy += (state.energy - s.energy)*(1 - Math.exp(-dt*.7));
             s.bass += (state.bass - s.bass)*(1 - Math.exp(-dt*2));
-            s.t += dt*(.8 + .6*s.energy);
+            s.t = (s.t + dt*(.8 + .6*s.energy))%round;
             s.hA = djHueToward(s.hA, state.hue, 1 - Math.exp(-dt*.5));
             s.hB = djHueToward(s.hB, state.chordHue, 1 - Math.exp(-dt*.6));
             for (const n of state.struck)
@@ -128,11 +131,12 @@ void main()
             gl.useProgram(program);
             const u = program.u, at = gl.getAttribLocation(program, 'aPos');
             gl.bindBuffer(gl.ARRAY_BUFFER, quad), gl.enableVertexAttribArray(at), gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-            gl.uniform1f(u.uAspect, gl.drawingBufferWidth/gl.drawingBufferHeight), gl.uniform1f(u.uT, s.t%5000);
+            gl.uniform1f(u.uAspect, gl.drawingBufferWidth/gl.drawingBufferHeight), gl.uniform1f(u.uT, s.t);
             gl.uniform1f(u.uEnergy, s.energy), gl.uniform1f(u.uBass, s.bass);
             gl.uniform3fv(u.uFoot, djRGB(s.hB, .9, .55)), gl.uniform3fv(u.uMid, djRGB(s.hB + 38, .85, .5)), gl.uniform3fv(u.uTop, djRGB(s.hA + 80, .8, .5));
             gl.uniform3fv(u['uNote[0]'], data);
             gl.drawArrays(gl.TRIANGLES, 0, 6);
+            djDissolve(gl, (s.t - round + over)/over, () => (gl.uniform1f(u.uT, s.t - round), gl.drawArrays(gl.TRIANGLES, 0, 6)));
         },
         dispose() {},
     });

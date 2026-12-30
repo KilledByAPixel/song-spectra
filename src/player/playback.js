@@ -18,8 +18,8 @@
 // (overnight 10: on a busy machine the whole bake can outlast the preview. Then the preview
 // fades out at its last bar line, and the whole song resumes FROM THAT BAR when it is ready:
 // a pause, never a jump past what was not heard. The user heard a song "just stop right in the
-// middle of the verse"; tools/quickstart-check.js measures it under CPU throttling. The
-// preview is sized with a margin, from the rate this machine baked the last preview at.)
+// middle of the verse". The preview is sized with a margin, from the rate this machine baked the
+// last preview at.)
 //
 // A WINDOW (options.window, with quick and ending; overnight 11, the bench's mute and solo): the preview is not
 // the song's opening but a few seconds from quickBeat on (bake.js A WINDOW: the whole bake's samples there, its
@@ -188,8 +188,7 @@ function musicLoad(input, options = {})
                 catch (e)
                 {
                     // a bake that fails stops here, once: it is never stepped again
-                    music.error = e;
-                    options.onerror && options.onerror(e);
+                    failed(e);
                     break;
                 }
                 if (s.done)
@@ -210,7 +209,11 @@ function musicLoad(input, options = {})
             if (other && other.playing && audio() && context.state == 'running' && (music.ready || preview))
             {
                 buffered();
-                const at = context.currentTime + musicLead, offset = Math.max(0, other.timeAt(at) + shift*plan.beatSamples/musicRate);
+                const at = context.currentTime + musicLead;
+                let offset = Math.max(0, other.timeAt(at) + shift*plan.beatSamples/musicRate);
+                // (it goes round its loop if the other did, which may be past the loop's end for now: songTime)
+                other.goesRound && (around = round);
+                music.ready && (offset = wrapped(offset));
                 from = offset*musicRate/plan.beatSamples;
                 if (music.ready || canPreview())
                     return other.stop(musicFollowFade, at), follow(at, offsetOf(from));
@@ -224,6 +227,7 @@ function musicLoad(input, options = {})
         {
             wanted = started = 0;
             held = resuming = around = null;
+            waitForContext(false);
             fadeOut(fade, at ?? (context && context.currentTime));
         },
 
@@ -257,8 +261,14 @@ function musicLoad(input, options = {})
                 fadeOut(musicFollowFade, at), follow(at, offset);
             }
             else if (started)
-                goRound(songTime(context.currentTime));
+            {
+                const t = songTime(context.currentTime);
+                around && t >= around.to ? around = round : goRound(t); // (past the old loop's end for now, it goes round the new one too)
+            }
         },
+
+        // whether this play goes round its loop
+        get goesRound() { return !!around; },
 
         // an ending played to its last sample
         get ended() { return ending && !around && !!started && music.ready && context.currentTime - startTime >= music.samples[0].length/musicRate; },
@@ -269,6 +279,10 @@ function musicLoad(input, options = {})
             volume = Math.min(4, Math.max(0, +v || 0));
             gain && (gain.gain.value = volume);
         },
+
+        // when what is baked of this play runs out and it goes silent (a preview's last bar line, a time of the context), if the
+        // rest is never baked (a page playing one song after another goes on to the next: dj.js); undefined with the whole song baked
+        get runsOutAt() { return started && held ? held.time : undefined; },
 
         // where the music is, in seconds from the song's top and in beats; 0 when stopped
         get time() { return started ? songTime(context.currentTime) : 0; },
@@ -294,7 +308,9 @@ function musicLoad(input, options = {})
         // a moment ahead, until the moment it does (resuming): the time never runs backwards)
         const r = resuming && at < resuming.until ? resuming : null,
             t = r ? Math.max(0, r.at - Math.max(0, r.time - at)) : held && at >= held.time ? held.at : Math.max(0, at - startTime);
-        return ending ? wrapped(t) : t < seconds ? t : loopSeconds + (t - loopSeconds)%(seconds - loopSeconds);
+        // (a preview cannot go round a loop, as it may not hold the loop's start: it sounds on past the loop's end, and the time with it, until the whole song
+        // takes over, in the loop, where it would be by then. The time alone went back at the loop's end)
+        return ending ? music.ready ? wrapped(t) : t : t < seconds ? t : loopSeconds + (t - loopSeconds)%(seconds - loopSeconds);
     };
     // the loop a play goes round from a place on (seconds), and a place past its end, round it
     const goRound = at => around = round && at < round.to - .02 ? round : null;
@@ -304,6 +320,26 @@ function musicLoad(input, options = {})
     // song's end, the ring-out's start, and a mute clicked while it rang out played the ring-out again)
     const offsetOf = beat => Math.min(Math.max(0, beat*plan.beatSamples/musicRate || 0), (ending && music.ready ? music.samples[0].length/musicRate : seconds) - .001);
     const canPreview = () => !!preview && offsetOf(from) >= music.previewFrom && offsetOf(from) < music.preview - 1;
+
+    const failed = e =>
+    {
+        music.error = e;
+        options.onerror ? options.onerror(e) : console.warn(e); // (never lost without a word)
+    };
+    // what is baked taken up by the play there is; false if it cannot be (no memory for its sound): a failure too
+    const takenUp = f =>
+    {
+        try
+        {
+            f();
+            return true;
+        }
+        catch (e)
+        {
+            failed(e);
+        }
+        return false;
+    };
 
     // the preview is baked: a play waiting starts on it, and the whole song bakes next; or, if
     // this machine is baking too slowly for the whole song to be ready before the preview runs
@@ -327,7 +363,7 @@ function musicLoad(input, options = {})
         longer = !options.manual && (windowed ? more > music.preview + .5 : bakeAll > music.preview - 2 && more < seconds - 2);
         steps = musicBakeSteps(input, longer ? { ...bakeOptions, until: more*musicRate, ...windowOf(music.preview - 1) } : bakeOptions);
         options.onpreview && options.onpreview(music);
-        wanted && !started && canPreview() && start();
+        takenUp(() => wanted && !started && canPreview() && start());
     };
 
     // the longer preview is baked: one playing takes it over where it is, and the whole song
@@ -341,7 +377,7 @@ function musicLoad(input, options = {})
         music.previewFrom = windowed ? baked.from/musicRate : 0;
         music.preview = music.previewFrom + baked.samples[0].length/musicRate;
         steps = musicBakeSteps(input, bakeOptions);
-        started ? handOver(was) : wanted && canPreview() && start();
+        takenUp(() => started ? handOver(was) : wanted && canPreview() && start());
     };
 
     // the whole song is baked: one playing on the preview hands over to it where it is
@@ -349,7 +385,8 @@ function musicLoad(input, options = {})
     {
         Object.assign(music, baked, { notes: baked.layout.notes, ready: true });
         musicBakeRate = (musicBakeRate + (performance.now() - bakeStarted - putOff)/seconds)/2;
-        started ? handOver() : wanted && start();
+        if (!takenUp(() => started ? handOver() : wanted && start()))
+            return;
         preview = opening = 0; // (let go)
         options.onready && options.onready(music);
     };
@@ -387,7 +424,7 @@ function musicLoad(input, options = {})
     const voice = (when, offset, level) =>
     {
         const source = context.createBufferSource(), fader = context.createGain();
-        goRound(offset);
+        around && around == round || goRound(offset); // (one going round it already goes on doing so)
         if (music.ready)
         {
             source.buffer = buffered();
@@ -446,10 +483,11 @@ function musicLoad(input, options = {})
     // sounding and the context is running
     const begin = () =>
     {
+        context.state == 'running' && waitForContext(false);
         if (!wanted || started || context.state != 'running' || !music.ready && !canPreview())
             return;
         buffered();
-        const offset = offsetOf(from), at = context.currentTime;
+        const offset = music.ready ? wrapped(offsetOf(from)) : offsetOf(from), at = context.currentTime;
         started = 1, stall = 0, resuming = null;
         startTime = at - offset;
         const v = voice(at, offset, 1);
@@ -480,7 +518,7 @@ function musicLoad(input, options = {})
         // the preview ran out and faded at a bar line: the song picks up from that bar
         if (held && at >= held.time)
         {
-            const from = wrapped(held.at);
+            const from = music.ready ? wrapped(held.at) : held.at;
             stall += at - held.time; // (counted to the resume moment: music.stalled takes off what is still to come)
             resuming = { at: from, time: held.time, until: at };
             fadeOut(.015, at);
@@ -514,6 +552,20 @@ function musicLoad(input, options = {})
 
     const unlock = () => context.resume().then(begin, () => {}); // (a refused resume waits for the next gesture)
 
+    // a play on a context not running yet waits for a gesture, or for whatever else sets it running; and lets go of the
+    // page's clicks and keys as soon as it runs, or the play is stopped (left behind, they answered a key long after:
+    // the one that paused the page's context set it running again)
+    let waiting = false;
+    const waitForContext = on =>
+    {
+        if (on == waiting)
+            return;
+        waiting = on;
+        for (const e of ['pointerdown', 'keydown'])
+            on ? addEventListener(e, unlock) : removeEventListener(e, unlock);
+        on ? context.addEventListener('statechange', begin) : context.removeEventListener('statechange', begin);
+    };
+
     // the audio objects, made once (true)
     const audio = () =>
     {
@@ -535,9 +587,8 @@ function musicLoad(input, options = {})
             begin();
         else
         {
+            waitForContext(true);
             unlock();
-            for (const e of ['pointerdown', 'keydown'])
-                addEventListener(e, unlock, { once: true });
         }
     };
 

@@ -115,7 +115,10 @@ void main()
 }`;
 
     let program = null, quad = null;
-    const s = { flow: 0, t: 0, rot: 0, hA: 190, hB: 190, hC: 300, ring: 2, ringKick: 0, kickPrev: 0, bass: 0, energy: .5 };
+    // (the flight goes round, at 1000, before its numbers get too big for the shader's fine steps. The rings and the sines come round with it, whole turns
+    // of theirs; the noise does not, so over the last of a round the picture dissolves into the one the next opens with: djDissolve)
+    const round = 1000, over = 4, turns = 200*Math.PI;
+    const s = { flow: 0, t: 0, back: 0, rot: 0, hA: 190, hB: 190, hC: 300, ring: 2, ringKick: 0, kickPrev: 0, bass: 0, energy: .5 };
 
     djVisuals.push({
         id: 'tunnel', name: 'Tunnel', gl: true, suits: ['techno', 'dnb', 'house'], maxPixels: 1.4e6,
@@ -140,6 +143,8 @@ void main()
             s.bass += (state.bass - s.bass)*(1 - Math.exp(-dt*(state.bass > s.bass ? 14 : 4)));
             s.flow += dt*(.18 + .85*s.energy + .25*state.kick);
             s.t += dt;
+            s.flow < round - over && (s.back = Math.floor(s.t/turns)*turns);
+            s.flow >= round && (s.flow -= round, s.t -= s.back);
             s.rot += dt*(.03 + .05*s.energy);
             s.hA = djHueToward(s.hA, state.hue, 1 - Math.exp(-dt*.8));
             s.hB = djHueToward(s.hB, state.chordHue + 30, 1 - Math.exp(-dt*.9));
@@ -160,8 +165,6 @@ void main()
             gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
             const u = program.u;
             gl.uniform2f(u.uRes, gl.drawingBufferWidth, gl.drawingBufferHeight);
-            gl.uniform1f(u.uT, s.t%1000);
-            gl.uniform1f(u.uFlow, s.flow%1000);
             gl.uniform1f(u.uKick, state.kick);
             gl.uniform1f(u.uBass, Math.min(1, s.bass*1.3));
             gl.uniform1f(u.uEnergy, s.energy);
@@ -171,7 +174,9 @@ void main()
             gl.uniform3fv(u.uColA, djRGB(s.hA, .85, .42));
             gl.uniform3fv(u.uColB, djRGB(s.hB, .9, .5));
             gl.uniform3fv(u.uColC, djRGB(s.hC, .85, .55));
-            gl.drawArrays(gl.TRIANGLES, 0, 6);
+            const draw = (flow, t) => (gl.uniform1f(u.uFlow, flow), gl.uniform1f(u.uT, t), gl.drawArrays(gl.TRIANGLES, 0, 6));
+            draw(s.flow, s.t);
+            djDissolve(gl, (s.flow - round + over)/over, () => draw(s.flow - round, s.t - s.back));
         },
         dispose() {},
     });

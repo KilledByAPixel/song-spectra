@@ -35,9 +35,11 @@ const laterCount = 2;
 const leaving = []; // songs fading out: each stops when the audio clock passes its stopAt
 const trails = []; // songs stopped whose last notes are still scrolling off the screen
 // the choices of each style's last twelve songs that played, so its next one brings another tune and another opening
-// (generateFresh; handOver adds to it: a song that was drawn but never started does not count)
+// (generateFresh; handOver adds to it). The songs drawn ahead come before the next one too, so they count as long as they are
+// still to come: one let go never does
 const heardDraws = {};
-const freshSong = style => generateFresh(style, {}, heardDraws[style] || []);
+const freshSong = style => generateFresh(style, {}, [...heardDraws[style] || [],
+    ...[next, ...later].filter(e => e && e.style == style && e.song && !e.dropped).map(e => e.song.edit.draws)]);
 
 // a part's colour by its instrument type
 const typeHue = { kick: 0, snare: 28, clap: 35, hat: 52, shaker: 60, cymbal: 70, crackle: 80, tom: 15, perc: 90,
@@ -87,6 +89,11 @@ function packsPending(song)
     return out;
 }
 
+// songs that failed since one was last baked whole, and when another may be drawn (ms): at once after the first, then later
+// each time, up to ten seconds, so a device that can bake none (out of memory) is not kept busy trying
+let failures = 0, retryAt = 0;
+const retryWait = n => n < 2 ? 0 : Math.min(10, 2**(n - 2))*1e3, mayDraw = () => performance.now() >= retryAt;
+
 // a new song in one of the lit styles, baking at once
 // (a song that fails to make or bake is marked failed, and tick draws another)
 // It can start on its opening while the rest bakes (ready), so a click on start or on Next is answered in a
@@ -100,6 +107,7 @@ function bakeNext(packWait, drawn)
     const gain = context.createGain(), entry = { style, gain, music: null, ready: false, whole: false, failed: false, dropped: false };
     gain.gain.value = 0;
     gain.connect(master);
+    const fail = entry.fail = () => (entry.failed = true, retryAt = performance.now() + retryWait(++failures));
     try
     {
         entry.song = drawn ? drawn.song : freshSong(style);
@@ -112,11 +120,11 @@ function bakeNext(packWait, drawn)
             try
             {
                 entry.music = musicLoad(entry.song, { context, destination: gain, quick: true, hold: () => waits(entry), onpreview: () => entry.ready = true,
-                    onready: () => entry.ready = entry.whole = true, onerror: () => entry.failed = true });
+                    onready: () => (entry.ready = entry.whole = true, failures = 0), onerror: fail });
             }
             catch (e)
             {
-                entry.failed = true;
+                fail();
             }
         };
         const pending = packWait ? packsPending(entry.song) : [];
@@ -124,7 +132,7 @@ function bakeNext(packWait, drawn)
     }
     catch (e)
     {
-        entry.failed = true;
+        fail();
     }
     return entry;
 }
@@ -139,10 +147,11 @@ function drop(entry)
 // the songs ahead: the next, and the ones after it
 function fill()
 {
-    next && next.failed && (drop(next), next = null);
     later = later.filter(e => !e.failed || drop(e));
-    next ||= later.shift() || bakeNext();
-    while (later.length < laterCount)
+    // (one that failed with its opening baked can still play that, so it stands by until another can take its place)
+    next && next.failed && (!next.ready || later[0] && later[0].ready) && (drop(next), next = null);
+    next ||= later.shift() || (mayDraw() ? bakeNext() : null);
+    while (later.length < laterCount && mayDraw())
         later.push(bakeNext());
 }
 // whether a song's bake waits its turn: the openings ahead first, one after another, then the rest of the song playing, then
@@ -150,13 +159,14 @@ function fill()
 function waits(entry)
 {
     const ahead = [next, ...later], opening = ahead.find(e => e && !e.ready && !e.failed), at = ahead.indexOf(entry),
-        short = now && !now.whole && now.music.preview - now.music.time < musicBakeRate*now.length/1e3 + 3;
+        short = now && !now.whole && !now.failed && now.music.preview - now.music.time < musicBakeRate*now.length/1e3 + 3;
     return entry == now ? !short && !!opening : at < 0 ? false : !!short || (entry.ready ? !!opening || at > 0 || now && !now.whole : entry != opening);
 }
 
 // when a song ends: its planned end, later by any time it waited, held, for its bake (a quick start on a slow
-// machine: playback.js music.stalled; the final review), or when skip asked, on the clock (a stall must not put that off)
-const endOf = e => Math.min(e.end + (e.music.stalled || 0), e.skipAt ?? Infinity);
+// machine: playback.js music.stalled; the final review), or when skip asked, on the clock (a stall must not put that off).
+// One whose bake failed ends where its opening runs out
+const endOf = e => Math.min(e.failed ? e.music.runsOutAt ?? 0 : e.end + (e.music.stalled || 0), e.skipAt ?? Infinity);
 
 // start a baked song now, fading it in (no fade for the first)
 function begin(entry, fadeIn)
@@ -165,7 +175,14 @@ function begin(entry, fadeIn)
     const t = context.currentTime, music = entry.music, layout = music.layout || songLayout(songValidate(entry.song)),
         seconds = layout.length/musicRate, loop = (layout.length - layout.loopStart)/musicRate;
     entry.length = seconds, entry.loopStart = layout.loopStart/musicRate, entry.layout = layout;
-    music.play(0);
+    try
+    {
+        music.play(0);
+    }
+    catch (e)
+    {
+        entry.fail(); // (no memory for its sound: on to the next)
+    }
     entry.start = t, entry.fadedIn = !!fadeIn;
     // through once; only a very short song goes round its loop once more (the generator's songs, 66 seconds and up, have
     // an ending, and starting over after it sounds like a mistake)
@@ -197,7 +214,7 @@ function handOver()
     if (!next || !next.ready)
         return false;
     const old = now, t = context.currentTime;
-    paused || context.state == 'running' || context.resume(); // (in case the click's unlock is still on its way)
+    keepSound(); // (in case the click's unlock is still on its way)
     if (old)
     {
         old.gain.gain.cancelScheduledValues(t);
@@ -258,8 +275,9 @@ function drawNotesView(state)
 {
     const w = canvas.width, h = canvas.height, dpr = state.dpr, hue = state.hue;
 
-    // the room: dark, lit a little by the kick
-    glow *= .9;
+    // the room: dark, lit a little by the kick (which fades by the clock, not by the frame: a fast screen's was gone sooner)
+    glow *= .9**(state.dt*60);
+    state.calm && (glow = 0);
     const bg = c.createRadialGradient(w/2, h*.55, 0, w/2, h*.55, Math.max(w, h)*.75);
     bg.addColorStop(0, `hsl(${hue} 60% ${8 + glow*14}%)`);
     bg.addColorStop(1, '#05040a');
@@ -268,7 +286,7 @@ function drawNotesView(state)
 
     if (!now)
         return;
-    const span = 6, lead = .3, x0 = w*lead, top = h*.18;
+    const span = state.calm ? 15 : 6, lead = .3, x0 = w*lead, top = h*.18;
     c.globalCompositeOperation = 'lighter';
     // the songs fading out and stopped draw first, only the notes they had begun: those
     // scroll on off the left edge (a stopped song with none left in view is let go)
@@ -393,9 +411,12 @@ function drawSpectrum(w, h, hue, freq)
 ///////////////////////////////////////////////////////////////////////////////
 // wiring
 
+$('styles').innerHTML = styleKeys.map(k => `<button data-style=${k}>${musicStyles[k].name}</button>`).join('');
+// (the buttons stay: made anew, the one just pressed lost the keyboard's place)
 function showStyles()
 {
-    $('styles').innerHTML = styleKeys.map(k => `<button data-style=${k} class="${enabled.has(k) ? 'on' : ''}">${musicStyles[k].name}</button>`).join('');
+    for (const b of $('styles').querySelectorAll('button'))
+        b.classList.toggle('on', enabled.has(b.dataset.style));
 }
 $('styles').onclick = e =>
 {
@@ -417,16 +438,30 @@ $('styles').onclick = e =>
         try { drawFirst(); } catch (e) { first = null; }
 };
 
+// the sound as the page wants it: running, unless it is paused. A browser takes a moment over each change, drops a resume
+// made before a suspend has taken effect (Chrome), and stops the sound by itself (a phone call), so one is asked for only
+// where the two differ, and looked at again whenever the state changes, at a click or a key, and when the page is back in sight
+function keepSound()
+{
+    const running = context.state == 'running';
+    running == paused && (paused ? context.suspend() : context.resume()).catch(() => {}); // (refused: until the next of those)
+}
+context.onstatechange = keepSound;
+for (const type of ['pointerdown', 'keydown'])
+    addEventListener(type, keepSound);
+document.addEventListener('visibilitychange', keepSound);
+
 function start()
 {
     $('start').hidden = true;
-    context.resume();
+    document.body.classList.toggle('waiting', false);
+    keepSound();
     // (song #1 in a style no longer lit is let go: bakeNext draws from the lit ones; Overnight 11, #9)
     next = bakeNext(1.5, first && enabled.has(first.style) ? first : undefined);
     first = null;
     showSub();
     // the first song starts as soon as its opening is baked
-    const wait = setInterval(() => next.failed ? (next = bakeNext(1.5)) : next.ready && (clearInterval(wait), handOver()), 50);
+    const wait = setInterval(() => next.ready ? (clearInterval(wait), handOver()) : next.failed && mayDraw() && (drop(next), next = bakeNext(1.5)), 50);
 }
 
 function pause()
@@ -434,7 +469,7 @@ function pause()
     if (!now) // (nothing is playing yet: the first song is still on its way)
         return;
     paused = !paused;
-    paused ? context.suspend() : context.resume();
+    keepSound();
     $('pause').textContent = paused ? 'Play' : 'Pause';
     $('pause').classList.toggle('on', paused);
 }
@@ -461,7 +496,10 @@ function save()
     setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
 }
 
-const full = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+// (an iPhone's browsers have no full screen: neither the button nor its key is shown there)
+const canFull = !!document.documentElement.requestFullscreen && document.fullscreenEnabled;
+const full = () => canFull && (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}));
+$('full').hidden = $('fullkey').hidden = !canFull;
 
 // the lit styles are remembered, and so are the styles that choice has seen (djKnown): a style
 // added since (a new genre) starts lit, and a style the user switched off stays off.
@@ -490,10 +528,24 @@ $('skip').onclick = skip;
 $('full').onclick = full;
 onkeydown = e =>
 {
-    if (e.code == 'Space') { e.preventDefault(); $('start').hidden ? pause() : start(); }
+    if (e.ctrlKey || e.metaKey || e.altKey) // (the browser's own: Ctrl+F finds)
+        return;
+    // (a button the keyboard has come to answers Space itself; the start screen is one big button, and any other place is the page's)
+    const button = e.target.closest && e.target.closest('button'), ours = e.code == 'Space' && (!button || button == $('start'));
+    (ours || button && e.code == 'Enter' && e.repeat) && e.preventDefault();
+    if (e.repeat) // (a key held acts once)
+        return;
+    if (ours) $('start').hidden ? pause() : start();
     if (e.code == 'KeyN') skip();
     if (e.code == 'KeyF') full();
 };
+
+// (a button pressed with a mouse or a finger gives the keys back to the page: only the keyboard's own way to it keeps them there)
+addEventListener('click', e =>
+{
+    const button = e.detail && e.target.closest && e.target.closest('button');
+    button && button.blur();
+});
 
 // while the start screen shows: the first song is drawn and its sample packs fetched first, then
 // every other pack, so a click plays song #1 on its samples at once (start waits a moment for any
