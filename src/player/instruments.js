@@ -13,6 +13,7 @@
 //         length is ignored
 //   mono: (overnight 10) a one-shot played one note at a time, as a bass player's hand: each
 //         note rings until the next begins (cut over 20 ms) or is damped at its own end (80 ms)
+//   glides: a held voice that can slide from the note before it (instrument.glide)
 // A pitched voice's pitch 0 is A3 (220 Hz). RETUNING A VOICE CHANGES HOW EVERY SONG USING IT
 // SOUNDS, so change one only on purpose.
 //

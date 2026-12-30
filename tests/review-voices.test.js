@@ -38,3 +38,17 @@ test('the default piano over its top key is silent, not NaN, and does not take t
     const x = P.musicBake(song).samples[0];
     assert.ok(x.every(Number.isFinite) && power(x, 0, R) > 0);
 });
+
+test('a song keeps a glide only on a voice that glides', () =>
+{
+    const { instrumentRenderSteps } = require('./load.js').loadPlayer(['instrumentRenderSteps']),
+        run = steps => { for (;;) { const s = steps.next(); if (s.done) return s.value; } }, kept = [], heard = [];
+    for (const [type, t] of Object.entries(P.instrumentTypes))
+    {
+        const inst = { type, knobs: [.5, .5, .5], voiceRev: 2, glide: .5 }, plain = run(instrumentRenderSteps(inst, 0, .3, 2)), glided = run(instrumentRenderSteps(inst, 0, .3, 2, undefined, -4));
+        t.hold && plain.some((x, i) => x != glided[i]) && heard.push(type);
+        P.songValidate({ v: 1, instruments: [inst], patterns: [{ inst: 0 }], sections: [{ bars: 1 }] }).instruments[0].glide && kept.push(type);
+    }
+    assert.deepStrictEqual(kept.sort(), heard.sort());
+    assert.ok(kept.includes('slead') && kept.includes('reese'));
+});

@@ -1903,7 +1903,7 @@ Object.assign(instrumentTypes, {
     airbed:     { drum: 1, hold: 1, knobNames: ['tone', 'movement', 'warmth'], renderSteps: synthAirBedSteps },
     drone:      { hold: 1, knobNames: ['tone', 'movement', 'depth'], renderSteps: synthDroneSteps },
     strings:    { hold: 1, knobNames: ['bright', 'swell', 'ensemble'], renderSteps: synthSoftened(synthStringsSteps, 5500) }, // (overnight 9: the tops softened, synthSoftened)
-    reese:      { hold: 1, knobNames: ['detune', 'bright', 'grit'], renderSteps: synthReeseSteps },
+    reese:      { hold: 1, glides: 1, knobNames: ['detune', 'bright', 'grit'], renderSteps: synthReeseSteps },
     woodkick:   { drum: 1, knobNames: ['tune', 'decay', 'snap'], renderSteps: synthWoodKickSteps },
     woodsnare:  { drum: 1, knobNames: ['tune', 'decay', 'snap'], renderSteps: synthWoodSnareSteps },
     woodtom:    { drum: 1, knobNames: ['tune', 'decay', 'snap'], renderSteps: synthWoodTomSteps },
@@ -1928,7 +1928,7 @@ Object.assign(instrumentTypes, {
     ownhit:    { drum: 1, own: 1, sampled: 'own', knobNames: ['start', 'length', 'soft'], renderSteps: synthOwnSteps(true, synthWoodSnareSteps) },
     dbass:     { mono: 1, sampled: 'dbass', knobNames: ['tone', 'length', 'pluck'], renderSteps: synthSampledSteps('dbass', synthUprightSteps) },
     sbass:  { hold: 1, knobNames: ['grit', 'bite', 'release'],    renderSteps: synthBassSteps },
-    slead:  { hold: 1, glideSpan: 5, knobNames: ['tone', 'softness', 'detune'], renderSteps: synthSoftened(synthLeadSteps, synthLeadSoftHz) },
+    slead:  { hold: 1, glides: 1, glideSpan: 5, knobNames: ['tone', 'softness', 'detune'], renderSteps: synthSoftened(synthLeadSteps, synthLeadSoftHz) },
     spad:   { hold: 1, knobNames: ['bright', 'swell', 'detune'],  renderSteps: synthPadSteps },
     brass:  { hold: 1, knobNames: ['bright', 'swell', 'detune'],  renderSteps: synthSoftened(synthBrassSteps, synthBrassSoftHz) },
 
