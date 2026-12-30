@@ -98,3 +98,20 @@ test('every part an opening of Techno or Lo-fi names comes in before the opening
         }
     }
 });
+
+test('a root laid under Ambient\'s pads is under every voice they strike while it sounds', () =>
+{
+    let looked = 0;
+    for (const [seed, sHook] of [[41985], [42079], ...[...Array(16).keys()].map(k => [600 + k, ['amb-h8a', 'amb-h8b', 'amb-h8c'][k%3]])])
+    {
+        const s = P.musicStyles.ambient, d = s.draw({}, seeded(seed));
+        sHook && Object.assign(d, { sLoop: 'amb-l8', sHook, scale: 'minor', key: [-6, -5, -4, -3, -2][seed%5], sComp: 'amb-c4' });
+        const song = s.build(d, {}), l = P.songLayout(P.songValidate(song)), pads = l.notes.filter(n => n.inst == 6), end = n => n.step + Math.round(n.length/l.stepSamples);
+        for (const a of pads)
+            for (const b of pads)
+                if (b.pitch - a.pitch == 1 && Math.min(end(a), end(b)) - Math.max(a.step, b.step) > 2)
+                    assert.fail(`seed ${seed}: ${a.pitch} and ${b.pitch} held together at step ${Math.max(a.step, b.step)}`);
+        ++looked;
+    }
+    assert.strictEqual(looked, 18);
+});

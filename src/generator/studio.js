@@ -1340,7 +1340,9 @@ function studioBuild(t, d, pinned)
         if ((lib.ways || !parts.bass.length) && parts.chords.length && has(4) && (kind == 'break' || own))
             for (const at of new Set(parts.chords.map(x => x.step)))
             {
-                const hit = parts.chords.filter(x => x.step == at), c = chordAt(hit[0].push ? Math.floor(at/B) + 1 : at/B), pc = studioMod(c.root + key, 12), low = Math.min(...parts.chords.filter(x => x.step <= at && x.step + x.len > at).map(x => x.pitch));
+                const hit = parts.chords.filter(x => x.step == at), c = chordAt(hit[0].push ? Math.floor(at/B) + 1 : at/B), pc = studioMod(c.root + key, 12), len = Math.max(...hit.map(x => x.len));
+                // (under every voice that sounds while it does: one struck later, from a chord laid down a voice at a time, may be a half step from it)
+                const low = Math.min(...parts.chords.filter(x => x.step < at + len && x.step + x.len > at).map(x => x.pitch));
                 // (a chord rolled up from the one, note by note, by the half bar: its root may be any of them, and where none is, the first stands on it)
                 const rolled = hit.length < 2 && at%B == 0 && parts.chords.some(x => x.step > at && x.step <= at + 8) ? parts.chords.filter(x => x.step >= at && x.step <= at + 8) : null;
                 if (rolled ? rolled.some(x => studioMod(x.pitch, 12) == pc) : hit.length < 2) continue;
@@ -1353,7 +1355,7 @@ function studioBuild(t, d, pinned)
                 // (in place of the fifth, where there is one to spare: the chord gets its root, and no thicker)
                 const fifth = hit.length > 3 && hit.find(x => studioMod(x.pitch - pc, 12) == 7);
                 fifth && (parts.chords = parts.chords.filter(x => x != fifth));
-                parts.chords.push({ ...hit[0], len: Math.max(...hit.map(x => x.len)), pitch });
+                parts.chords.push({ ...hit[0], len, pitch });
             }
         // (yields, the library's: the chords leave the tune its beats. Under it their softer hits and single voices rest, where they are short; the
         // strong ones, the pushes and the first of each bar stay, so its rests are where the band speaks up. The last chorus keeps them all)
