@@ -750,17 +750,24 @@ function studioBuild(t, d, pinned)
                 b*B + at < to*B && list.push({ step: b*B + at, vel: vel*gain });
         return list;
     };
-    // the bass under its own Euclid dial: the chord's root on the dial's hits
+    // the bass under its own Euclid dial: the dial's hits, on the tones the line it was drawn with has got to (so another bass is another one there too)
     const held = lib.tie ? '1 - - - - - - - - - - - - - - -' : '1 - - - - - - - - - - - - - . .'; // (a style of held notes rings on to the next bar)
     // (a bass that holds or strikes the ones: the dial's pattern all the same, where a person has set one)
     const drone = (text, from, to, gain) => blockEuclidSetting((d.euclid || {}).bass) ? bassLine(text, from, to, gain) : overChords(text, from, to, reg.bass, gain);
     const bassLine = (text, from, to, gain = 1, over = null) =>
     {
-        const set = blockEuclidSetting((d.euclid || {}).bass);
+        const set = blockEuclidSetting((d.euclid || {}).bass), line = overChords(text, from, to, reg.bass, gain, over, bass.walk ? true : lib.inPlace ? from : false, !bass.walk && bass.leads || 0);
         if (!set)
-            return overChords(text, from, to, reg.bass, gain, over, bass.walk ? true : lib.inPlace ? from : false, !bass.walk && bass.leads || 0);
-        return drums('bass', null, from, to, gain).map((x, i, all) => ({ ...x, len: Math.min(4, (all[i + 1] ? all[i + 1].step : to*B) - x.step),
-            pitch: reg.bass[0] + studioMod(studioMod(chordAt(x.step/B).root + key, 12) - reg.bass[0], 12) }));
+            return line;
+        return drums('bass', null, from, to, gain).map((x, i, all) =>
+        {
+            // (the chord's root, until the line has struck another note of it: a step on the way to the next chord is no place to stay)
+            const c = chordAt(x.step/B), start = x.step - x.step%(split(Math.floor(x.step/B)) ? B/2 : B), root = reg.bass[0] + studioMod(studioMod(c.root + key, 12) - reg.bass[0], 12);
+            const near = line.filter(y => y.step >= start && y.step <= x.step && c.tones.slice(0, 4).includes(studioMod(y.pitch - key, 12))).pop();
+            // (none that would be held among the chords' lowest notes: an octave down)
+            const pitch = !near ? root : near.pitch > Math.min(reg.bass[1], reg.chords[0] - 5) ? near.pitch - 12 : near.pitch;
+            return { ...x, len: Math.min(4, (all[i + 1] ? all[i + 1].step : to*B) - x.step), pitch: pitch < reg.bass[0] - 3 ? root : pitch };
+        });
     };
 
     // (inPlace, the library's: a part that comes in partway joins its line at the bar the section has got to, not at its first)
@@ -1427,9 +1434,10 @@ function studioBuild(t, d, pinned)
             parts.chords = parts.chords.filter(p => !p.push || !parts.second.some(x => x.step <= p.step && x.step + x.len + 4 > p.step && [1, 11].includes(studioMod(x.pitch - p.pitch, 12))));
         parts.lead.length && (sang = parts.lead.reduce((a, b) => b.step >= a.step ? b : a).pitch);
         // (a style of held chords, tie: true: a voice that would be struck again at a bar line sounds on; so
-        // does a tone two chords share, as a player keeps that finger down. The bass holds over a root that stays, whatever moves above it)
+        // does a tone two chords share, as a player keeps that finger down. The bass holds over a root that stays, whatever moves above it; not under its
+        // Euclid dial, whose hits are all struck)
         if (lib.tie)
-            for (const slot of ['chords', 'bass', 'second'])
+            for (const slot of ['chords', 'second', ...(blockEuclidSetting((d.euclid || {}).bass) ? [] : ['bass'])])
             {
                 const held = new Map;
                 parts[slot] = parts[slot].slice().sort((a, b) => a.step - b.step).filter(x =>

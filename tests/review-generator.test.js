@@ -153,3 +153,16 @@ test('an arrangement too long for a slow tempo keeps its ending and gives up its
             assert.deepStrictEqual(arranged(P.repin(slow, { bpm: 128 })), arranged(mine), 'a faster tempo brings it all back');
         }
 });
+
+test('another bass is heard as another bass under the bass\'s Euclid dial, on the same hits', () =>
+{
+    for (const style of Object.keys(P.musicStyles).filter(k => k != 'piano'))
+        for (const [k, made] of songs(style, 4, 60).entries())
+        {
+            const dialled = P.setEuclid(made, 'bass', [5, 16, 0]), next = P.reroll(dialled, 'bass', seeded(k)), of = s => notesOf(s, 4), hits = s => of(s).map(n => n.step).join();
+            assert.strictEqual(hits(next), hits(dialled), style + ': the hits are the dial\'s');
+            assert.notDeepStrictEqual(of(next).map(n => n.pitch), of(dialled).map(n => n.pitch), style + ': nothing changed');
+            // (low, clear of the chords)
+            assert.ok(of(next).every(n => n.pitch - next.key <= P.studioLibrary[style].registers.bass[1] + 12), style);
+        }
+});
