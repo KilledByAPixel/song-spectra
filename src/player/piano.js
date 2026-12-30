@@ -148,6 +148,31 @@ const pianoRegisterGain = pitch => .175*(pitch < -24 ? 1 + Math.min(24, -24 - pi
 const pianoSynthGain = 8.2; // (the table is the recordings at their own level, about 18 dB under the sampled pack's calibrated level at every register: measured at A1 to A6, the middle velocity tier)
 const pianoVelDynamic = [0, .7, 1.3, 2];
 
+// EVEN KEYS (review of 2026-12-30): the recordings, and the table measured from them, have each key as loud as it was played and
+// as the room had it: 7.4 dB up from C#4 to A4, then 14.5 down by A5, the same at every strike. Both pianos are brought four fifths of the
+// way to one straight fall, .35 dB a semitone (level below A1), so the register's own balance and a fifth of each key's own
+// difference stay. How hard a note is struck, and how that varies from note to note, is the song's (its velocities), and not touched.
+// pianoEven: the gain for a key that is at a level (dB RMS over its first half second), 8 dB either way at the most. a3: the
+// fall's level at A3, set for each piano so that a baked Piano song is as loud as it was
+const pianoEven = (level, pitch, a3) => 10**(Math.max(-8, Math.min(8, .8*(a3 - .35*Math.max(-24, pitch) - level)))/20);
+// the table's keys' own levels: the mean of the four touches with the knobs in the middle, before this
+const pianoTableLevel = [-14.6, -14.5, -15.6, -14.9, -10.1, -14.4, -16, -14.9, -22.1, -22.5, -26, -20.4, -19.3, -22.7, -29.4, -33.6, -28.7, -37.1, -32.9, -34.5, -49.3, -47.6, -44.3];
+// a recorded key's, measured the first time it is played (its zone's other keys play it a little higher, as loud but for .2 dB a key)
+const pianoLayerLevels = new WeakMap;
+function pianoLayerLevel(layer, rate)
+{
+    let level = pianoLayerLevels.get(layer);
+    if (level === undefined)
+    {
+        const half = Math.round(.5*rate);
+        let e = 0;
+        for (let i = 0; i < half && i < layer.data.length; ++i)
+            e += layer.data[i]**2;
+        pianoLayerLevels.set(layer, level = 10*Math.log10(e/half*(layer.gain/32768)**2 + 1e-12));
+    }
+    return level;
+}
+
 function* pianoMeasuredSteps(knobs, pitch, velBucket)
 {
     const T = pianoTable, b = Math.min(3, Math.max(0, velBucket|0)), [bright, hard0, sustain] = knobs,
@@ -218,8 +243,9 @@ function* pianoMeasuredSteps(knobs, pitch, velBucket)
         lo += smooth*((seed >>> 16)/32768 - 1 - lo);
         out[t] += lo*level*Math.exp(-t/(.005*musicRate))*(t < 44 ? t/44 : 1);
     }
+    const gain = pianoSynthGain*pianoEven(pianoTableLevel[i]*(1 - wk) + pianoTableLevel[i + 1]*wk, pitch, -19.1);
     for (let t = 0; t < length; ++t)
-        out[t] *= pianoSynthGain;
+        out[t] *= gain;
     return out;
 }
 
@@ -229,7 +255,13 @@ function* pianoMeasuredSteps(knobs, pitch, velBucket)
 function* pianoRenderSteps2(knobs, pitch, seconds, velBucket = 2, rev = 2, pack)
 {
     if (pack)
-        return yield* synthShapedSteps(synthShapes.piano, knobs, pitch, pack.pack, velBucket, 0);
+    {
+        const out = yield* synthShapedSteps(synthShapes.piano, knobs, pitch, pack.pack, velBucket, 0), zone = samplerZone(pack.pack, Math.round(pitch)),
+            gain = pianoEven(pianoLayerLevel(zone.layers[pack.pack.velMap[velBucket]] || zone.layers[0], pack.pack.sampleRate), pitch, -20.4);
+        for (let i = 0; i < out.length; ++i)
+            out[i] *= gain;
+        return out;
+    }
     return yield* pianoRenderStepsPass3(knobs, pitch, seconds, velBucket);
 }
 

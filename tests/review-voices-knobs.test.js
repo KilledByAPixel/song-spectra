@@ -101,7 +101,12 @@ for (const [type, { plain, pitches, does, buckets = [0, 2] }] of Object.entries(
             if (type == 'kalimba' || type == 'fmpiano')
                 assert.deepStrictEqual(play(type, plain, pitch), play(type, plain.map((x, k) => k == 0 && type == 'fmpiano' ? x : x + .02), pitch));
             else
-                assert.deepStrictEqual(play(type, plain, pitch), P.samplerRender(pack, pitch, 2, 1));
+            {
+                const x = play(type, plain, pitch), whole = P.samplerRender(pack, pitch, 2, 1),
+                    // (the piano's keys are evened out: each its recording times one gain, tests/review-voices-piano.test.js)
+                    gain = type == 'piano' ? peakOf(x)/peakOf(whole) : 1;
+                type == 'piano' ? assert.ok(x.length == whole.length && x.every((v, i) => Math.abs(v - whole[i]*gain) < 1e-6)) : assert.deepStrictEqual(x, whole);
+            }
     });
 
     test(`${type}: any knobs, any key: clean, never much louder, no click, the same every time`, () =>
