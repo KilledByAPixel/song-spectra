@@ -12,7 +12,7 @@
 //     warm(gl) (a WebGL visual's, optional): make its programs ahead of time, so the first switch
 //     to it doesn't stall on a shader compile; the kit calls it once the page has loaded, one visual
 //     after another (djWarmAll), and a switch waits for it with the old visual still drawing.
-//   djState(): { dt (capped at .1 s), time, w, h, dpr (capped at 2), hue, freq, wave, kick (0..1,
+//   djState(): { dt (capped at .1 s; slower, with calm, under "reduce motion"), calm, time, w, h, dpr (capped at 2), hue, freq, wave, kick (0..1,
 //     decaying), bass (0..1), struck: [{ type, hue, pitch01, vel, drum, lane, inst }] (notes begun
 //     since the last frame), sounding: [the same, for notes now sounding], chordChanged,
 //     chordHue (the hue of the chord now, from the pitch classes sounding just after its change:
@@ -312,12 +312,18 @@ function djChordHue(info, t, base)
     return (base + (fifths - 6)*13 + 360)%360;
 }
 
+// "reduce motion" in the system's settings: the visuals drift at a third of their speed, follow the tune and the chords but not the drums,
+// whose light flashes, move with a slower spectrum, and change into one another slowly
+const djCalm = matchMedia('(prefers-reduced-motion: reduce)');
+
 function djState()
 {
+    const calm = djCalm.matches;
     const clock = (performance.now() + djClockSkew)/1e3;
     const dt = djS.lastClock < 0 ? 1/60 : Math.min(.1, Math.max(0, clock - djS.lastClock));
     djS.lastClock = clock;
-    djS.time += dt;
+    djS.time += calm ? dt*.35 : dt;
+    analyser.smoothingTimeConstant = calm ? .95 : .75;
     const dpr = Math.min(2, devicePixelRatio || 1);
     analyser.getByteFrequencyData(freq);
     analyser.getByteTimeDomainData(djWave);
@@ -360,8 +366,8 @@ function djState()
     paused && (djS.kick = 0);
 
     const w = Math.max(1, innerWidth*dpr|0), h = Math.max(1, innerHeight*dpr|0);
-    return djLastState = { dt, time: djS.time, w, h, dpr, hue: djS.hue, freq, wave: djWave, kick: djS.kick*(1 - .8*djS.hp), filter: { x, ring: x ? djF.ring : 0, lp: djS.lp, hp: djS.hp }, bass: bass/7/255,
-        struck: paused ? [] : struck, sounding, chordChanged: changed, chordHue: djS.chordHue, energy: djS.energy, entry: entryNow, paused };
+    return djLastState = { dt: calm ? dt*.35 : dt, calm, time: djS.time, w, h, dpr, hue: djS.hue, freq, wave: djWave, kick: calm ? 0 : djS.kick*(1 - .8*djS.hp), filter: { x, ring: x ? djF.ring : 0, lp: djS.lp, hp: djS.hp }, bass: bass/7/255,
+        struck: paused ? [] : calm ? struck.filter(n => !n.drum) : struck, sounding, chordChanged: changed, chordHue: djS.chordHue, energy: djS.energy, entry: entryNow, paused };
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -552,7 +558,7 @@ function djFrame()
     // the old visual's last frame fades out over the new one
     if (djFadeStart >= 0)
     {
-        const f = (performance.now() - djFadeStart)/350;
+        const f = (performance.now() - djFadeStart)/(state.calm ? 1500 : 350);
         f >= 1 ? (djFadeStart = -1, djFade.style.display = 'none') : djFade.style.opacity = (1 - f*f*(3 - 2*f)).toFixed(3);
     }
     djProbes.length && djProbeNow();

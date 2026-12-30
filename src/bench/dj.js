@@ -268,8 +268,9 @@ function drawNotesView(state)
 {
     const w = canvas.width, h = canvas.height, dpr = state.dpr, hue = state.hue;
 
-    // the room: dark, lit a little by the kick
-    glow *= .9;
+    // the room: dark, lit a little by the kick (which fades by the clock, not by the frame: a fast screen's was gone sooner)
+    glow *= .9**(state.dt*60);
+    state.calm && (glow = 0);
     const bg = c.createRadialGradient(w/2, h*.55, 0, w/2, h*.55, Math.max(w, h)*.75);
     bg.addColorStop(0, `hsl(${hue} 60% ${8 + glow*14}%)`);
     bg.addColorStop(1, '#05040a');
@@ -278,7 +279,7 @@ function drawNotesView(state)
 
     if (!now)
         return;
-    const span = 6, lead = .3, x0 = w*lead, top = h*.18;
+    const span = state.calm ? 15 : 6, lead = .3, x0 = w*lead, top = h*.18;
     c.globalCompositeOperation = 'lighter';
     // the songs fading out and stopped draw first, only the notes they had begun: those
     // scroll on off the left edge (a stopped song with none left in view is let go)
