@@ -2,7 +2,7 @@
 // The code review of 2026-12-30, the generator's part: what a dial, a switch or a small change does to a song.
 const test = require('node:test'), assert = require('node:assert');
 const { loadAll, seeded } = require('./load.js');
-const P = loadAll(['generate', 'reroll', 'repin', 'setEuclid', 'setFilter', 'setArrange', 'musicStyles', 'musicScales', 'studioLibrary', 'studioResolve', 'studioBar', 'studioMod', 'songValidate', 'songLayout', 'arrangeLast']);
+const P = loadAll(['generate', 'reroll', 'repin', 'setEuclid', 'setFilter', 'setArrange', 'arrangeEdit', 'arrangeOf', 'rearrange', 'mutate', 'songMaxSeconds', 'musicStyles', 'musicScales', 'studioLibrary', 'studioResolve', 'studioBar', 'studioMod', 'songValidate', 'songLayout', 'arrangeLast']);
 
 const notesOf = (song, inst) => P.songLayout(P.songValidate(song)).notes.filter(n => n.inst == inst);
 const songs = (style, count, from, pinned = {}) => [...Array(count).keys()].map(k => P.generate(style, pinned, seeded(from + k)));
@@ -114,4 +114,42 @@ test('a root laid under Ambient\'s pads is under every voice they strike while i
         ++looked;
     }
     assert.strictEqual(looked, 18);
+});
+
+const arranged = s => [s.order, s.loop, s.loopEnd];
+test('a person\'s own arrangement lives through every tempo, whatever the ending does there', () =>
+{
+    let longer = 0;
+    for (const style of Object.keys(P.musicStyles))
+        for (const made of songs(style, 6, 900, { bpm: 89 }))
+        {
+            const mine = P.setArrange(made, P.arrangeEdit(P.arrangeEdit(P.arrangeOf(made), 'copy', 1), 'move', 2, 3));
+            for (const bpm of [90, 120, 72])
+            {
+                const next = P.repin(mine, { bpm });
+                next.sections[next.sections.length - 1].bars == made.sections[made.sections.length - 1].bars || ++longer;
+                assert.ok(next.edit.draws.arrange, `${style} at ${bpm}: let go`);
+                assert.deepStrictEqual(arranged(P.repin(next, { bpm: 89 })), arranged(mine), style + ': and back');
+            }
+            assert.ok(!P.rearrange(mine, seeded(3)).edit.draws.arrange, style + ': New arrangement makes other sections');
+        }
+    assert.ok(longer > 20, 'only ' + longer + ' endings of another length');
+});
+
+test('an arrangement too long for a slow tempo keeps its ending and gives up its copies first', () =>
+{
+    for (const style of ['house', 'jazzhop', 'ambient'])
+        for (const made of songs(style, 3, 40, { bpm: 128 }))
+        {
+            const seconds = s => s.order.reduce((n, k) => n + s.sections[k].bars, 0)*240/s.bpm, last = made.order.length - 1;
+            let mine = made;
+            try { for (;;) mine = P.setArrange(mine, P.arrangeEdit(P.arrangeOf(mine), 'copy', 2)); } catch (e) { assert.match(e.message, /5 minutes|64/); }
+            const slow = P.repin(mine, { bpm: 80 }), v = P.songValidate(slow);
+            assert.ok(seconds(slow) <= P.songMaxSeconds && seconds(slow) > 200, style + ': ' + seconds(slow) + ' s');
+            assert.deepStrictEqual(arranged(v), arranged(slow), 'the player takes it as it is');
+            assert.strictEqual(slow.sections[slow.order.at(-1)].name, 'ending');
+            seconds(made)*128/80 < 280 && assert.strictEqual(new Set(slow.order).size, last + 1, style + ': a section it played once is gone');
+            assert.ok(slow.loop < slow.loopEnd && slow.loopEnd <= slow.order.length);
+            assert.deepStrictEqual(arranged(P.repin(slow, { bpm: 128 })), arranged(mine), 'a faster tempo brings it all back');
+        }
 });

@@ -49,17 +49,25 @@ function musicBuild(style, draws, pinned)
 
 // THE PERSON'S OWN ARRANGEMENT (overnight 24; draws.arrange, kept through every reroll and setting): { order, loop, loopEnd, of }: which of the song's own
 // sections plays when (a section may be there twice, or not at all), and where the loop starts and ends, as song.order, song.loop and song.loopEnd. The
-// sections themselves stay as they were made. of: the sections it was made for: a change that makes others lets it go (New arrangement does, and now
-// and then Mutate).
-const arrangeSections = song => song.sections.map(s => s.name + s.bars).join(' ');
+// sections themselves stay as they were made. of: the form it was made for, by its sections: another form lets it go (New arrangement does, and now
+// and then Mutate). How long they are does not matter: at another tempo an ending has a bar more or less, and a long song shorter sections, in the same places.
+const arrangeSections = song => [song.edit.draws.sForm, ...song.sections.map(s => s.name)].join(' ');
+const arrangeSeconds = (song, order) => order.reduce((sum, k) => sum + song.sections[k].bars, 0)*60/song.bpm*(song.beatsPerBar || 4);
 const arrangeOf = song => ({ order: song.order.slice(), loop: song.loop, loopEnd: song.loopEnd });
 function musicArranged(song)
 {
     const draws = song.edit.draws, a = draws.arrange;
-    if (a && a.of == arrangeSections(song))
-        song.order = a.order.slice(), song.loop = a.loop, song.loopEnd = a.loopEnd;
-    else
-        delete draws.arrange;
+    if (!a || a.of != arrangeSections(song))
+        return delete draws.arrange, song;
+    // (at a tempo too slow for all of it: without the last of its copies, or where it has none left the section before the last, so it still ends on its
+    // ending. The whole of it stays in the draws, and a faster tempo brings it back)
+    let now = a;
+    while (arrangeSeconds(song, now.order) > songMaxSeconds && now.order.length > 1)
+    {
+        const last = now.order.length - 1, copy = now.order.findLastIndex((k, i) => i < last && now.order.indexOf(k) < i);
+        now = arrangeEdit(now, 'delete', copy < 0 ? last - 1 : copy);
+    }
+    song.order = now.order.slice(), song.loop = now.loop, song.loopEnd = now.loopEnd;
     return song;
 }
 
@@ -77,7 +85,7 @@ function arrangeFits(song, { order })
 {
     if (order.length > songLimits.order)
         throw new Error(`no room: a song has ${songLimits.order} sections at most`);
-    if (order.reduce((sum, k) => sum + song.sections[k].bars, 0)*60/song.bpm*(song.beatsPerBar || 4) > songMaxSeconds)
+    if (arrangeSeconds(song, order) > songMaxSeconds)
         throw new Error('no room: a song is 5 minutes long at most');
 }
 
