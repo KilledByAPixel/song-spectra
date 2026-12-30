@@ -110,6 +110,16 @@ test('a play waiting for a gesture starts when the page itself sets the context 
     assert.equal(sources.length, 1), assert.equal(page.count('keydown'), 0);
 });
 
+test('a song says when what is baked of it runs out', () =>
+{
+    const { musicLoad } = loader(events()), { context } = audio(), music = musicLoad(longSong, { manual: true, quick: true, context });
+    assert.equal(music.runsOutAt, undefined);
+    context.currentTime = 5, music.play(), previewed(music);
+    assert(music.runsOutAt > 5 + music.preview - 2.5 && music.runsOutAt < 5 + music.preview, `runs out at ${music.runsOutAt} of a preview of ${music.preview}`);
+    baked(music);
+    assert.equal(music.runsOutAt, undefined, 'the whole song never does');
+});
+
 test('a loop chosen during a preview: the sound stops at its end, where the playhead goes back, and the song goes on from its start', () =>
 {
     const { musicLoad } = loader(events()), { context, sources } = audio(), music = musicLoad(longSong, { manual: true, quick: true, ending: true, context });
@@ -209,6 +219,62 @@ function started(options)
     s.loads.forEach(m => m.preview || m.opening());
     return s;
 }
+
+test('a song whose bake fails while it plays on its opening gives way to the next one', () =>
+{
+    const s = started(), first = s.dj.state.now;
+    first.music.fail();
+    s.pass(), assert.equal(s.dj.state.now, first, 'its opening is played first');
+    for (let t = 0; t < 14; t += .2) s.pass();
+    assert.notEqual(s.dj.state.now, first, 'the next song plays');
+    assert(!s.dj.state.now.failed);
+    assert(s.context.currentTime < 20);
+});
+
+test('a song playing whose bake has failed does not keep the next ones from baking', () =>
+{
+    const s = stage();
+    s.dj.start(), s.loads[0].opening(), s.pass();
+    const { now, next } = s.dj.state;
+    now.music.fail();
+    s.context.currentTime = 11.9; // (its opening nearly over)
+    assert.equal(!!s.dj.waits(next), false, 'the next song\'s opening may bake');
+});
+
+test('when every bake fails, songs are tried again at a slowing pace, and one that works plays', () =>
+{
+    const s = stage();
+    s.dj.start();
+    // (each fails as soon as it is asked to bake, for a minute)
+    for (let t = 0; t < 60; t += .2)
+        s.loads.forEach(m => m.error || m.fail()), s.pass();
+    assert(s.loads.length > 5 && s.loads.length < 25, s.loads.length + ' songs tried in a minute');
+    const tried = s.loads.length;
+    for (let t = 0; t < 12 && s.loads.length == tried; t += .2) s.pass();
+    s.loads.at(-1).opening(), s.pass();
+    assert(s.dj.state.now, 'the first that bakes plays');
+
+    // the same with a song playing: none is drawn over and over
+    const p = started();
+    p.dj.state.now.music.whole();
+    const before = p.loads.length;
+    for (let t = 0; t < 60; t += .2)
+        p.loads.forEach(m => m.ready || m.error || m.fail()), p.pass();
+    assert(p.loads.length - before < 40, p.loads.length - before + ' songs tried in a minute');
+});
+
+test('a next song whose rest fails still stands by with its opening until another is ready', () =>
+{
+    const s = started(), { now, next } = s.dj.state;
+    now.music.whole();
+    const spare = s.dj.state.later;
+    spare.forEach(e => e.ready = false);
+    next.music.fail(), s.pass();
+    assert.equal(s.dj.state.next, next, 'kept: nothing else can play yet');
+    spare[0].ready = true, s.pass();
+    assert.equal(s.dj.state.next, spare[0]);
+    assert(next.music.cancelled);
+});
 
 test('pause and the sound agree, however fast the presses and whatever the browser does', async () =>
 {

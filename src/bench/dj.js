@@ -87,6 +87,11 @@ function packsPending(song)
     return out;
 }
 
+// songs that failed since one was last baked whole, and when another may be drawn (ms): at once after the first, then later
+// each time, up to ten seconds, so a device that can bake none (out of memory) is not kept busy trying
+let failures = 0, retryAt = 0;
+const retryWait = n => n < 2 ? 0 : Math.min(10, 2**(n - 2))*1e3, mayDraw = () => performance.now() >= retryAt;
+
 // a new song in one of the lit styles, baking at once
 // (a song that fails to make or bake is marked failed, and tick draws another)
 // It can start on its opening while the rest bakes (ready), so a click on start or on Next is answered in a
@@ -100,6 +105,7 @@ function bakeNext(packWait, drawn)
     const gain = context.createGain(), entry = { style, gain, music: null, ready: false, whole: false, failed: false, dropped: false };
     gain.gain.value = 0;
     gain.connect(master);
+    const fail = () => (entry.failed = true, retryAt = performance.now() + retryWait(++failures));
     try
     {
         entry.song = drawn ? drawn.song : freshSong(style);
@@ -112,11 +118,11 @@ function bakeNext(packWait, drawn)
             try
             {
                 entry.music = musicLoad(entry.song, { context, destination: gain, quick: true, hold: () => waits(entry), onpreview: () => entry.ready = true,
-                    onready: () => entry.ready = entry.whole = true, onerror: () => entry.failed = true });
+                    onready: () => (entry.ready = entry.whole = true, failures = 0), onerror: fail });
             }
             catch (e)
             {
-                entry.failed = true;
+                fail();
             }
         };
         const pending = packWait ? packsPending(entry.song) : [];
@@ -124,7 +130,7 @@ function bakeNext(packWait, drawn)
     }
     catch (e)
     {
-        entry.failed = true;
+        fail();
     }
     return entry;
 }
@@ -139,10 +145,11 @@ function drop(entry)
 // the songs ahead: the next, and the ones after it
 function fill()
 {
-    next && next.failed && (drop(next), next = null);
     later = later.filter(e => !e.failed || drop(e));
-    next ||= later.shift() || bakeNext();
-    while (later.length < laterCount)
+    // (one that failed with its opening baked can still play that, so it stands by until another can take its place)
+    next && next.failed && (!next.ready || later[0] && later[0].ready) && (drop(next), next = null);
+    next ||= later.shift() || (mayDraw() ? bakeNext() : null);
+    while (later.length < laterCount && mayDraw())
         later.push(bakeNext());
 }
 // whether a song's bake waits its turn: the openings ahead first, one after another, then the rest of the song playing, then
@@ -150,13 +157,14 @@ function fill()
 function waits(entry)
 {
     const ahead = [next, ...later], opening = ahead.find(e => e && !e.ready && !e.failed), at = ahead.indexOf(entry),
-        short = now && !now.whole && now.music.preview - now.music.time < musicBakeRate*now.length/1e3 + 3;
+        short = now && !now.whole && !now.failed && now.music.preview - now.music.time < musicBakeRate*now.length/1e3 + 3;
     return entry == now ? !short && !!opening : at < 0 ? false : !!short || (entry.ready ? !!opening || at > 0 || now && !now.whole : entry != opening);
 }
 
 // when a song ends: its planned end, later by any time it waited, held, for its bake (a quick start on a slow
-// machine: playback.js music.stalled; the final review), or when skip asked, on the clock (a stall must not put that off)
-const endOf = e => Math.min(e.end + (e.music.stalled || 0), e.skipAt ?? Infinity);
+// machine: playback.js music.stalled; the final review), or when skip asked, on the clock (a stall must not put that off).
+// One whose bake failed ends where its opening runs out
+const endOf = e => Math.min(e.failed ? e.music.runsOutAt ?? 0 : e.end + (e.music.stalled || 0), e.skipAt ?? Infinity);
 
 // start a baked song now, fading it in (no fade for the first)
 function begin(entry, fadeIn)
@@ -439,7 +447,7 @@ function start()
     first = null;
     showSub();
     // the first song starts as soon as its opening is baked
-    const wait = setInterval(() => next.failed ? (next = bakeNext(1.5)) : next.ready && (clearInterval(wait), handOver()), 50);
+    const wait = setInterval(() => next.ready ? (clearInterval(wait), handOver()) : next.failed && mayDraw() && (drop(next), next = bakeNext(1.5)), 50);
 }
 
 function pause()

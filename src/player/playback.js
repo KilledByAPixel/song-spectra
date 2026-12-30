@@ -273,6 +273,10 @@ function musicLoad(input, options = {})
             gain && (gain.gain.value = volume);
         },
 
+        // when what is baked of this play runs out and it goes silent (a preview's last bar line, a time of the context), if the
+        // rest is never baked (a page playing one song after another goes on to the next: dj.js); undefined with the whole song baked
+        get runsOutAt() { return started && held ? held.time : undefined; },
+
         // where the music is, in seconds from the song's top and in beats; 0 when stopped
         get time() { return started ? songTime(context.currentTime) : 0; },
         // where the music will be at a time of the context (a moment ahead), in seconds; 0 when stopped
