@@ -328,7 +328,7 @@ const effectEcho = (...a) => effectRun(effectEchoSteps(...a));
 // causal (a preview is still its opening); a loop's are primed over its last half second, so
 // its seam meets, and the intro's last 10 ms ease into that state (inside the same 100 ms).
 // The buffers are processed in place (mono: the same buffer twice). Returns the fixed gain.
-const effectMasterGain = 1.3, effectLimitCeiling = .891; // (calibrated, tools/master-calibrate.js: every style's median active-span level at the starting commit's, -16.97 dBFS over seeds 1001-1040; 1.5 measured -16.09, 1.36 -16.59 (40 seeds), 1.3 -16.73 against -16.97 (seeds 1001-1010): stopped there)
+const effectMasterGain = 1.3, effectLimitCeiling = .891; // (calibrated: every style's median active-span level at the starting commit's, -16.97 dBFS over seeds 1001-1040; 1.5 measured -16.09, 1.36 -16.59 (40 seeds), 1.3 -16.73 against -16.97 (seeds 1001-1010): stopped there)
 const effectEqBands = [100, 280, 6000], effectMonoBelow = 120, effectGlueListen = 100, effectClipKnee = .8;
 function* effectMasterSteps(left, right, drive = 0, glue = 0, loudness = 0, loop = null, opts = null)
 {

@@ -69,7 +69,8 @@ const musicWindowWarm = 3, musicWindowGrid = 256;
 // works one part instead of every part, and only that part's echo and reverb from before the warm-up are missing.
 // The mix must be of the same song (the bench checks), heard with the same options.
 
-// PREMASTER (options.premaster, for tests): the mix before the master bus (musicFinishSteps), with its tail.
+// PREMASTER (options.premaster, for zzfxm.js and tests): the mix before the master's work on it (musicFinishSteps), with
+// an ending's tail (a looping bake's is folded onto its loop by then).
 // KEEPMIX (options.keepMix, a whole bake's): the result also holds mix, a copy of that, and silence.
 
 // returns {samples, layout, song, gain, dropped}: the audio ([left, right], or [mono]), the note
@@ -255,7 +256,7 @@ function musicMixGains(curves, instrument, mono, offset = 0, sign = 1)
     return gains;
 }
 
-// THE PEDAL (Pass 3, docs/pass-3-contracts.md): when a damped note of an instrument in a
+// THE PEDAL (Pass 3): when a damped note of an instrument in a
 // pedal group lets go, as a Map from layout note to sample. Key-off under a pedal already
 // down (start < off < end) holds until the pedal lifts at end; a later strike of the same
 // pitch in the group ends it there. Notes not in the map let go at their own end.

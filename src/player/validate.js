@@ -131,7 +131,7 @@ function songValidate(input)
             instrument.grit = number(x.grit, 0, 1, 0);
         if (x.pumpMode == 'kick')
             instrument.pumpMode = 'kick';
-        // Pass 3 (docs/pass-3-contracts.md): a voice revision past the first, a shared
+        // Pass 3: a voice revision past the first, a shared
         // damper pedal, and the sample pack a revised piano prefers (an approved id, never a URL)
         if (typeof x.voiceRev == 'number' && x.voiceRev >= 2)
             instrument.voiceRev = 2;
