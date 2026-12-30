@@ -86,6 +86,20 @@ test('a Lo-fi song\'s loop, saved by itself, repeats without a click', () =>
     assert.ok(larger > n/1000, `the join's step, ${join.toFixed(4)}, is passed by only ${larger} of the loop's ${n}`);
 });
 
+test('a part that ducks on the kick ducks on the loop\'s first one as on the others', () =>
+{
+    const song = { v: 1, bpm: 120, instruments: [{ type: 'akick' }, { type: 'strings', voiceRev: 2, pump: 1, pumpMode: 'kick' }],
+        patterns: [{ inst: 0, notes: [[0], [4], [8], [12]] }, { inst: 1, notes: [[0, 0, 16]] }], sections: [{ bars: 2, patterns: [0, 1] }], master: { drive: 0 } };
+    const { samples: [x], layout } = P.musicBake(song, { mono: true, premaster: true, silence: [0] }), bar = 4*layout.beatSamples, n = x.length;
+    const loudest = (at, count) => { let m = 0; for (let i = at; i < at + count; ++i) m = Math.max(m, Math.abs(x[(i + n)%n])); return m; };
+    // (the same place against the bar line inside the loop, and against the wrap)
+    for (const [from, count] of [[-44, 44], [0, 88], [88, 220], [441, 441]])
+    {
+        const inside = loudest(bar + from, count), wrap = loudest(from, count);
+        assert.ok(wrap <= 1.5*inside + 1e-3, `${(from/44.1).toFixed(0)} ms from the kick: ${wrap.toFixed(4)} at the wrap, ${inside.toFixed(4)} at the bar line`);
+    }
+});
+
 test('the generator\'s longest notes sound to their end', () =>
 {
     // (Ambient holds a chord for eight bars; the bench's slowest tempo is 40)

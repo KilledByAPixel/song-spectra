@@ -489,6 +489,13 @@ function* musicBakeSteps(input, options = {})
         if (inst.vol && musicKickTypes.includes(inst.type))
             kickTimes.push(note.time);
     }
+    // (a looping bake hears the loop's kicks again past the song's end, so what rings over the wrap ducks on
+    // them, and the song's last moment eases out for the first. A preview's are its song's)
+    const loopSamples = layout.length - layout.loopStart, loopKicks = ending ? [] : [...new Set(kickTimes.filter(t => t >= layout.loopStart))];
+    for (let round = loopSamples; loopKicks.length && round < loopSamples + tail; round += loopSamples)
+        for (const t of loopKicks)
+            kickTimes.push(t + round);
+    kickTimes.sort((a, b) => a - b);
 
     // the pedal: when each pedalled note lets go (musicPedalReleases)
     const release = musicPedalReleases(song, layout);
