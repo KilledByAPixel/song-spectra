@@ -18,8 +18,8 @@
 // (overnight 10: on a busy machine the whole bake can outlast the preview. Then the preview
 // fades out at its last bar line, and the whole song resumes FROM THAT BAR when it is ready:
 // a pause, never a jump past what was not heard. The user heard a song "just stop right in the
-// middle of the verse"; tools/quickstart-check.js measures it under CPU throttling. The
-// preview is sized with a margin, from the rate this machine baked the last preview at.)
+// middle of the verse". The preview is sized with a margin, from the rate this machine baked the
+// last preview at.)
 //
 // A WINDOW (options.window, with quick and ending; overnight 11, the bench's mute and solo): the preview is not
 // the song's opening but a few seconds from quickBeat on (bake.js A WINDOW: the whole bake's samples there, its

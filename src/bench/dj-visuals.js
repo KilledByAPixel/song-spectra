@@ -32,7 +32,7 @@
 // H hides the HUD for video (H or Esc brings it back). Remembered: djVisual, djVisualAuto.
 // Without a keyboard (Overnight 11, #4): the Hide button; then a click or a tap shows a small corner
 // button (Show controls) for djPeekMs, fading out after, and that button brings the HUD back.
-// dj.html?nogl runs without WebGL. Hooks for tools/dj-check.js: djSetVisual, djVisualId,
+// dj.html?nogl runs without WebGL. Hooks for checks: djSetVisual, djVisualId,
 // djSetAuto, djSetVideo, djProbe, djFrameStats, djClockSkew, djLastState, djMaxDt, djRenderer.
 //
 // Called from: dj.html, after dj.js; the visuals (dj-tunnel.js, dj-ring.js, dj-particles.js)
