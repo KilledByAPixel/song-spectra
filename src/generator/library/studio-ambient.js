@@ -21,7 +21,7 @@ studioLibrary.ambient =
     master: { drive: .16, echoSteps: 6, echoFeedback: .42, echoTone: .48, reverbSize: .88, reverbDamp: .4, reverbCut: .42, tone: .82, wobble: .08, loudness: -1.7, glue: .2 },
 
     // (a break with no pads wants a figure of more than a note a bar)
-    avoid: [['amb-k3', 'amb-a1'], ['amb-k3', 'amb-a3'], ['amb-k3', 'amb-a7'], ['amb-k3', 'amb-a8'], ['amb-b4', 'amb-h7a'], ...['tide', 'horizon', 'ember', 'hollow'].map(f => ['amb-i3', f]), ...['rise', 'tide', 'hollow', 'drift', 'horizon', 'ember', 'undertow', 'shore'].map(f => ['amb-h7c', f]), ['amb-h1c', 'hollow'], ['amb-b6', 'amb-c3'], ['amb-b6', 'amb-c6'], ['amb-b1', 'amb-c6'], ['amb-i6', 'hollow'], ['amb-i8', 'hollow'], ['amb-i6', 'amb-h1c'], ['amb-i6', 'amb-h4c'], ['amb-i8', 'amb-h5a']], // (the tune's opening and its first verse, twice running; a bass and a chord that both come in late; a step of the floor a semitone from the tune; a tune that waits, after an opening that waits; an opening after which the first verse has the second one's words, where another verse needs them; a tune that starts so late that its opening would be a low note alone; a call that the pads already hold)
+    avoid: [['amb-k3', 'amb-a1'], ['amb-k3', 'amb-a3'], ['amb-k3', 'amb-a7'], ['amb-k3', 'amb-a8'], ['amb-b4', 'amb-h7a'], ...['rise', 'tide', 'hollow', 'drift', 'horizon', 'ember', 'undertow', 'shore'].map(f => ['amb-h7c', f]), ['amb-h1c', 'hollow'], ['amb-b6', 'amb-c3'], ['amb-b6', 'amb-c6'], ['amb-b1', 'amb-c6'], ['amb-i6', 'hollow'], ['amb-i8', 'hollow'], ['amb-i6', 'amb-h1c'], ['amb-i6', 'amb-h4c'], ['amb-i8', 'amb-h5a']], // (a bass and a chord that both come in late; a step of the floor a semitone from the tune; a tune that waits, after an opening that waits; an opening after which the first verse has the second one's words, where another verse needs them; a tune that starts so late that its opening would be a low note alone; a call that the pads already hold)
 
     // the last bar before a chorus, one way a song and the next in the list the second time. No fill: the floor climbs, or stops, or is gone; the pads
     // open a voice at a time, or leave one voice standing; everybody breathes; or nothing is done
@@ -983,8 +983,6 @@ studioLibrary.ambient =
         { id: 'amb-i1', enter: { chords: 0, bass: 0, arp: 2 }, chords: 'hold', bass: 'hold', open: ['chords'], from: .5 },
         // the bell figure alone, then the floor, then the pads
         { id: 'amb-i2', enter: { arp: 0, bass: 1, chords: 2 }, chords: 'hold', bass: 'hold', open: ['chords', 'arp'], from: .55 },
-        // the tune at once, over held pads and a low floor
-        { id: 'amb-i3', enter: { lead: 0, chords: 0, bass: 0 }, chords: 'hold', bass: 'hold', open: ['chords'], from: .55 },
         // a low note, pads over it, the figure last
         { id: 'amb-i4', enter: { bass: 0, chords: 0, arp: 1 }, chords: 'verse', bass: 'hold', open: ['chords'], from: .45 },
         // the figure over the floor, and the pads a bar behind them
