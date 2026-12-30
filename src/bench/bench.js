@@ -618,7 +618,7 @@ function ownUse(i, name, sound)
             const drum = !!instrumentInfo(view.instruments[i]).drum, mine = ownReady(name, sound, { drum, loop: !drum && ownHasLoop(sound) }), pitch = mine.pack.pitch;
             const knobs = drum ? [0, 1, 0, .5] : [0, .3, 0, .5];
             ownKept[i] && (ownKept[i] = { pack: mine.pack.id, knobs });
-            ownChange(s => ownPut(s, row[1], mine.pack.id, knobs), `${row[0]} plays ${name}${drum ? '' : pitch === null ? sound.zones.length > 1 || sound.module ? ', tuned as its file says' : ': no clear note was heard in it, so set its tuning by ear' : ', tuned by the ' + ownNote(pitch) + ' heard in it'}. It stays in this tab; what you may do with it is up to its own licence`);
+            ownChange(s => ownPut(s, row[1], mine.pack.id, knobs), `${row[0]} plays ${name}${drum ? '' : pitch === null ? sound.zones.length > 1 || sound.module ? ', tuned as its file says' : ': no clear note was heard in it, so set its tuning by ear' : ', tuned by the ' + ownNote(pitch) + ' heard in it'}${ownIsCut(sound) ? `. It is long: only its first ${ownMaxSeconds} seconds are used` : ''}. It stays in this tab; what you may do with it is up to its own licence`);
         }
         catch (e) { status(`${name}: ${e.message}`, true); }
     });

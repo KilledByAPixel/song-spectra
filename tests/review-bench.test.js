@@ -152,6 +152,17 @@ test("a module's sounds can be heard again and again", () =>
     assert(!lit() && !row.classList.contains('on'));
 });
 
+test('a recording longer than a sound of your own may be is known to be cut', () =>
+{
+    const { ownRecording, ownIsCut } = require('../src/own.js'), of = s => ownRecording([new Float32Array(8000*s).fill(.5)], 8000, 'a.wav');
+    assert.equal(ownIsCut(of(30)), true);
+    assert.equal(ownIsCut(of(20)), false);
+    assert.equal(ownIsCut(of(3)), false);
+    // (one out of a module is cut as it is used, by the same limit)
+    assert.equal(ownIsCut({ zones: [{ data: new Int16Array(8000*21), rate: 8000 }] }), true);
+    assert.equal(ownIsCut({ zones: [{ data: new Int16Array(8000), rate: 8000 }] }), false);
+});
+
 // a page's own scripts, in the order it loads them
 const scripts = page => [...read(page).matchAll(/<script src="?([^">\s]+)/g)].map(m => m[1]);
 test('dj.html loads the built player, the built generator and then every DJ file, each once', () =>
