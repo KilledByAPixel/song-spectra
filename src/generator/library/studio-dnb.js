@@ -601,7 +601,7 @@ studioLibrary.dnb =
                     hat: 'o...o...o...o...|o...o...o...o...|o.o.o.o.o.o.o.o.|o.o.o.o.o.o.o.o.|x.o.x.o.x.o.x.o.|x.o.x.o.x.o.x.o.|x.xox.xox.xox.xo|x.xox.xox.xox.xo' } },
         // the break: kicks in pairs, ghosts that run up to the snare, the hats loose over it, and the last snare of four bars thrown late
         { id: 'dnb-p2', feel: ['liquid', 'heavy'],
-          intro:  { kick: 'X.x.......X.....', snare: '....X..o.o..X...', hat: 'x.x.x.x.x.x.x.x.' },
+          intro:  { kick: 'X.x.......X.....', snare: '....X..o.o..X...', hat: 'x.x.x.x.x.x.x.x.', perc: '..o...o...o...o.' },
           verse:  { kick: 'X.x.......X.....|X.........xX....', snare: '....X..o.o..X...|....X..o....X..o', hat: 'x.x.x.x.x.x.x.x.' },
           verse2: { kick: 'X.x.......X.....|..X.......X.....|X.x.......X.....|X.........xX....', snare: '....X..o....X..o|.o..X..o.o..X...|....X..o....X..o|....X..o.o..X.oo', hat: 'x.x.x.xox.x.x.xo', perc: '......o.......o.' },
           half:   { kick: 'X.x.............|X.x.......x.....', snare: '........X.......|........X....o.o', hat: 'x.x.x.x.x.x.x.x.', perc: '..o...o...o...o.' },
@@ -634,9 +634,9 @@ studioLibrary.dnb =
                     snare: '............x...|............x...|....x.......x...|....x.......x..o|x.......x.......|x...x...x...x...|x.x.x.x.x.x.x.x.|x.x.x.x.xoxoxoXX',
                     perc: 'xoooxoooxoooxooo',
                     hat: '......o.......o.|......o.......o.|......o.......o.|......o.......o.|......x.......x.|......x.......x.|x..x..x.x..x..x.|x..x..x.x..x..x.' } },
-        // the hard step: kick, snare, kick, snare, and a gap that hits as hard. The shaker keeps out of it until the last drop
+        // the hard step: kick, snare, kick, snare, and a gap that hits as hard. The shaker says no more than one stroke every other bar until the last drop
         { id: 'dnb-p4', feel: ['heavy', 'roller'],
-          intro:  { kick: 'X.....X...X.....', snare: '....X.......X...', hat: 'x.x.x.x.x.x.x.x.' },
+          intro:  { kick: 'X.....X...X.....', snare: '....X.......X...', hat: 'x.x.x.x.x.x.x.x.', perc: '..............x.|................' },
           verse:  { kick: 'X.....X...X.....|X.........X.....', snare: '....X.......X..o|....X..o.o..X...', hat: 'x.x.x.x.x.x.x.x.' },
           verse2: { kick: 'X.....X...X.....|X.x.......X.....', snare: '....X..o....X...|....X..o.o..X..o|....X..o....X...|....X..o....X.oo', hat: 'X.x.x.x.X.x.x.x.', perc: '..............x.|................' },
           half:   { kick: 'X.....x.........|X.....x...x.....', snare: '........X.......|........X.....oo', hat: 'x.o.x.o.x.o.x.o.', perc: '..............x.|................' },
@@ -653,7 +653,7 @@ studioLibrary.dnb =
                     hat: 'o.o.o.o.o.o.o.o.|o.o.o.o.o.o.o.o.|o.o.o.o.o.o.o.o.|o.o.o.o.o.o.o.o.|x.o.x.o.x.o.x.o.|x.o.x.o.x.o.x.o.|x.x.x.x.x.x.x.x.|x.x.x.x.x.x.x.x.' } },
         // the skipping one: the kick late in its second bar, the hats counting three, three, two, and a snare that slips a step past four
         { id: 'dnb-p5', feel: ['dream', 'roller'],
-          intro:  { kick: 'X.........X.....', snare: '....X.......X...', hat: 'x..x..x.x..x..x.' },
+          intro:  { kick: 'X.........X.....', snare: '....X.......X...', hat: 'x..x..x.x..x..x.', perc: '.......o.......o' },
           verse:  { kick: 'X.........X.....|..X.......X.....', snare: '....X.......X...|....X..o....X..o', hat: 'x..x..x.x..x..x.' },
           verse2: { kick: 'X.........X.....|..X.......X.....|X.....x...X.....|..X.......X.....', snare: '....X..o....X...|....X....o..X..o|....X..o....X...|....X..o....X.oo', hat: 'x.ox..x.x.ox..x.', perc: '.......x........|.......x.......x' },
           half:   { kick: 'X..x............|X.........x.....', snare: '........X.......|........X...o...', hat: 'x..x..x.x..x..x.', perc: '.......o.......o' },
@@ -670,7 +670,7 @@ studioLibrary.dnb =
                     hat: 'o..o..o.o..o..o.|o..o..o.o..o..o.|o..o..o.o..o..o.|o..o..o.o..o..o.|x..x..x.x..x..x.|x..x..x.x..x..x.|x.oxo.x.x.oxo.x.|x.oxo.x.x.oxo.x.' } },
         // the hats on the off beats, loud, and a kick that doubles before the last snare
         { id: 'dnb-p6', feel: ['heavy', 'dream'],
-          intro:  { kick: 'X.........X.....', snare: '....X.......X...', hat: '..x...x...x...x.' },
+          intro:  { kick: 'X.........X.....', snare: '....X.......X...', hat: '..x...x...x...x.', perc: 'o...o...o...o...' },
           verse:  { kick: 'X.........X.....|X.........XX....', snare: '....X.......X...|....X....o..X..o', hat: '..x...x...x...x.', perc: 'o...o...o...o...' },
           verse2: { kick: 'X.........X.....|X.....x...X.....|X.........X.....|X.........XX....', snare: '....X..o....X...|....X....o..X..o|....X..o....X...|....X....oo.X..o', hat: 'o.x.o.x.o.x.o.x.', perc: 'x...o...x...o...' },
           half:   { kick: 'X.........xx....|X.....x.........', snare: '........X.......|........X.....o.', hat: '..x...x...x...x.', perc: 'o...o...o...o...' },
@@ -708,7 +708,7 @@ studioLibrary.dnb =
         // the stepper: the kick walks on one and three, and everything over it canters: the hats strike each beat and the step before it, the shaker
         // the off beats between, and the ghosts come in pairs that run down to the next kick. The drop after the build puts it on all four now and then
         { id: 'dnb-p8', feel: ['roller', 'dream'],
-          intro:  { kick: 'X.......X.......', snare: '....X.......X...', hat: 'x..xx..xx..xx..x' },
+          intro:  { kick: 'X.......X.......', snare: '....X.......X...', hat: 'x..xx..xx..xx..x', perc: '..o...o...o...o.' },
           verse:  { kick: 'X.......x.......|X.......x.....x.', snare: '....X.......X...|....X.......X.oo', hat: 'x..xx..xx..xx..x', perc: '..o...o...o...o.' },
           verse2: { kick: 'X.......x.......|X.....x.x.......|X.......x.......|X.......x.x.....', snare: '....X.oo....X...|....X.......X.oo|....X.oo....X...|....X..o.o..X.oo', hat: 'x..xx.oxx..xx.ox', perc: '..x...o...x...o.' },
           half:   { kick: 'X.....x.........|X.............x.', snare: '........X.......|........X....oo.', hat: 'x..xx..xx..xx..x', perc: '..o...o...o...o.' },

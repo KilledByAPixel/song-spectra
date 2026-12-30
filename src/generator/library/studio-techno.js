@@ -445,7 +445,7 @@ studioLibrary.techno =
           break:  { hat: 'o...o...o...o...' } },
         // the roller: sixteenths like a shaker with its weight on the offs, one open hat to turn the bar, half a clap
         { id: 'tec-p2', feel: ['deep', 'dub'],
-          intro:  { kick: floor, hat: 'o.x.o.x.o.x.o.x.' },
+          intro:  { kick: floor, hat: 'o.x.o.x.o.x.o.x.', perc: '................|...........x....' },
           verse:  { kick: times(7, floor) + '|X...X...X.......', snare: '............x...', hat: 'oox.oox.oox.ooxo', perc: '................|...........x....' },
           verse2: { kick: times(7, floor) + '|X...X...X.......', snare: '............x...|....x.......x...|............x...|....x.......x..o', hat: 'ooxoooxooox.ooxo', perc: '...........x....|......x.........' },
           chorus: { kick: times(7, floor) + '|X...X...X.......', snare: '....x.......X...|....x.......X..o|....x.......X...|....x.......X.xo', hat: 'ooXoooXoooXooo.o', perc: '..............X.' },
@@ -457,7 +457,7 @@ studioLibrary.techno =
           break:  { hat: 'o.o.o.o.o.o.o.o.' } },
         // threes against the four: a rim that skips across the kick, the hats on the offs it leaves
         { id: 'tec-p3', feel: ['peak', 'dub'],
-          intro:  { kick: floor, perc: '...x..x..x..x...' },
+          intro:  { kick: floor, hat: '..x.......x...x.', perc: '...x..x..x..x...' },
           verse:  { kick: times(7, floor) + '|X...X...X..X....', snare: times(3, '............X...') + '|....x.......X...', hat: '..X..o.o..X...X.', perc: '...x..x..x..x...' },
           verse2: { kick: times(7, floor) + '|X...X...X..X....', snare: '............X...|....x.......X...', hat: 'o.X.o.o.o.X...X.', perc: '...x..x..x..x...|...x..x..x..x..x' },
           chorus: { kick: times(3, floor + '|X...X...X...X..x') + '|' + floor + '|X...X...X..X....', snare: claps, hat: 'o.X.o..oo.X...X.', perc: '...X..X..X..X...|...X..X..X..X..X' },
@@ -469,7 +469,7 @@ studioLibrary.techno =
           break:  { hat: '..o...o...o...o.' } },
         // broken: the kick keeps the first two beats and trips over the third; what follows the trip changes every bar of four
         { id: 'tec-p4', feel: ['acid', 'dub'],
-          intro:  { kick: 'X...X..X..X.....', hat: 'x.X.x.X.x.X.x.X.' },
+          intro:  { kick: 'X...X..X..X.....', hat: 'x.X.x.X.x.X.x.X.', perc: '.............x..' },
           verse:  { kick: 'X...X..X..X.....', snare: times(3, claps) + '|....X.......X..o', hat: 'x.X.x.X.x.X.x.X.', perc: '.............x..' },
           verse2: { kick: 'X...X..X..X.....|X...X..X..X...x.', snare: times(3, claps) + '|....X.......X..o', hat: 'x.Xox.X.x.X.x.X.|x.X.x.X.xoX.x.X.', perc: '.............x..|.......x........' },
           chorus: { kick: 'X...X..X..X.....|X...X..X..X...x.|X...X..X..X.....|X...X..X..X.X..x', snare: claps + '|....X.......X..o|' + claps + '|....X..o....X.xo', hat: 'x.Xox.XoxoX.x.X.|x.Xox.X.xoX.x.X.', perc: '...............X|.......X.......X|...............X|.......X........' },
@@ -481,7 +481,7 @@ studioLibrary.techno =
           break:  { hat: '..o...o...o...o.' } },
         // the gallop: two sixteenths, the second hard on the off, and an open hat only where the bar turns
         { id: 'tec-p5', feel: ['acid', 'peak'],
-          intro:  { kick: floor, hat: 'o.Xoo.Xoo.Xoo.Xo' },
+          intro:  { kick: floor, hat: 'o.Xoo.Xoo.Xoo.Xo', perc: '................|.............x..' },
           verse:  { kick: times(7, floor) + '|X...X...X.x.....', snare: claps, hat: 'o.xoo.xoo.xoo.xo', perc: '................|.............x..' },
           verse2: { kick: times(7, floor) + '|X...X...X.x.....', snare: times(3, claps) + '|....X.......X..o', hat: 'o.xoo.xoo.xoo..o', perc: '.............x..|......x......x..' },
           chorus: { kick: times(3, floor + '|X...X...X...X.o.') + '|' + floor + '|X...X...X.x.....', snare: claps, hat: 'o.Xoo.Xoo.Xoo..o', perc: '..............X.' },
@@ -493,7 +493,7 @@ studioLibrary.techno =
           break:  { hat: 'o.ooo.ooo.ooo.oo' } },
         // the bare one: a tick on the offs, and a small drum that talks to itself over two bars
         { id: 'tec-p6', feel: ['deep', 'peak'],
-          intro:  { kick: floor, hat: '..x...x...x...x.' },
+          intro:  { kick: floor, hat: '..x...x...x...x.', perc: '.......x........|...x......xx....' },
           verse:  { kick: times(7, floor) + '|X...X...X...X.x.', snare: '....x.......x...', hat: '..X...X...X...X.', perc: '.......x........|...x......xx....' },
           verse2: { kick: times(7, floor) + '|X...X...X...X.x.', snare: '....x.......x...', hat: '..X..oX...X...X.', perc: '.......x...x....|...x......xx...x' },
           chorus: { kick: times(7, floor) + '|X...X...X...X.xx', snare: claps, hat: '..X..oX...X..oX.', perc: '.......X...x....|...x.......X...x' },
@@ -505,7 +505,7 @@ studioLibrary.techno =
           break:  { hat: '......o.......o.' } },
         // the other broken one: half a bar of floor, half a bar of air
         { id: 'tec-p7', feel: ['deep', 'dub'],
-          intro:  { kick: 'X.....X.x.X.....', hat: 'o.x.o.x.o.x.o.x.' },
+          intro:  { kick: 'X.....X.x.X.....', hat: 'o.x.o.x.o.x.o.x.', perc: '..............x.' },
           verse:  { kick: times(3, 'X.....X...X.....') + '|X..X..X...X.....', snare: '....x.......X...', hat: 'o.Xo..X.o.Xo..X.', perc: '..............x.|................' },
           verse2: { kick: 'X.....X...X.....|X..X..X...X.....', snare: '....x.......X...|....x..o....X...', hat: 'ooXo..Xo.oXo..X.', perc: '..............x.|....x.........x.' },
           chorus: { kick: 'X.....X...X.....|X..X..X...X.....|X.....X...X.....|X..X..X...X..X..', snare: times(3, claps) + '|....X..o....X..X', hat: 'ooXo.oXoooXo..Xo', perc: '.............X..|....X........X..' },

@@ -166,3 +166,27 @@ test('another bass is heard as another bass under the bass\'s Euclid dial, on th
             assert.ok(of(next).every(n => n.pitch - next.key <= P.studioLibrary[style].registers.bass[1] + 12), style);
         }
 });
+
+test('another tune moves no other part\'s filter', () =>
+{
+    const curves = (s, i) => [s.instruments[i].move, s.instruments[i].phaser, s.sections.map(x => (x.auto || []).filter(a => a.inst == i))];
+    for (const [style, from] of [['synthwave', 7013], ['synthwave', 7025], ['lofi', 7000], ['lofi', 7006], ['lofi', 7008], ['house', 7004], ['house', 7032], ['house', 7058], ['jazzhop', 7022], ['jazzhop', 7024], ['jazzhop', 7058], ['techno', 7001], ['dnb', 7001], ['chiptune', 7001], ['ambient', 7001]])
+    {
+        const song = P.generate(style, {}, seeded(from)), next = P.reroll(song, 'melody', seeded(from - 7000));
+        for (const i of [0, 1, 2, 3, 4, 6])
+            assert.deepStrictEqual(curves(next, i), curves(song, i), `${style} ${from}: instrument ${i}`);
+    }
+});
+
+test('a drum an opening or a break is made of is in every pocket it may be played with', () =>
+{
+    // (the heartbeat's kick; the shaker that comes in first; what builds a Techno opening)
+    for (const [style, list, id, variant, row] of [['synthwave', 'breaks', 'syn-k2', 'break', 'kick'], ['dnb', 'intros', 'dnb-i4', 'intro', 'perc'], ['dnb', 'intros', 'dnb-i6', 'intro', 'perc'],
+        ...['tec-i1', 'tec-i2', 'tec-i3', 'tec-i4'].flatMap(id => [['techno', 'intros', id, 'intro', 'hat'], ['techno', 'intros', id, 'intro', 'perc']]), ['techno', 'intros', 'tec-i7', 'intro', 'hat']])
+    {
+        const lib = P.studioLibrary[style], layer = lib[list].find(x => x.id == id);
+        assert.ok(list == 'breaks' ? layer.drums.includes(row) : layer.enter[row] !== undefined, id);
+        for (const pocket of lib.pockets)
+            assert.ok(/[Xxo]/.test((pocket[variant] || {})[row] || ''), `${id} with ${pocket.id}: no ${row}`);
+    }
+});

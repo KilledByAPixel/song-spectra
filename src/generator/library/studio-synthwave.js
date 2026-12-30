@@ -666,7 +666,7 @@ studioLibrary.synthwave =
           chorus: { kick: 'X.....x.X.x..... | X.....x.X.....x.', snare: '....X.......X... | ....X.......X... | ....X.......X... | ....X..x....X...', hat: 'o.x.o.x.o.x.o.x.', perc: '................ | ..............xx' },
           lift:   { kick: 'X.....x.X.x...x. | X..x..x.X.x...x.', hat: 'oxoxoxoxoxoxoxox', perc: '....x.....x.x... | ....x..x..x.x.xx' },
           fill:   { kick: 'X.....x.........', snare: '....X.....X.X...', hat: '..x...x.........', perc: '........xx.x..xx' },
-          break:  { hat: '..o...o...o...o.', perc: '..............xx' },
+          break:  { kick: 'X.....x.........', hat: '..o...o...o...o.', perc: '..............xx' },
           fill2:  { kick: 'X.....x.X.......', snare: '....X.......X.X.', hat: '..x...x.........', perc: '..........x..x.x' },
           turn:   { kick: 'X.....x.X.......', snare: '....X.......X...', hat: 'o.x.o.x.o.......', perc: '..........x..xx.' },
           again:  { kick: 'X.....x.X.....x. | X.....x.X..x..x.', snare: '....X.......X... | ....X.......X..o | ....X.......X... | ....X..x....X...', perc: '................ | ..........x..x..' } },
