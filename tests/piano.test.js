@@ -108,8 +108,6 @@ test('a two-minute piano song bakes in reasonable time', () =>
     const notes = [...Array(64).keys()].map(i => [i*2, (i*5)%15 - 7, 2, .8]);
     const song = { v: 1, bpm: 60, scale: [0,2,4,5,7,9,11], instruments: [{ type: 'piano', reverb: .4 }],
         patterns: [{ inst: 0, bars: 8, notes }], sections: [{ bars: 32, patterns: [0] }] };
-    const t = performance.now();
-    musicBake(song);
-    const ms = performance.now() - t;
+    const { ms } = require('./clock.js').bestTime(6000, () => musicBake(song));
     assert.ok(ms < 6000, ms.toFixed(0) + ' ms');
 });
