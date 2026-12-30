@@ -31,63 +31,63 @@ studioLibrary.jazzhop =
     loops: [
         // the turnaround, a chord a bar; the top falls by semitones, and goes on falling through the answer: home turns blue, up to the
         // fourth, which goes minor before the dominant
-        { id: 'jaz-l1', mode: 'major', feel: ['stroll', 'bright', 'w1'], keys: [-5, -4, -3], chords: ['Imaj9', 'VI7', 'ii7', 'V9', 'Imaj9', 'I9', 'IV6+iv6', 'V9'], top: '2 1# 1 7 7 7b 6 6', verse2Top: '5 5 4 4 3 3 2 2',
-          break: ['vi7', 'II9', 'ii7', 'V9sus4'], breakTop: '5 4# 4 4',
+        { id: 'jaz-l1', mode: 'major', feel: ['stroll', 'bright', 'w1'], keys: [-5, -4, -3], chords: ['Imaj9', 'VI7', 'ii7', 'V9', 'Imaj9', 'I9', 'IV6+iv6', 'V9'], top: '2 1# 1 7 7 7b 6 6', verse2Top: '5 5 6 7 7 7b 1 2',
+          break: ['vi7', 'II9', 'ii7', 'V9sus4'], breakTop: '6 1 2 1',
           chorus: ['IVmaj9', 'iii7', 'vi7', 'ii7+V9', 'IVmaj9', 'iv6', 'iii7+VI7', 'ii7+V9'], chorusTop: '1 7 6 6 1 1 7 6',
           last: ['Imaj9', 'VI7', 'ii7', 'V9', 'iii7', 'VI7', 'ii7', 'V9'], lastTop: '2 1# 1 7 2 1# 1 7' },
         // two bars of turning, two of standing still; the last chorus stands home first, then takes the long way round
-        { id: 'jaz-l2', mode: 'major', feel: ['bright', 'w2'], keys: [-5, -4, -3], chords: ['iii7+VI7', 'ii7+V7', 'Imaj9', 'vi7'], top: '2 1 7 1', verse2Top: '5 4 3 3',
-          break: ['VI7', 'iii7', 'IVmaj9', 'iv6'], breakTop: '1# 2 3 4',
-          chorus: ['vi7', 'II9', 'IVmaj9', 'iii7', 'vi7', 'II9', 'ii7', 'V9sus4'], chorusTop: '5 4# 5 5 5 4# 4 4',
+        { id: 'jaz-l2', mode: 'major', feel: ['bright', 'w2'], keys: [-5, -4, -3], chords: ['iii7+VI7', 'ii7+V7', 'Imaj9', 'vi7'], top: '2 1 7 1', verse2Top: '5 6 7 1',
+          break: ['VI7', 'iii7', 'IVmaj9', 'iv6'], breakTop: '1# 2 1 1',
+          chorus: ['vi7', 'II9', 'IVmaj9', 'iii7', 'vi7', 'II9', 'ii7', 'V9sus4'], chorusTop: '1 6 6 7 1 1 2 1',
           last: ['iii7+VI7', 'ii7+V7', 'Imaj9', 'vi7', 'Imaj9', 'iv6+bVII9', 'iii7+VI7', 'ii7+V7'], lastTop: '2 1 7 1 2 1 7 6' },
         // the minor blues without its middle: two bars at home, then the dark dominant and the bright one. The answer comes
         // at the dominant from the lights either side of it; the last chorus has the middle
-        { id: 'jaz-l3', mode: 'minor', feel: ['blue', 'w3'], keys: [-4, -3, -2], chords: ['i7', 'i11', 'VI7', 'V7', 'i7', 'VImaj9', 'bIImaj9', 'V7'], top: '5 5 5b 4 5 7 6 4', verse2Top: '3 3 3 2 1 1 1 7#',
+        { id: 'jaz-l3', mode: 'minor', feel: ['blue', 'w3'], keys: [-4, -3, -2], chords: ['i7', 'i11', 'VI7', 'V7', 'i7', 'VImaj9', 'bIImaj9', 'V7'], top: '5 5 5b 4 5 7 6 4', verse2Top: '5 7 1 7# 7 1 1 7#',
           break: ['iv7', 'VII9', 'VI7', 'V7'], breakTop: '6 6 5b 4',
           chorus: ['VImaj9', 'VII9', 'iv7', 'i7', 'VImaj9', 'IIImaj9', 'ii7b5', 'V7'], chorusTop: '5 6 6 5 7 7 6 4',
           last: ['i7', 'i11', 'VI7', 'V7', 'iv7', 'i7', 'V7', 'i7'], lastTop: '5 5 5b 4 6 5 4 5' },
         // a ii-V to the major and its answer, a ii-V to the minor; the second time the major is missed, and home leans on to the start
-        { id: 'jaz-l4', mode: 'minor', feel: ['late', 'w4'], keys: [-3, -2, -1], chords: ['iv7+VII9', 'IIImaj9', 'ii7b5+V7', 'i7', 'iv7+VII9', 'v7', 'ii7b5+V7', 'i7+I7'], top: '1 7 6 5 1 5 6 7', verse2Top: '4 4 4 3 6 5 4 5',
+        { id: 'jaz-l4', mode: 'minor', feel: ['late', 'w4'], keys: [-3, -2, -1], chords: ['iv7+VII9', 'IIImaj9', 'ii7b5+V7', 'i7', 'iv7+VII9', 'v7', 'ii7b5+V7', 'i7+I7'], top: '1 7 6 5 1 5 6 7', verse2Top: '6 5 6 7 6 5 6 5',
           break: ['VImaj9', 'iv7', 'bIImaj9', 'V7'], breakTop: '7 6 6 4',
           last: ['iv7+VII9', 'IIImaj9+VImaj7', 'ii7b5+V7', 'i7', 'iv7+VII9', 'VImaj9', 'bIImaj9+V7', 'i7'], lastTop: '1 7 6 5 1 7 6 5' },
         // a ii-V-I a whole tone down, and a slide home by semitones; then up to the relative major and its third, and the same slide
-        { id: 'jaz-l5', mode: 'dorian', feel: ['stroll', 'late', 'w5'], keys: [-3, -2, -1, 0], chords: ['i7', 'IV9', 'VIImaj9', 'ii7+bII7', 'i7', 'IIImaj9', 'v7', 'ii7+bII7'], top: '7 6 4 4 5 7 5 6', verse2Top: '3 3 2 1 7 7 7 1',
+        { id: 'jaz-l5', mode: 'dorian', feel: ['stroll', 'late', 'w5'], keys: [-3, -2, -1, 0], chords: ['i7', 'IV9', 'VIImaj9', 'ii7+bII7', 'i7', 'IIImaj9', 'v7', 'ii7+bII7'], top: '7 6 4 4 5 7 5 6', verse2Top: '5 6 6 1 1 7 7 1',
           break: ['bVImaj9', 'v7', 'IV9', 'bII7'], breakTop: '7 7 6 6b',
           chorus: ['IIImaj9', 'VIImaj9', 'v7', 'IV9', 'IIImaj9', 'VIImaj9', 'bVImaj9', 'ii7+bII7'], chorusTop: '7 6 5 5 7 6 5 4',
           last: ['i7', 'IV9', 'VIImaj9', 'ii7+bII7', 'bVImaj9', 'IV9', 'VIImaj9', 'ii7+bII7'], lastTop: '7 6 4 4 7 6 4 4' },
         // the back door: home by way of the borrowed minor
-        { id: 'jaz-l6', mode: 'major', feel: ['late', 'w6'], keys: [-2, -1, 0], chords: ['ii7', 'iv7+bVII9', 'Imaj9', 'VI7'], top: '6 6b 5 5', verse2Top: '4 4 3 3',
-          break: ['vi7', 'v7+I7', 'IVmaj9', 'VI7'], breakTop: '3 4 5 5',
+        { id: 'jaz-l6', mode: 'major', feel: ['late', 'w6'], keys: [-2, -1, 0], chords: ['ii7', 'iv7+bVII9', 'Imaj9', 'VI7'], top: '6 6b 5 5', verse2Top: '4 4 5 5',
+          break: ['vi7', 'v7+I7', 'IVmaj9', 'VI7'], breakTop: '1 7b 6 5',
           chorus: ['vi7', 'iv6', 'IVmaj9', 'I6', 'vi7', 'II9', 'iii7', 'VI7'], chorusTop: '6 6b 5 5 6 6 5 5',
           last: ['ii7', 'iv7+bVII9', 'iii7', 'VI7', 'IVmaj9', 'V9', 'Imaj9', 'iv7+bVII9'], lastTop: '6 6b 5 5 5 6 7 1' },
         // the blues, four bars of it, with a turnaround; the second time its fourth is minor and it takes a chord more to get round
-        { id: 'jaz-l7', mode: 'major', home: 'I9', feel: ['bright', 'blue', 'w7'], keys: [-4, -3, -2, -1], chords: ['I7', 'IV9', 'I7', 'ii7+V7', 'I7', 'iv7+bVII9', 'I7+VI7', 'ii7+V7'], top: '5 6 7b 6 5 6b 7b 6', verse2Top: '3 3b 3 4 3 4 5 4',
-          break: ['vi7', 'IV9', 'II9', 'V9sus4'], breakTop: '5 5 4# 4',
-          chorus: ['IVmaj9', 'II9', 'I6', 'VI7', 'IVmaj9', 'bVII9', 'iii7+VI7', 'ii7+V7'], chorusTop: '5 4# 5 5 5 4 3 4',
+        { id: 'jaz-l7', mode: 'major', home: 'I9', feel: ['bright', 'blue', 'w7'], keys: [-4, -3, -2, -1], chords: ['I7', 'IV9', 'I7', 'ii7+V7', 'I7', 'iv7+bVII9', 'I7+VI7', 'ii7+V7'], top: '5 6 7b 6 5 6b 7b 6', verse2Top: '7b 1 7b 6 7b 6b 5 6',
+          break: ['vi7', 'IV9', 'II9', 'V9sus4'], breakTop: '1 1 6 6',
+          chorus: ['IVmaj9', 'II9', 'I6', 'VI7', 'IVmaj9', 'bVII9', 'iii7+VI7', 'ii7+V7'], chorusTop: '1 6 6 5 6 6b 5 6',
           last: ['I7', 'IV9', 'I7', 'ii7+V7', 'I7', 'IV9', 'iii7+VI7', 'ii7+V7'], lastTop: '5 6 7b 6 5 6 7 6' },
         // minor, down a third, and round through its own ii-V; then up a third, and the ii-V falls short of home
-        { id: 'jaz-l8', mode: 'dorian', feel: ['blue', 'stroll', 'w8'], keys: [-4, -3, -2], chords: ['i7', 'bVImaj9', 'ii7+V7', 'i7+IV9', 'i7', 'IIImaj9', 'ii7+V7', 'bVImaj9+V7'], top: '5 7 6 7 7 2 1 7', verse2Top: '3 3 2 3 5 5 4 5',
-          break: ['VIImaj9', 'bVImaj9', 'v7', 'ii7+V7'], breakTop: '6 5 4 4',
+        { id: 'jaz-l8', mode: 'dorian', feel: ['blue', 'stroll', 'w8'], keys: [-4, -3, -2], chords: ['i7', 'bVImaj9', 'ii7+V7', 'i7+IV9', 'i7', 'IIImaj9', 'ii7+V7', 'bVImaj9+V7'], top: '5 7 6 7 7 2 1 7', verse2Top: '7 1 1 7 5 5 6 5',
+          break: ['VIImaj9', 'bVImaj9', 'v7', 'ii7+V7'], breakTop: '6 7 7 1',
           chorus: ['v7', 'IV9', 'IIImaj9', 'bVImaj9', 'v7', 'IV9', 'ii7', 'V7'], chorusTop: '7 1 2 1 7 1 6 7#',
           last: ['i7', 'bVImaj9', 'ii7+V7', 'i7+IV9', 'v7', 'bVImaj9', 'ii7+V7', 'i7'], lastTop: '5 7 6 7 7 5 6 7' },
         // home, up a third, the fourth, and the fourth with the light gone out of it, over a line that falls by semitones; the second time
         // the way back is open. The last chorus goes round by the relative minor and its bright dominant
-        { id: 'jaz-l9', mode: 'major', feel: ['stroll', 'late', 'w9'], keys: [-5, -4, -3, -2], chords: ['Imaj9', 'iii7', 'IVmaj9', 'iv6', 'Imaj9', 'iii7', 'ii7', 'V9sus4'], top: '7 7 6 6b 5 5 4 4', verse2Top: '3 2 1 1 3 2 1 1',
-          break: ['vi7', 'iii7', 'ii7', 'V9sus4'], breakTop: '5 5 4 6',
+        { id: 'jaz-l9', mode: 'major', feel: ['stroll', 'late', 'w9'], keys: [-5, -4, -3, -2], chords: ['Imaj9', 'iii7', 'IVmaj9', 'iv6', 'Imaj9', 'iii7', 'ii7', 'V9sus4'], top: '7 7 6 6b 5 5 4 4', verse2Top: '5 7 1 1 7 7 1 1',
+          break: ['vi7', 'iii7', 'ii7', 'V9sus4'], breakTop: '1 7 6 6',
           chorus: ['ii7', 'iii7', 'IVmaj9', 'V9sus4', 'vi7', 'iii7', 'ii7', 'V9'], chorusTop: '4 5 6 6 1 7 6 6',
-          last: ['I6', 'iii7', 'IVmaj9', 'iv6', 'vi7', 'II9', 'ii7', 'V9'], lastTop: '1 7 6 6b 5 4# 4 4' },
+          last: ['I6', 'iii7', 'IVmaj9', 'iv6', 'vi7', 'II9', 'ii7', 'V9'], lastTop: '1 7 6 6b 6 6 1 7' },
         // the whole way round by fourths, a chord a bar, home to home; the top falls, climbs to the leading tone and falls again. The chorus steps
         // down through the bright chords, the break down in steps to the dominant, and the last chorus has home in its last bar
-        { id: 'jaz-l10', mode: 'minor', feel: ['late', 'blue', 'w10'], bpm: [85, 93], keys: [-3, -2], chords: ['i11', 'iv7', 'VII9', 'IIImaj9+VImaj9', 'ii7b5', 'V7', 'i7', 'ii7b5+V7'], top: '7 6 6 5 6 7# 7 6', verse2Top: '5 4 2 2 1 2 1 2',
-          break: ['VImaj9', 'v7', 'iv7', 'V7'], breakTop: '3 4 6 7#',
-          chorus: ['VImaj9', 'iv7', 'IIImaj9', 'VII9', 'VImaj9', 'iv7', 'ii7b5', 'V7'], chorusTop: '3 3 4 4 3 4 6 7#',
-          last: ['i11', 'iv7', 'VII9', 'IIImaj9', 'VImaj9', 'iv7', 'ii7b5+V7', 'i7'], lastTop: '7 6 6 5 5 4 4 3' },
+        { id: 'jaz-l10', mode: 'minor', feel: ['late', 'blue', 'w10'], bpm: [85, 93], keys: [-3, -2], chords: ['i11', 'iv7', 'VII9', 'IIImaj9+VImaj9', 'ii7b5', 'V7', 'i7', 'ii7b5+V7'], top: '7 6 6 5 6 7# 7 6', verse2Top: '5 6 6 7 1 7# 1 1',
+          break: ['VImaj9', 'v7', 'iv7', 'V7'], breakTop: '1 7 1 7#',
+          chorus: ['VImaj9', 'iv7', 'IIImaj9', 'VII9', 'VImaj9', 'iv7', 'ii7b5', 'V7'], chorusTop: '5 6 5 6 7 1 1 7#',
+          last: ['i11', 'iv7', 'VII9', 'IIImaj9', 'VImaj9', 'iv7', 'ii7b5+V7', 'i7'], lastTop: '7 6 6 5 5 6 1 7' },
         // up from home by steps, a chord to a stair, as far as the fifth and down again by the same steps; the top comes down while the bass goes up. The chorus
         // never touches home: a leap down and the stairs back up to where it began, then round to the dominant. The last chorus climbs the stairs once more and has home in its last bar
         { id: 'jaz-l11', mode: 'dorian', feel: ['stroll', 'bright', 'w11'], keys: [-5, -4, -3], chords: ['i7', 'ii7', 'IIImaj9', 'IV9', 'v7', 'IV9', 'IIImaj9', 'ii7+V7'], top: '7 6 5 5 7 6 5 4', verse2Top: '3 2 2 3 2 1 7 6',
-          break: ['VIImaj9', 'IV9', 'bVImaj9', 'V7'], breakTop: '4 3 1 7#',
-          chorus: ['bVImaj9', 'IIImaj9', 'IV9sus4', 'v7', 'bVImaj9', 'IIImaj9', 'ii7b5', 'V7'], chorusTop: '3 2 3 4 3 2 1 7#',
-          last: ['i7', 'ii7', 'IIImaj9', 'IV9', 'bVImaj9', 'IIImaj9', 'ii7+V7', 'i7'], lastTop: '3 2 2 3 3 4 4 3' },
+          break: ['VIImaj9', 'IV9', 'bVImaj9', 'V7'], breakTop: '2 1 1 7#',
+          chorus: ['bVImaj9', 'IIImaj9', 'IV9sus4', 'v7', 'bVImaj9', 'IIImaj9', 'ii7b5', 'V7'], chorusTop: '1 2 7 7 1 2 1 7#',
+          last: ['i7', 'ii7', 'IIImaj9', 'IV9', 'bVImaj9', 'IIImaj9', 'ii7+V7', 'i7'], lastTop: '7 1 2 1 1 2 1 7' },
     ],
 
     // (about: the chorus's idea. The verse has a rhythm of its own, later or lower, so that the chorus is the first to say it; a chorus rests in

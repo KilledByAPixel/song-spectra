@@ -14,22 +14,22 @@ studioLibrary.dnb =
     master: { drive: .38, echoSteps: 6, echoFeedback: .3, echoTone: .5, reverbSize: .66, reverbDamp: .5, reverbCut: .42, tone: .88, wobble: 0, echoPump: .35, glue: .65 },
 
     // the feels: liquid is warm and jazzy, roller dark and hypnotic, dream wide and major, heavy the reese's own.
-    // top: what the top of the pads holds, the same for both bars of a chord: the pads do not run
+    // top: what the top of the pads holds, the same for both bars of a chord, or nearly always: the pads do not run
     loops: [
         // falling fifths, all sevenths and ninths, that never quite come home
-        { id: 'dnb-l1', keys: [0, 1, 2, 3], mode: 'minor', feel: ['liquid', 'dream'], chords: ['iv7', 'iv7', 'VII9', 'VII9', 'IIImaj9', 'IIImaj9', 'VImaj9', 'VImaj9'], top: '6 6 4 4 5 5 3 3', verse2Top: '1 1 2 2 7 7 1 1',
+        { id: 'dnb-l1', keys: [0, 1, 2, 3], mode: 'minor', feel: ['liquid', 'dream'], chords: ['iv7', 'iv7', 'VII9', 'VII9', 'IIImaj9', 'IIImaj9', 'VImaj9', 'VImaj9'], top: '6 6 4 4 5 5 3 3', verse2Top: '3 3 4 4 5 5 3 3',
           break: ['IVsus4', 'IVsus4', 'VImaj7', 'v7'], breakTop: '1 1 5 4' },
         // home and its shadow, rocking; one step out at the end
-        { id: 'dnb-l2', keys: [-6, -5, -1, 0, 1, 2, 3, 4, 5], mode: 'minor', feel: ['roller', 'heavy'], chords: ['i11', 'i11', 'v7', 'v7', 'i11', 'i11', 'VImaj7', 'VImaj7'], top: '3 3 2 2 3 3 1 1', verse2Top: '5 5 4 4 5 5 3 3', pedal: true,
+        { id: 'dnb-l2', keys: [-6, -5, -1, 0, 1, 2, 3, 4, 5], mode: 'minor', feel: ['roller', 'heavy'], chords: ['i11', 'i11', 'v7', 'v7', 'i11', 'i11', 'VImaj7', 'VImaj7'], top: '3 3 2 2 3 3 1 1', verse2Top: '3 3 2 2 3 4 3 3', pedal: true,
           break: ['III6', 'III6', 'iv7', 'V7'], breakTop: '5 5 6 4',
           last: ['VImaj9', 'VImaj9', 'v7', 'v7', 'III6', 'III6', 'VImaj7', 'VImaj7'], lastTop: '3 3 2 2 3 3 1 1' }, // (the last time home is held back: its shadow in its place)
         // four chords up a scale, their top a tenth above the bass all the way
-        { id: 'dnb-l3', keys: [-1, 0, 1, 2, 3, 4, 5], mode: 'dorian', feel: ['liquid', 'roller'], chords: ['VIImaj9', 'VIImaj9', 'i7', 'i7', 'ii7', 'ii7', 'v7', 'v7'], top: '2 2 3 3 4 4 5 5', verse2Top: '4 4 5 5 6 6 7 7',
-          break: ['IV9', 'IV9', 'i7', 'i7'], breakTop: '6 6 5 5',
+        { id: 'dnb-l3', keys: [-1, 0, 1, 2, 3, 4, 5], mode: 'dorian', feel: ['liquid', 'roller'], chords: ['VIImaj9', 'VIImaj9', 'i7', 'i7', 'ii7', 'ii7', 'v7', 'v7'], top: '2 2 3 3 4 4 5 5', verse2Top: '4 4 3 3 1 1 2 2',
+          break: ['IV9', 'IV9', 'i7', 'i7'], breakTop: '6 5 3 3',
           last: ['ii7', 'ii7', 'i7', 'i7', 'VIImaj9', 'VIImaj9', 'v7', 'v7'], lastTop: '4 4 3 3 4 4 5 5' }, // (the last time it starts from the third chord and comes down through home)
         // the airy one: a top that comes down a step at a time over chords that keep their colour
-        { id: 'dnb-l4', keys: [0, 1, 2, 3], mode: 'major', feel: ['dream', 'liquid'], chords: ['IVmaj9', 'IVmaj9', 'Imaj9', 'Imaj9', 'iii7', 'iii7', 'vi7', 'vi7'], top: '5 5 3 3 2 2 1 1', verse2Top: '3 3 5 5 5 5 3 3',
-          break: ['ii7', 'ii7', 'V9sus4', 'V9sus4'], breakTop: '4 4 6 6',
+        { id: 'dnb-l4', keys: [0, 1, 2, 3], mode: 'major', feel: ['dream', 'liquid'], chords: ['IVmaj9', 'IVmaj9', 'Imaj9', 'Imaj9', 'iii7', 'iii7', 'vi7', 'vi7'], top: '5 5 3 3 2 2 1 1', verse2Top: '5 5 5 5 2 2 3 3',
+          break: ['ii7', 'ii7', 'V9sus4', 'V9sus4'], breakTop: '4 4 1 1',
           last: ['vi7', 'vi7', 'Imaj9', 'Imaj9', 'iii7', 'iii7', 'IVmaj9', 'V9sus4'], lastTop: '5 5 3 3 2 2 1 1' }, // (the last time from the dark side, and the bright fourth is kept for the end)
         // the heavy one: the home note stays on top of three chords and bends to the leading note on the fourth
         { id: 'dnb-l5', keys: [-6, -5, -4, 2, 3, 4, 5], mode: 'minor', feel: ['heavy', 'roller'], chords: ['i7', 'i7', 'VImaj7', 'VImaj7', 'iv7', 'iv7', 'V7', 'V7'], top: '1 1 1 1 1 1 7# 7#', verse2Top: '3 3 3 3 3 3 2 2',
@@ -44,19 +44,19 @@ studioLibrary.dnb =
           break: ['iii7', 'iii7', 'iv6', 'V9sus4'], breakTop: '5 5 6b 6', // (the third for home, and the top climbs by half steps back to the drop)
           last: ['iii7', 'iii7', 'IVmaj7', 'IVmaj7', 'iv6', 'iv6', 'iii7', 'V9sus4'], lastTop: '5 5 6 6 6b 6b 5 6' }, // (the last time the third stands in for home)
         // four bars of home, the bright fourth, and a dark sixth from outside
-        { id: 'dnb-l8', keys: [-3, -2, -1, 0, 1, 2, 3], mode: 'dorian', feel: ['roller', 'heavy'], chords: ['i7', 'i7', 'i11', 'i11', 'IV9', 'IV9', 'bVImaj7', 'bVImaj7'], top: '3 3 5 5 6 6 5 5', verse2Top: '5 5 4 4 3 3 3 3', pedal: true,
+        { id: 'dnb-l8', keys: [-3, -2, -1, 0, 1, 2, 3], mode: 'dorian', feel: ['roller', 'heavy'], chords: ['i7', 'i7', 'i11', 'i11', 'IV9', 'IV9', 'bVImaj7', 'bVImaj7'], top: '3 3 5 5 6 6 5 5', verse2Top: '5 5 4 4 5 5 3 3', pedal: true,
           break: ['bVImaj7', 'bVImaj7', 'VIImaj7', 'VIImaj7'], breakTop: '5 5 4 4',
           last: ['bVImaj7', 'bVImaj7', 'i7', 'i7', 'IV9', 'IV9', 'bVImaj7', 'v7'], lastTop: '3 3 5 5 6 6 5 5' }, // (the last time the dark sixth comes first)
-        // the climb: up a step, up a step to home, and past it to the bright third, the top going up with it; the last time the dark fifth stands where the bright third was
-        { id: 'dnb-l9', keys: [-4, -3, -2, -1, 0], mode: 'minor', feel: ['dream', 'heavy', 'liquid'], chords: ['VImaj9', 'VImaj9', 'VII6', 'VII6', 'i11', 'i11', 'IIImaj9', 'IIImaj9'], top: '3 3 4 4 5 5 7 7', verse2Top: '1 1 2 2 3 3 2 2',
-          break: ['v7', 'v7', 'VImaj9', 'VII6'], breakTop: '2 2 3 4',
-          last: ['VImaj9', 'VImaj9', 'VII6', 'VII6', 'i11', 'i11', 'v7', 'VII6'], lastTop: '3 3 4 4 5 5 5 5' },
+        // the climb: up a step, up a step to home, and past it to the bright third, the top coming down to meet it; the last time the dark fifth stands where the bright third was
+        { id: 'dnb-l9', keys: [-4, -3, -2, -1, 0], mode: 'minor', feel: ['dream', 'heavy', 'liquid'], chords: ['VImaj9', 'VImaj9', 'VII6', 'VII6', 'i11', 'i11', 'IIImaj9', 'IIImaj9'], top: '7 7 5 5 4 4 5 5', verse2Top: '7 7 5 5 7 7 5 5',
+          break: ['v7', 'v7', 'VImaj9', 'VII6'], breakTop: '4 7 7 5',
+          last: ['VImaj9', 'VImaj9', 'VII6', 'VII6', 'i11', 'i11', 'v7', 'VII6'], lastTop: '7 7 5 5 4 4 5 4' },
         // the euphoric one: from the dark sixth up through the bright fourth to home, and a dominant that hangs a bar before it opens
         { id: 'dnb-l10', keys: [-3, -2, -1, 0, 1], mode: 'major', feel: ['liquid', 'dream'], chords: ['vi7', 'vi7', 'IVmaj9', 'IVmaj9', 'Imaj9', 'Imaj9', 'V9sus4', 'V9'], top: '3 3 5 5 5 5 4 6', verse2Top: '6 6 5 5 5 5 6 6',
           break: ['ii7', 'iii7', 'IVmaj9', 'V9sus4'], breakTop: '4 2 5 4', // (a bar each, up a step at a time, back to the drop)
           last: ['IVmaj9', 'IVmaj9', 'vi7', 'vi7', 'Imaj9', 'Imaj9', 'ii7', 'V9sus4'], lastTop: '5 5 3 3 5 5 4 6' }, // (the last time the bright fourth comes first, and the end hurries home)
         // fifths the other way, climbing: home, its fifth, the fifth of that, and a bright fourth that falls home; the top holds two notes a half step apart, the light and the dark of it. The break is its light side
-        { id: 'dnb-l11', keys: [-6, -5, -4, -3, 5], mode: 'dorian', feel: ['heavy', 'dream'], chords: ['i7', 'i7', 'v7', 'v7', 'ii7', 'ii7', 'IV9', 'IV9'], top: '7 7 7 7 6 6 6 6', verse2Top: '5 5 4 4 4 4 5 5', pedal: true,
+        { id: 'dnb-l11', keys: [-6, -5, -4, -3, 5], mode: 'dorian', feel: ['heavy', 'dream'], chords: ['i7', 'i7', 'v7', 'v7', 'ii7', 'ii7', 'IV9', 'IV9'], top: '7 7 7 7 6 6 6 6', verse2Top: '7 7 7 7 1 2 1 1', pedal: true,
           break: ['III6', 'III6', 'VIImaj7', 'IV9'], breakTop: '5 5 6 6',
           last: ['III6', 'III6', 'v7', 'v7', 'ii7', 'ii7', 'VIImaj7', 'IV9'], lastTop: '7 7 7 7 6 6 6 6' }, // (the last time the bright third stands in for home, and two chords hurry to the end)
     ],

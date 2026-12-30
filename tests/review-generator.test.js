@@ -2,7 +2,7 @@
 // The code review of 2026-12-30, the generator's part: what a dial, a switch or a small change does to a song.
 const test = require('node:test'), assert = require('node:assert');
 const { loadAll, seeded } = require('./load.js');
-const P = loadAll(['generate', 'reroll', 'repin', 'setEuclid', 'setFilter', 'setArrange', 'arrangeEdit', 'arrangeOf', 'rearrange', 'mutate', 'randomizeInstrument', 'setVolume', 'newMovement', 'songMaxSeconds', 'musicStyles', 'musicScales', 'studioLibrary', 'studioFight', 'studioResolve', 'studioBar', 'studioMod', 'songValidate', 'songLayout', 'arrangeLast']);
+const P = loadAll(['generate', 'reroll', 'repin', 'setEuclid', 'setFilter', 'setArrange', 'arrangeEdit', 'arrangeOf', 'rearrange', 'mutate', 'randomizeInstrument', 'setVolume', 'newMovement', 'songMaxSeconds', 'musicStyles', 'musicScales', 'studioLibrary', 'studioFight', 'studioResolve', 'studioBar', 'studioMod', 'studioTops', 'studioVoiceBars', 'songValidate', 'songLayout', 'arrangeLast']);
 
 const notesOf = (song, inst) => P.songLayout(P.songValidate(song)).notes.filter(n => n.inst == inst);
 const songs = (style, count, from, pinned = {}) => [...Array(count).keys()].map(k => P.generate(style, pinned, seeded(from + k)));
@@ -265,5 +265,32 @@ test('no two tunes of a style say the same line', () =>
                 const line = text.replace(/\s/g, '');
                 assert(!said.has(line) || said.get(line) == h.id, `${style}: ${h.id} ${k} is ${said.get(line)}'s`), said.set(line, h.id);
             }
+    }
+});
+
+test('the top line written over a loop\'s chords is one the pads can sing, in the keys its songs are in', () =>
+{
+    for (const [style, lib] of Object.entries(P.studioLibrary))
+    {
+        const keys = {}, asked = {}, missed = {};
+        for (let i = 0; i < 300; ++i)
+        {
+            const d = P.musicStyles[style].draw({}, seeded(5000 + i));
+            (keys[d.sLoop] ||= new Set).add(d.key);
+        }
+        for (const loop of lib.loops)
+        {
+            const scale = P.musicScales[loop.mode];
+            for (const [row, chords, text] of [['top', loop.chords, loop.top], ['verse2Top', loop.verse2 || loop.chords, loop.verse2Top], ['breakTop', loop.break, loop.breakTop], ['chorusTop', loop.chorus, loop.chorusTop], ['lastTop', loop.last, loop.lastTop]])
+                if (chords && text)
+                    for (const key of keys[loop.id] || [])
+                    {
+                        const tops = P.studioTops(text, scale), voiced = P.studioVoiceBars(chords.map(c => P.studioBar(c, scale)), key, lib.registers.chords, tops);
+                        asked[row] = (asked[row] || 0) + tops.length;
+                        missed[row] = (missed[row] || 0) + voiced.filter((v, i) => P.studioMod(v[v.length - 1] - key - tops[i], 12)).length;
+                    }
+        }
+        for (const row in asked)
+            assert.ok(missed[row]/asked[row] < 1/7, `${style}: ${missed[row]} of the ${asked[row]} notes of ${row} are not sung`);
     }
 });

@@ -25,12 +25,12 @@ studioLibrary.techno =
     loops: [
         // one chord, until the second drop: there the stab stays and the floor falls a third under it, two bars, and comes back
         { id: 'tec-l1', mode: 'minor', feel: ['peak', 'acid'], chords: ['i7', 'i7', 'i7', 'i7'], top: '5 5 5 7',
-          last: ['i7', 'i7', 'i7', 'i7', 'VImaj9', 'VImaj9', 'i7', 'i7'], lastTop: '5 5 5 7 7 7 5 7',
-          break: ['VII6', 'VII6', 'i7', 'i7'], breakTop: '4 5 5 7' },
+          last: ['i7', 'i7', 'i7', 'i7', 'VImaj9', 'VImaj9', 'i7', 'i7'], lastTop: '5 5 5 3 3 5 5 5',
+          break: ['VII6', 'VII6', 'i7', 'i7'], breakTop: '4 5 5 3' },
         // four on home, four a fifth down
         { id: 'tec-l2', mode: 'minor', feel: ['deep', 'dub'], chords: ['i11', 'i11', 'i11', 'i11', 'iv7', 'iv7', 'iv7', 'iv7'], top: '4 4 4 7 4 4 4 6',
           last: ['i11', 'i11', 'VIadd9', 'VIadd9', 'iv7', 'iv7', 'iv7', 'iv7'], lastTop: '4 4 7 3 4 4 4 6',
-          break: ['VI6', 'VI6', 'iv7', 'iv7'], breakTop: '3 1 4 6' },
+          break: ['VI6', 'VI6', 'iv7', 'iv7'], breakTop: '4 4 6 4' },
         // the lowered second, two bars in eight, like a door opening and shutting (in the last drop it opens early)
         { id: 'tec-l3', mode: 'minor', feel: ['peak', 'dub'], chords: ['i7', 'i7', 'i7', 'i7', 'i7', 'i7', 'bIIadd9', 'bIIadd9'], top: '5 5 5 5 5 5 6 6',
           last: ['i7', 'i7', 'bIIadd9', 'bIIadd9', 'i7', 'i7', 'i7', 'bIIadd9'], lastTop: '5 5 6 6 5 5 5 6',
@@ -42,11 +42,11 @@ studioLibrary.techno =
         // no third at all: home and its fourth, open and hard
         { id: 'tec-l5', mode: 'minor', feel: ['peak', 'acid'], chords: ['isus4', 'isus4', 'isus4', 'isus4', 'isus2', 'isus2', 'isus2', 'isus2'], top: '4 4 4 5 5 5 5 5', home: 'i7',
           last: ['isus4', 'isus4', 'ivsus4', 'ivsus4', 'isus2', 'isus2', 'isus2', 'isus2'], lastTop: '4 4 4 7 5 5 5 5',
-          break: ['VI6', 'VI6', 'VII6', 'VII6'], breakTop: '3 1 4 4' },
+          break: ['VI6', 'VI6', 'VII6', 'VII6'], breakTop: '4 4 5 4' },
         // home with its sixth: one chord, until the second drop puts the fourth under the very same notes
         { id: 'tec-l6', mode: 'dorian', feel: ['dub', 'peak'], chords: ['i6', 'i6', 'i6', 'i6'], top: '5 5 5 6',
           last: ['i6', 'i6', 'i6', 'i6', 'IV9', 'IV9', 'i6', 'i6'], lastTop: '5 5 5 6 6 6 5 6',
-          break: ['IV9', 'IV9', 'i7', 'i7'], breakTop: '1 3 5 7' },
+          break: ['IV9', 'IV9', 'i7', 'i7'], breakTop: '5 6 5 3' },
         // home and the sixth under it: the warm one, for the small hours
         { id: 'tec-l7', mode: 'minor', feel: ['deep', 'acid'], chords: ['i11', 'i11', 'i11', 'i11', 'VI6', 'VI6', 'VI6', 'VI6'], top: '4 4 4 5 4 4 4 3',
           last: ['i11', 'i11', 'III6', 'III6', 'VI6', 'VI6', 'VI6', 'VI6'], lastTop: '4 4 5 5 4 4 4 3',
@@ -54,12 +54,12 @@ studioLibrary.techno =
         // six bars of home, and a lift through the flat seventh to come round again
         { id: 'tec-l8', mode: 'dorian', feel: ['peak', 'dub'], chords: ['i7', 'i7', 'i7', 'i7', 'i7', 'i7', 'VII6', 'VII6'], top: '5 5 5 7 5 5 5 4',
           last: ['i7', 'i7', 'IV9', 'IV9', 'i7', 'i7', 'VII6', 'VII6'], lastTop: '5 5 6 6 5 5 5 4',
-          break: ['IV9', 'IV9', 'VII6', 'VII6'], breakTop: '1 3 4 5' },
+          break: ['IV9', 'IV9', 'VII6', 'VII6'], breakTop: '5 5 4 5' },
         // major: the floor falls to the fourth and the stab keeps three of its four notes over it (home is a sixth chord, so that a bass
         // or an arp that asks for the seventh plays the sixth: no leading tone)
         { id: 'tec-l9', mode: 'major', feel: ['deep', 'peak'], chords: ['I6', 'I6', 'I6', 'I6', 'IVadd9', 'IVadd9', 'IVadd9', 'IVadd9'], top: '5 5 5 6 5 5 5 1',
           last: ['I6', 'I6', 'I6', 'I6', 'vi11', 'vi11', 'IVadd9', 'IVadd9'], lastTop: '5 5 5 6 5 3 5 6',
-          break: ['vi11', 'vi11', 'Vsus4', 'Vsus4'], breakTop: '3 5 2 1' },
+          break: ['vi11', 'vi11', 'Vsus4', 'Vsus4'], breakTop: '3 5 5 2' },
         // major with its seventh flat: six bars of one bright, unsettled chord, and the flat seventh's door at the end
         { id: 'tec-l10', mode: 'major', feel: ['peak', 'dub'], chords: ['I9', 'I9', 'I9', 'I9', 'I9', 'I9', 'bVIIadd9', 'bVIIadd9'], top: '5 5 5 3 5 5 4 2',
           last: ['I9', 'I9', 'I9', 'I9', 'I9', 'I9', 'IVadd9', 'bVIIadd9'], lastTop: '5 5 5 3 5 5 5 4',
@@ -68,7 +68,7 @@ studioLibrary.techno =
         // second drop goes up through the third instead, and stands on the fourth
         { id: 'tec-l11', mode: 'dorian', feel: ['dub', 'deep'], chords: ['i11', 'i11', 'v7', 'v7', 'IV9', 'IV9', 'i11', 'i11'], top: '5 4 4 5 6 5 5 4',
           last: ['i11', 'i11', 'v7', 'v7', 'III6', 'III6', 'IV9', 'IV9'], lastTop: '5 4 4 5 5 7 6 5',
-          break: ['III6', 'III6', 'v7', 'v7'], breakTop: '5 7 5 4' },
+          break: ['III6', 'III6', 'v7', 'v7'], breakTop: '5 5 5 4' },
     ],
 
     // each riff: `chorus` says it twice and turns in its second half, another landing, a climb, an answer; `verse` is it with its tail still missing, `again` how it ends a second drop, `last` where it finally goes, and
