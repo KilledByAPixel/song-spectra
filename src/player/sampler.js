@@ -4,8 +4,8 @@
 // sampler.js - the sampled piano: a sample pack (.mgpk) and the notes played from it
 //
 // A pack is a recorded instrument: one sample per root key and loudness layer, each
-// played for the few keys just above its root (only upward transposition) and for the
-// root itself. The file (docs/pass-3-contracts.md §6) is the magic 'MGPK', a little-endian
+// played for the keys of its zone, about its root (the piano's: the few just above it; a
+// drum's one zone: every key). The file is the magic 'MGPK', a little-endian
 // uint32 manifest length, the JSON manifest, then the sample data. Each layer is stored
 // either as 16-bit PCM or as 4-bit IMA-ADPCM in fixed blocks (each block restarts the
 // predictor from its own 4-byte header, so an error never runs past a block).

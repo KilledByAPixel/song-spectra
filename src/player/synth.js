@@ -23,7 +23,7 @@ const synthYield = 4096; // samples between generator yields
 // pitch in semitones from A3 (220 Hz), clamped to audible range
 const synthHz = pitch => Math.min(8000, Math.max(20, 220 * 2 ** ((isFinite(pitch) ? pitch : 0) / 12)));
 
-// ---- Pass 3, voice revision 2 (instrument.voiceRev = 2; docs/pass-3-contracts.md) ----
+// ---- Pass 3, voice revision 2 (instrument.voiceRev = 2) ----
 // A revised voice is called with the note's velocity tier (0 soft .. 3 hard) and rev = 2.
 // What changes, and only for rev 2:
 //   - velocity opens the filter: a soft note is darker, not only quieter (synthVelCut).
@@ -851,8 +851,8 @@ function* synthCrackleSteps(k, pitch)
     const n = Math.max(80, Math.round(dur * musicRate));
     const out = new Float32Array(n);
     const bp = synthSVF();
-    // (2026-11-27: the pitch moves the pop's colour, up to 3.5 semitones either way of its tone, so a bed
-    // of pops on several pitches is several pops, not one repeated)
+    // (2026-11-27: the pitch moves the pop's colour, up to 3.5 semitones either way of its tone from A3 up and
+    // 3.5 to 10.5 under it below A3, so a bed of pops on several pitches is several pops, not one repeated)
     const colour = 2 ** (((isFinite(pitch) ? Math.round(pitch) : 0) % 8 - 3.5) / 12);
     synthSVFSet(bp, Math.min(9000, (1800 + 3600 * tone) * colour), 1.8);
     const popTau = (.0007 + .0014 * grit) * musicRate;
@@ -1860,8 +1860,8 @@ const synthLeadSoftHz = (k, pitch) =>
     return Math.min(5000*(1 + 5*o), Math.max(5000*(1 - 5*o), cap));
 };
 
-// the FM piano's softening corner (overnight 12): its tone knob moves it, an octave a half turn: 5300 Hz at .5 (4000 until overnight 19)
-// (every style's fmpiano plays .5), 2000 at 0. The Lo-fi Rhodes lead, heard harsh, plays it darker. tests/harshness-fix.test.js
+// the FM piano's softening corner (overnight 12): its tone knob moves it, an octave a half turn: 2650 Hz at 0, 5300 at .5 (4000 until
+// overnight 19) and no higher over it, where synthShapes lifts the highs instead. Every style plays it under .5: heard harsh, brighter
 // (overnight 19: a harder touch opens it, as the recording's own hard layer did, without that layer's bark: see synthFmSteps)
 const synthFmTouch = [.75, .87, 1, 1.12], synthFmSoftHz = (k, pitch, velBucket = 2) => 5300*2**(2*Math.min(.5, (k && k[0] != null ? k[0] : .5)) - 1)*synthFmTouch[velBucket];
 
