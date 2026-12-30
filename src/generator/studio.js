@@ -1444,12 +1444,19 @@ function studioBuild(t, d, pinned)
         // (A PULSE, the library's pulses, overnight 22: one line of clicks that runs under the whole song from its first verse, counted from the song's start and
         // not the section's, so it is a clock in the room and no drummer. peak: its fuller row, for the choruses)
         const pulse = d.sPulse && lib.pulses.find(p => p.id == d.sPulse), wakes = form.findIndex(x => x.kind == 'verse');
-        if (pulse && has(1) && i >= wakes && !blockEuclidSetting((d.euclid || {}).snare))
+        // (the person's Euclid dial plays in its place, over the same bars, in a song that has none too)
+        if (lib.pulses && has(1) && i >= wakes)
         {
-            const { bars: n, notes } = studioParse('drums', peak(kind) && pulse.peak || pulse.row), from = i ? 0 : bars >> 1;
-            for (let b = from; b < bars; ++b)
-                for (const [at, vel] of notes)
-                    Math.floor(at/B) == studioMod(gone + b, n) && parts.snare.push({ step: b*B + at%B, vel: vel*(peak(kind) ? 1 : kind == 'break' ? .7 : .85) });
+            const from = i ? 0 : bars >> 1, loud = peak(kind) ? 1 : kind == 'break' ? .7 : .85;
+            if (blockEuclidSetting((d.euclid || {}).snare))
+                parts.snare = drums('snare', null, from, bars, loud);
+            else if (pulse)
+            {
+                const { bars: n, notes } = studioParse('drums', peak(kind) && pulse.peak || pulse.row);
+                for (let b = from; b < bars; ++b)
+                    for (const [at, vel] of notes)
+                        Math.floor(at/B) == studioMod(gone + b, n) && parts.snare.push({ step: b*B + at%B, vel: vel*loud });
+            }
         }
         for (const slot of ['lead', 'second'])
             parts[slot] = studioTouch(parts[slot], lib.touch ?? .08);

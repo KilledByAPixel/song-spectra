@@ -143,10 +143,10 @@ function musicOwn(song, own)
 const musicSpaces = [x => x*.2, x => x, x => 1 - (1 - x)**2.7], musicSwings = made => [0, made >= .04 ? made : .12, Math.min(.3, Math.max(.22, made + .1))];
 function musicFeel(song, { space, swing })
 {
-    const wet = musicSpaces[space], round = x => Math.round(x*1000)/1000;
+    const wet = musicSpaces[space], round = x => Math.round(x*1000)/1000, hands = (studioLibrary[song.edit.style] || {}).hands;
     wet && song.instruments.forEach((x, i) =>
     {
-        if (i && i != 4) // (0 the kick, 4 the bass: the low end stays clean)
+        if (i && (i != 4 || hands)) // (0 the kick, 4 the bass: the low end stays clean. On one keyboard 4 is the left hand, in the same room as the right)
             for (const k of ['echo', 'reverb'])
                 x[k] > 0 && (x[k] = round(wet(Math.min(1, x[k]))));
     });
@@ -169,12 +169,14 @@ function musicFilters(song, filters, style)
         const mine = (s, param) => (s.auto || []).filter(a => a.inst == i && a.param == param), waves = (inst.move || []).filter(w => w.param == 'cutoff');
         if (still)
         {
-            // (a wave's top is where its sound was made; a tune under a closing filter had been lifted, song.edit.moves)
+            // (a wave's top is where its sound was made; a tune under a closing filter had been lifted, song.edit.moves. The volume of any other part is no
+            // part of its filter: the bass's stop before a chorus stays)
+            const tune = (style.partInstruments.melody || []).includes(+i);
             waves.length && (inst.cutoff = Math.round(Math.min(1, (inst.cutoff ?? 1) + Math.max(...waves.map(w => w.depth)))*1000)/1000), inst.move = (inst.move || []).filter(w => w.param != 'cutoff');
             inst.move.length || delete inst.move;
             delete inst.phaser;
             for (const s of song.sections)
-                s.auto && (s.auto = s.auto.filter(a => a.inst != i || a.param != 'cutoff' && a.param != 'hp' && !(a.param == 'vol' && mine(s, 'cutoff').length)), s.auto.length || delete s.auto);
+                s.auto && (s.auto = s.auto.filter(a => a.inst != i || a.param != 'cutoff' && a.param != 'hp' && !(a.param == 'vol' && tune && mine(s, 'cutoff').length)), s.auto.length || delete s.auto);
         }
         const was = inst.cutoff ?? 1, off = Math.max(-1, Math.min(1, +offset || 0)), by = off < 0 ? 1 + .65*off : 1 + musicFilterRoom(song, +i, style)/was*off;
         if (by == 1)
