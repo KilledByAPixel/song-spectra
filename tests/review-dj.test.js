@@ -131,52 +131,44 @@ test('no memory for the whole song\'s sound when it is baked: a failure like any
     assert(music.runsOutAt > 3, 'the preview still runs out: ' + music.runsOutAt);
 });
 
-test('a loop chosen during a preview: the sound stops at its end, where the playhead goes back, and the song goes on from its start', () =>
+test('a loop chosen during a preview: the playhead is where the sound is, past the loop\'s end too, until the whole song goes round it', () =>
 {
     const { musicLoad } = loader(events()), { context, sources } = audio(), music = musicLoad(longSong, { manual: true, quick: true, ending: true, context });
     previewed(music); // (6 s or more, from the top)
     music.play();
     context.currentTime = 1, music.around = [4, 8]; // (2 s to 4 s)
-    assert(silentFrom(sources, 4.01), 'the sound stops at the loop\'s end');
-    context.currentTime = 3.9, near(music.time, 3.9, 'up to there');
-    context.currentTime = 4.5, near(music.time, 2, 'then the playhead waits at its start');
-    baked(music), context.currentTime = 5.55;
-    near(sources.at(-1).offset, 2, 'the whole song goes on from the loop\'s start'), near(music.time, 3, 'and the playhead with it');
+    context.currentTime = 4.5, assert(!silentFrom(sources, 4.6), 'the sound goes on'), near(music.time, 4.5, 'and the playhead with it');
+    baked(music), context.currentTime = 4.55;
+    near(sources.at(-1).offset, 2.55, 'the whole song takes over in the loop'), near(music.time, 2.55, 'and the playhead with it');
     assert(sources.at(-1).loop);
+    context.currentTime = 6.5, near(music.time, 2.5, 'round again');
 });
 
-test('a loop let go during a preview: the sound goes on past where the loop ended', () =>
-{
-    const { musicLoad } = loader(events()), { context, sources } = audio(), music = musicLoad(longSong, { manual: true, quick: true, ending: true, context });
-    previewed(music), music.around = [4, 8], music.play();
-    assert(silentFrom(sources, 4.01), 'a play begun with the loop stops at its end');
-    context.currentTime = 3, music.around = null;
-    assert(!silentFrom(sources, 5), 'on to the preview\'s own end');
-    context.currentTime = 4.5, near(music.time, 4.5, 'and the playhead');
-});
-
-test('a window from just before the loop\'s end waits there for the song: no window holds the loop\'s start', () =>
+test('an edit just before the loop\'s end, and another while the sound is past it: the song still goes round the loop', () =>
 {
     const { musicLoad } = loader(events()), { context, sources } = audio();
-    const old = baked(musicLoad(longSong, { manual: true, ending: true, context }));
-    old.around = [4, 20], old.play(18.5); // (the loop is 2 s to 10 s; the place 9.25 s)
-    const music = musicLoad(longSong, { manual: true, quick: true, window: true, ending: true, quickBeat: old.position, context });
-    music.around = [4, 20], previewed(music), music.play(old.position, old);
-    assert(silentFrom(sources, .8), 'the sound stops at the loop\'s end');
-    context.currentTime = 1.5, near(music.time, 2, 'the playhead waits at the loop\'s start');
-    baked(music);
-    assert(sources.every(s => s.offset === undefined || s.offset >= 0), 'nothing is started before its buffer');
-    near(sources.at(-1).offset, 2, 'the song goes on from there');
-});
-
-test('the same with the loop\'s end a tenth of a second away: the voice fading in is not left sounding past it', () =>
-{
-    const { musicLoad } = loader(events()), { context, sources } = audio();
-    const old = baked(musicLoad(longSong, { manual: true, ending: true, context }));
-    old.around = [4, 20], old.play(19.8);
-    const music = musicLoad(longSong, { manual: true, quick: true, window: true, ending: true, quickBeat: old.position, context });
-    music.around = [4, 20], previewed(music), music.play(old.position, old);
-    assert(silentFrom(sources, .2), 'silent past the loop\'s end');
+    const edit = old =>
+    {
+        const music = musicLoad(longSong, { manual: true, quick: true, window: true, ending: true, quickBeat: old.position, context });
+        music.around = [4, 20], previewed(music), music.play(old.position, old); // (2 s to 10 s)
+        return music;
+    };
+    const first = baked(musicLoad(longSong, { manual: true, ending: true, context }));
+    first.around = [4, 20], first.play(19);
+    const second = edit(first);
+    context.currentTime = 1, near(second.time, 10.5, 'past the loop\'s end');
+    const third = edit(second);
+    context.currentTime = 1.5, near(third.time, 11, 'and on, with the second edit'), assert(!silentFrom(sources, 1.6));
+    baked(third), context.currentTime = 1.6;
+    near(third.time, 3.1, 'then in the loop'), assert(sources.at(-1).loop), near(sources.at(-1).loopEnd, 10, 'which it goes round');
+    assert(sources.every(s => s.offset >= 0));
+    // (one baked whole at once takes over in the loop as well)
+    context.currentTime = 7.5;
+    const fourth = edit(third);
+    context.currentTime = 9, near(fourth.time, 10.5, 'past the end again');
+    const whole = baked(musicLoad(longSong, { manual: true, ending: true, context }));
+    whole.around = [4, 20], whole.play(fourth.position, fourth);
+    context.currentTime = 9.1, near(whole.time, 2.6, 'round it'), assert(sources.at(-1).loop);
 });
 
 ///////////////////////////////////////////////////////////////////////////////

@@ -209,7 +209,11 @@ function musicLoad(input, options = {})
             if (other && other.playing && audio() && context.state == 'running' && (music.ready || preview))
             {
                 buffered();
-                const at = context.currentTime + musicLead, offset = Math.max(0, other.timeAt(at) + shift*plan.beatSamples/musicRate);
+                const at = context.currentTime + musicLead;
+                let offset = Math.max(0, other.timeAt(at) + shift*plan.beatSamples/musicRate);
+                // (it goes round its loop if the other did, which may be past the loop's end for now: songTime)
+                other.goesRound && (around = round);
+                music.ready && (offset = wrapped(offset));
                 from = offset*musicRate/plan.beatSamples;
                 if (music.ready || canPreview())
                     return other.stop(musicFollowFade, at), follow(at, offsetOf(from));
@@ -249,18 +253,22 @@ function musicLoad(input, options = {})
             if (!ending || (next && next.from + ' ' + next.to) == (round && round.from + ' ' + round.to))
                 return;
             round = next;
-            // (a play goes on from where it is, on a voice that knows the loop. One on a preview too, which stops at the loop's end (holdAtEnd);
-            // with a longer window about to take over, from where that starts. But one held already, silent, stays so until the song takes over)
-            const at = started && Math.max(context.currentTime + musicLead, music.ready ? 0 : startTime + music.previewFrom + .01);
-            if (started && held && at >= held.time)
-                held.at = songTime(at), goRound(held.at);
-            else if (started)
+            // (a play on the whole song goes on from where it is, on a voice that knows the loop; one on a preview, when the song takes over)
+            if (started && music.ready)
             {
                 buffered();
-                const offset = songTime(at);
+                const at = context.currentTime + musicLead, offset = songTime(at);
                 fadeOut(musicFollowFade, at), follow(at, offset);
             }
+            else if (started)
+            {
+                const t = songTime(context.currentTime);
+                around && t >= around.to ? around = round : goRound(t); // (past the old loop's end for now, it goes round the new one too)
+            }
         },
+
+        // whether this play goes round its loop
+        get goesRound() { return !!around; },
 
         // an ending played to its last sample
         get ended() { return ending && !around && !!started && music.ready && context.currentTime - startTime >= music.samples[0].length/musicRate; },
@@ -300,7 +308,9 @@ function musicLoad(input, options = {})
         // a moment ahead, until the moment it does (resuming): the time never runs backwards)
         const r = resuming && at < resuming.until ? resuming : null,
             t = r ? Math.max(0, r.at - Math.max(0, r.time - at)) : held && at >= held.time ? held.at : Math.max(0, at - startTime);
-        return ending ? wrapped(t) : t < seconds ? t : loopSeconds + (t - loopSeconds)%(seconds - loopSeconds);
+        // (a preview cannot go round a loop, as it may not hold the loop's start: it sounds on past the loop's end, and the time with it, until the whole song
+        // takes over, in the loop, where it would be by then. The time alone went back at the loop's end)
+        return ending ? music.ready ? wrapped(t) : t : t < seconds ? t : loopSeconds + (t - loopSeconds)%(seconds - loopSeconds);
     };
     // the loop a play goes round from a place on (seconds), and a place past its end, round it
     const goRound = at => around = round && at < round.to - .02 ? round : null;
@@ -414,7 +424,7 @@ function musicLoad(input, options = {})
     const voice = (when, offset, level) =>
     {
         const source = context.createBufferSource(), fader = context.createGain();
-        goRound(offset);
+        around && around == round || goRound(offset); // (one going round it already goes on doing so)
         if (music.ready)
         {
             source.buffer = buffered();
@@ -477,7 +487,7 @@ function musicLoad(input, options = {})
         if (!wanted || started || context.state != 'running' || !music.ready && !canPreview())
             return;
         buffered();
-        const offset = offsetOf(from), at = context.currentTime;
+        const offset = music.ready ? wrapped(offsetOf(from)) : offsetOf(from), at = context.currentTime;
         started = 1, stall = 0, resuming = null;
         startTime = at - offset;
         const v = voice(at, offset, 1);
@@ -491,16 +501,10 @@ function musicLoad(input, options = {})
         const bar = plan.stepSamples*plan.barSteps/musicRate, end = music.preview - .3;
         let at = windowed ? end : Math.floor(end/bar)*bar;
         at <= offset + .5 && (at = end); // (no bar line left in the preview: its end)
-        // (or at the end of the loop it goes round, if that comes first: the preview may not hold the loop's start, and the time goes back there. The
-        // sound went on past it while the playhead went round)
-        around && (at = Math.min(at, around.to));
         const time = when + at - offset;
         held = { at, time };
         ramp(v, 1, Math.max(when, time - .04), 0, time);
     };
-
-    // a voice taking over fades in (over before a hold close by fades it out, or it would come back up after)
-    const fadeIn = (v, at, time) => ramp(v, 0, at, 1, held ? Math.max(at, Math.min(at + time, held.time - .04)) : at + time);
 
     // the whole song (or a longer preview) takes over from the preview where it is: scheduled a
     // moment ahead, so the two are in step to the sample, and crossfaded (was: the length of the
@@ -511,13 +515,10 @@ function musicLoad(input, options = {})
         buffered();
         let at = context.currentTime + .05;
         music.ready || held && at >= held.time || (at = Math.max(at, startTime + music.previewFrom + .01));
-        // the preview ran out and faded at a bar line: the song picks up from that bar (or from its loop's start, if it ran out at
-        // the loop's end: from a longer preview only if that reaches there, else it stays held for the whole song)
+        // the preview ran out and faded at a bar line: the song picks up from that bar
         if (held && at >= held.time)
         {
-            const from = wrapped(held.at);
-            if (!music.ready && (from < music.previewFrom || from > music.preview - .5))
-                return;
+            const from = music.ready ? wrapped(held.at) : held.at;
             stall += at - held.time; // (counted to the resume moment: music.stalled takes off what is still to come)
             resuming = { at: from, time: held.time, until: at };
             fadeOut(.015, at);
@@ -532,7 +533,10 @@ function musicLoad(input, options = {})
         fadeOut(running ? fade : .015, at);
         const offset = songTime(at), v = voice(at, offset, running ? 0 : 1);
         music.ready || holdAtEnd(v, at, offset);
-        running && fadeIn(v, at, fade);
+        if (running)
+        {
+            ramp(v, 0, at, 1, at + fade);
+        }
     };
 
     // a play taking over from another load at a time of the context (at), from a place (offset, seconds), fading in
@@ -542,8 +546,8 @@ function musicLoad(input, options = {})
         started = 1, stall = 0;
         startTime = at - offset;
         const v = voice(at, offset, 0);
+        ramp(v, 0, at, 1, at + musicFollowFade);
         music.ready || holdAtEnd(v, at, offset);
-        fadeIn(v, at, musicFollowFade);
     };
 
     const unlock = () => context.resume().then(begin, () => {}); // (a refused resume waits for the next gesture)
