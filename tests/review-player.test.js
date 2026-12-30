@@ -85,3 +85,21 @@ test('a Lo-fi song\'s loop, saved by itself, repeats without a click', () =>
         larger += Math.abs(loop[i] - loop[i - 1]) >= join;
     assert.ok(larger > n/1000, `the join's step, ${join.toFixed(4)}, is passed by only ${larger} of the loop's ${n}`);
 });
+
+test('the generator\'s longest notes sound to their end', () =>
+{
+    // (Ambient holds a chord for eight bars; the bench's slowest tempo is 40)
+    let longest = 0;
+    for (const bpm of [0, 40])
+        for (let k = 0; k < 12; ++k)
+        {
+            const song = P.songValidate(P.generate('ambient', bpm ? { bpm } : {}, seeded(9000 + k)));
+            for (const note of P.songLayout(song).notes)
+                P.instrumentInfo(song.instruments[note.inst]).hold && (longest = Math.max(longest, note.length/R));
+        }
+    assert.ok(longest > 40 && longest <= P.instrumentMaxSeconds, `the longest is ${longest.toFixed(1)} s`);
+    const { samples: [x], layout } = P.musicBake({ v: 1, bpm: 40, instruments: [{ type: 'strings', voiceRev: 2 }], patterns: [{ inst: 0, bars: 8, notes: [[0, 0, 128]] }],
+        sections: [{ bars: 8, patterns: [0] }] }, { mono: true, ending: true }), level = s => Math.sqrt(x.subarray(s*R, (s + 1)*R).reduce((e, v) => e + v*v, 0)/R);
+    assert.ok(layout.length >= 48*R);
+    assert.ok(level(46) > .5*level(10), `${level(46).toFixed(4)} near its end, ${level(10).toFixed(4)} at ten seconds`);
+});
