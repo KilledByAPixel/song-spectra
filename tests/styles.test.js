@@ -191,8 +191,8 @@ test('choices from a file that are not sensible cannot break the generator', () 
         const song = generate(key, {}, seeded(8));
         song.edit.draws.euclid = { kick: 5, hat: [3, 1e9, 0], snare: 'x', bass: [NaN, -4, 1e12] };
         song.edit.draws.vols = { 1: 'loud', 2: 1e9, 3: null };
-        const t = performance.now(), next = reroll(song, 'melody', seeded(9));
-        assert.ok(performance.now() - t < 2000, 'quick');
+        const { ms, result: next } = require('./clock.js').bestTime(2000, () => reroll(song, 'melody', seeded(9)));
+        assert.ok(ms < 2000, 'quick: ' + ms.toFixed(0) + ' ms');
         assert.ok(next.instruments[2].type == 'none' || next.instruments[2].vol == 2, key + ' volume clamped');
         assert.doesNotThrow(() => songLayout(songValidate(next)));
     }

@@ -3,7 +3,7 @@
 // Piano's layers (run 17; the format is in studio.js). One pianist, two hands, no drums: the bass is the left hand's rolling
 // line, the chords are the inner notes between the hands, the lead is the tune, the arp a word or two in the holes the tune
 // leaves, and the second voice is the right hand's own, kept for the last chorus. The verse is spoken low and the chorus sung
-// a third to a fifth higher; the break is a few notes over one held bass; the last chorus stands on other chords.
+// higher, mostly a third to a fifth; the break is a bridge of the tune's own over a barer left hand; the last chorus stands on other chords.
 //
 // The feels: song is a ballad, rain rolls in eighths, night is slow with rich chords, walk has a light step. A loop has its own
 // tempos (bpm), so the tempo belongs to the feel. Every tune is written on the notes its chords allow, over the loop and over
@@ -19,7 +19,6 @@ const pianoHands = { with: 'bass chords arp lead', play: 'chorus', enter: { lead
 studioLibrary.piano =
 {
     bpm: [58, 116], swing: 0,
-    keys: { major: [0, 1, 2, 3, 4], minor: [-2, -1, 0, 1], dorian: [-2, -1, 0, 1, 2] },
     // (the bass is a hand, not a bass: its figures reach two octaves and a half over the lane's floor and are kept whole. The hands
     // share no key: where they did, a new tune moved a chord off a key and the left hand took it, so a melody reroll moved the bass)
     registers: { chords: [2, 14, 6, 16], arp: [6, 26], bass: [-29, 1], lead: [7, 25, 16], second: [3, 19] },

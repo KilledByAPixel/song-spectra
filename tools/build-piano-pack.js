@@ -20,12 +20,12 @@
 //    measured tuning stored as a correction;
 // 4. written twice: pcm16 (the quality reference) and ima4 (IMA-ADPCM, the shipping
 //    candidate), and the ima4 error against pcm16 is measured;
-// 5. comparison WAVs (rendered through src/player/sampler.js) for the owner's listen.
+// 5. comparison WAVs (rendered through src/player/sampler.js) to judge by ear.
 //
-// Outputs: packs/piano-upright.mgpk (the default candidate, ima4), tools/.cache/packs/*
-// (everything else), tools/.cache/piano-report.json and .md, renders/pass-3/piano-samples/.
+// Outputs: packs/piano-upright.mgpk (the pack that ships, ima4; only with --ship), tools/.cache/packs/*
+// (everything else), tools/.cache/piano-report.json, renders/piano-samples/ (git-ignored).
 //
-// Run: node tools/build-piano-pack.js
+// Run: node tools/build-piano-pack.js [--ship]
 ///////////////////////////////////////////////////////////////////////////////
 
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -358,7 +358,7 @@ function imaEncode(pcm)
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-// the .mgpk writer (docs/pass-3-contracts.md §6). spec: { id, rev, codec: 'pcm16' | 'ima4',
+// the .mgpk writer (the format: src/player/sampler.js). spec: { id, rev, codec: 'pcm16' | 'ima4',
 // velMap, sampleRate, zones: [{ root, lo, hi, cents, layers: [{ pcm: Int16Array, gain }] }],
 // source }. Returns { bytes, layers: [zone][layer] { pcm, recon } } (recon: what the decoder
 // will give back, the pcm itself for pcm16)
@@ -669,7 +669,7 @@ function build(candidate)
         }
     report.renderMs = { mean: +(ms.reduce((a, b) => a + b, 0)/ms.length).toFixed(2), max: +Math.max(...ms).toFixed(2) };
 
-    // the predeclared checks (docs/gates/pass-3-piano-samples.md), over the samples the pack uses
+    // the checks, their bounds set before measuring, over the samples the pack uses
     const usedRows = zones.flatMap(z => z.layers.map(L => report.samples.find(r => r.path == L.path)));
     const inRange = [...new Set(candidate.samples.map(s => s.key))].filter(k => k >= rootSpan[0] && k <= rootSpan[1]);
     const gaps = roots.slice(1).map((r, i) => r - roots[i]);
@@ -708,13 +708,12 @@ function sequence(pack, buckets)
 
 // node tools/build-piano-pack.js [--ship]: builds both candidates into tools/.cache/packs/ and
 // the comparison WAVs; --ship also copies the 'upright' ima4 pack to packs/piano-upright.mgpk
-// (only on the owner's word: see docs/gates/pass-3-piano-samples.md)
 function main()
 {
     files = JSON.parse(fs.readFileSync(path.join(source, 'files.json'), 'utf8'));
     const results = candidates().map(build);
     fs.mkdirSync(path.join(cache, 'packs'), { recursive: true });
-    const renders = path.join(root, 'renders/pass-3/piano-samples');
+    const renders = path.join(root, 'renders/piano-samples');
     fs.mkdirSync(renders, { recursive: true });
     const summary = { sourceCombinedSha256: files.combinedSha256, candidates: [] };
     for (const r of results)
@@ -742,6 +741,6 @@ function main()
 
 if (require.main === module)
     main();
-// (overnight 4: tools/build-pack.js builds the orchestral packs with these)
+// (the other pack builders use these)
 module.exports = { packBytes, imaEncode, readWav, fft, spectrum, measurePitch, measure, rms, db, resample, stereoLag, stereoCheck,
     keyHz, centsOf, sha256, player, outRate, blockFrames };

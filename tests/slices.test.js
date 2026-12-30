@@ -4,35 +4,8 @@
 // actually writes (the review found piano slices of 50 to 100 ms and techno's long pads
 // at 30 to 65 ms). The target is about 20 ms; the bound here is loose for slow machines.
 const test = require('node:test'), assert = require('node:assert');
-const { loadAll, seeded } = require('./load.js');
+const { loadAll, seeded } = require('./load.js'), { bestTime, slices, worstSlice } = require('./clock.js');
 const { generate, musicBakeSteps } = loadAll(['generate', 'musicBakeSteps']);
-
-function slices(song, bake = musicBakeSteps)
-{
-    const steps = bake(song), took = [];
-    for (let done = 0; !done;)
-    {
-        const t = performance.now();
-        done = steps.next().done;
-        took.push(performance.now() - t);
-    }
-    return took;
-}
-
-// The longest slice, each slice's best time of up to five runs counted (two, and more only while one still looks slow).
-// Other programs hold a slice up for a moment: on a busy machine dozens of a song's 10,000 slices take 25 to 250 ms by the
-// clock and no processor time at all, and now and then the same one twice. A slice that is slow in itself is slow every time.
-function worstSlice(song, bake)
-{
-    let best = slices(song, bake);
-    for (let run = 1; run < 5 && (run < 2 || Math.max(...best) >= 40); ++run)
-    {
-        const took = slices(song, bake);
-        assert.equal(took.length, best.length, 'the same song bakes in the same slices');
-        best = best.map((t, i) => Math.min(t, took[i]));
-    }
-    return Math.max(...best);
-}
 
 test('the clock counts a slice that is slow every time, and not one that was held up', () =>
 {
@@ -44,6 +17,11 @@ test('the clock counts a slice that is slow every time, and not one that was hel
     assert.ok(Math.max(...slices({}, bake(k => k == 1 ? 60 : 1))) >= 60);
     run = 0;
     assert.ok(worstSlice({}, bake(k => k < 3 ? 60 : 1)) < 60);
+    // and the same for one time of a whole run
+    let runs = 0;
+    assert.ok(bestTime(40, () => wait(60)).ms >= 60);
+    assert.ok(bestTime(40, () => wait(++runs < 3 ? 60 : 1)).ms < 40);
+    assert.ok((runs = 0, bestTime(40, () => ++runs)).result == 1 && runs == 1, 'a run in time is not run again');
 });
 
 // Pass 3: the piano on its samples (sampler.js), when a pack is at hand: the shipped one, or
@@ -67,11 +45,11 @@ for (const style of ['piano', 'techno', 'synthwave', 'chiptune', 'dnb', 'ambient
     test(`no slice of a generated ${style} song takes long`, () =>
     {
         const rng = seeded(7);
-        slices(generate(style, {}, rng)); // warm up
+        slices(generate(style, {}, rng), musicBakeSteps); // warm up
         let worst = 0;
         for (let k = 0; k < 2; ++k)
         {
-            worst = Math.max(worst, worstSlice(generate(style, {}, rng)));
+            worst = Math.max(worst, worstSlice(generate(style, {}, rng), musicBakeSteps));
         }
         assert.ok(worst < 40, `the longest slice took ${worst.toFixed(1)} ms`);
     });

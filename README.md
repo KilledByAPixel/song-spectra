@@ -84,8 +84,7 @@ for now, export a WAV. `player.js` and `generator.js` are the early pieces of it
 | `player.js`, `generator.js` | Built from `src/` by `node build.js`; commit them after changing `src/` |
 | `packs/` | The CC0 sample packs (piano, mallets, kit, bass) |
 | `dj.html` | DJ mode |
-| `songs/` | Song files the tests and `piano-test.html` load |
-| `piano-bench.html`, `piano-test.html` | Developer tools for the piano voice |
+| `songs/` | A song file the tests load |
 | `tests/`, `tools/` | The tests, and the measuring and render tools used to build and check the generator |
 | `docs/SOURCES.md` | Where every sample pack comes from, and its licence |
 

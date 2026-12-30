@@ -1,7 +1,7 @@
 'use strict';
 
 ///////////////////////////////////////////////////////////////////////////////
-// build-dbass-o10.js - builds packs/dbass.mgpk (Overnight 10, Task 2): a plucked upright
+// build-dbass-o10.js - builds packs/dbass.mgpk: a plucked upright
 // (contra)bass from the CC0 VSCO 2 CE files fetched by tools/fetch-sources.js
 // (tools/.cache/vsco2-orch/Strings/Solo Contrabass/Pizz/), for the `dbass` voice (synth.js)
 //
@@ -36,15 +36,15 @@
 // different plucks. E0's v1 takes have a noise floor at -56 dB, over the -60 dB bar: its two
 // layers are its two v3 takes.
 //
-// THE CHECKS (after the ima4 decode, through the player's own sampler), as
-// tools/verify-packs-o9.js: per layer every sample finite, DC under 0.1% of the peak, the ends
+// THE CHECKS (after the ima4 decode, through the player's own sampler):
+// per layer every sample finite, DC under 0.1% of the peak, the ends
 // within 1% of the peak, the last 10 ms 50 dB under it, the level within 1 dB of the pack's
 // (unless held at the cap), the peak after gain at most 0.62; every key from the lowest
 // zone's bottom to the highest's top at buckets 0 and 3: finite, sounding, under full scale,
 // and in tune: the harmonic median and the autocorrelation (tests/pitch.js, 0.15 to 0.6 s)
 // both within 10 cents. The source noise floor (the quietest non-silent 50 ms, against the
 // peak) at most -60 dB. The pack at most 1 MB. An audition strip:
-// renders/overnight-10/packs/dbass.wav (a walking line soft then loud, each note cut by the
+// renders/packs/dbass.wav (git-ignored: a walking line soft then loud, each note cut by the
 // next; then each zone's root left to ring).
 //
 // Outputs: tools/.cache/samples-o10/packs/dbass-{pcm16,ima4}.mgpk, tools/.cache/samples-o10/
@@ -327,8 +327,8 @@ for (const z of r.report.zones)
 const worst = k => v.pitches.reduce((w, q) => Math.abs(q[k]) > Math.abs(w[k]) ? q : w);
 console.log(`  pitch, every key at buckets 0 and 3: harmonics worst ${worst('harmonic').harmonic} c (MIDI ${worst('harmonic').key}), autocorrelation worst ${worst('auto').auto} c (MIDI ${worst('auto').key}); loudest ${v.loudest.toFixed(3)}`);
 console.log(v.fails.length ? `  FAIL:\n    ${v.fails.join('\n    ')}` : '  PASS');
-fs.mkdirSync(path.join(root, 'renders/overnight-10/packs'), { recursive: true });
-fs.writeFileSync(path.join(root, 'renders/overnight-10/packs/dbass.wav'), require('../src/wav.js').wavBytes([strip(v.pack)], player.musicRate));
+fs.mkdirSync(path.join(root, 'renders/packs'), { recursive: true });
+fs.writeFileSync(path.join(root, 'renders/packs/dbass.wav'), require('../src/wav.js').wavBytes([strip(v.pack)], player.musicRate));
 if (v.fails.length)
     process.exitCode = 1;
 else if (process.argv.includes('--ship'))

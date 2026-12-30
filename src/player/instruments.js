@@ -13,6 +13,7 @@
 //         length is ignored
 //   mono: (overnight 10) a one-shot played one note at a time, as a bass player's hand: each
 //         note rings until the next begins (cut over 20 ms) or is damped at its own end (80 ms)
+//   glides: a held voice that can slide from the note before it (instrument.glide)
 // A pitched voice's pitch 0 is A3 (220 Hz). RETUNING A VOICE CHANGES HOW EVERY SONG USING IT
 // SOUNDS, so change one only on purpose.
 //
@@ -31,8 +32,9 @@ const instrumentTypes = {};
 // ours (a type called toString would otherwise find Object.prototype's)
 const instrumentType = name => Object.prototype.hasOwnProperty.call(instrumentTypes, name) ? instrumentTypes[name] : undefined;
 
-// the longest a held note may sound, in seconds (a file may ask for minutes)
-const instrumentMaxSeconds = 20;
+// the longest a held note may sound, in seconds (a file may ask for minutes). Past the longest the generator
+// writes: Ambient holds a chord for eight bars, 48 s at the slowest tempo
+const instrumentMaxSeconds = 60;
 
 // how an instrument is played: {drum, hold, damp} (and whole, mute, mono where the type has them)
 //   damp: rendered once a pitch at its whole ring, and faded at each note's end (the piano)
@@ -42,7 +44,7 @@ function instrumentInfo(instrument)
     return { drum: !!type.drum, hold: !!type.hold, damp: !!type.damp, ...(type.whole ? { whole: true } : {}), ...(type.mute ? { mute: type.mute } : {}), ...(type.mono ? { mono: true } : {}), ...(type.stepDamp ? { stepDamp: true } : {}), ...(type.tail ? { tail: type.tail } : {}) };
 }
 
-// ---- Pass 3: voice revisions, velocity buckets, sample packs (docs/pass-3-contracts.md) ----
+// ---- Pass 3: voice revisions, velocity buckets, sample packs ----
 
 // a note's velocity as one of four tiers, for a revised voice's timbre only: the bake still
 // scales every note by its own velocity, once

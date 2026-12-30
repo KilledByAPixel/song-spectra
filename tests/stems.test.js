@@ -50,10 +50,10 @@ test('every style: cold, warm, one instrument changed, one volume changed: the f
 
 test('the budgets stay exact: a song that runs out of render budget bakes the same with the cache', () =>
 {
-    // five held instruments of fifteen pitches each, four bars long (about 5.3 million samples
-    // of renders each, against a budget of 24 million, overnight 6): the first four fit, the fifth runs out
+    // five held instruments of thirty pitches each, four bars long (about 10.6 million samples
+    // of renders each, against a budget of 48 million): the first four fit, the fifth runs out
     // part way
-    const notes = [...Array(15).keys()].map(i => [0, i - 7, 64, .8]);
+    const notes = [...Array(30).keys()].map(i => [0, i - 15, 64, .8]);
     const song = { v: 1, bpm: 120, master: { reverbSize: 0, mixRev: 4 }, scale: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
         instruments: [0, 1, 2, 3, 4].map(i => ({ type: 'sbass', knobs: [.3 + .1*i, .5, .5], vol: .3, voiceRev: 2 })),
         patterns: [0, 1, 2, 3, 4].map(inst => ({ inst, bars: 4, fixed: true, notes })),

@@ -42,6 +42,12 @@ button.on{border-color:hsl(var(--hue,190) 90% 62%);background:hsl(var(--hue,190)
 #start b{display:block;font:400 clamp(44px,10vw,110px)/.9 "Archivo Black","Arial Black",Impact,sans-serif;
   background:linear-gradient(90deg,#f33,#f93,#fe3,#3e6,#3cf,#66f,#c4f);-webkit-background-clip:text;background-clip:text;color:transparent}
 #start span{display:block;color:var(--dim);margin-top:14px}
+/* (while the start screen shows, over it only the styles, which may be chosen there) */
+.waiting .hud{z-index:1}
+.waiting .hud > *{visibility:hidden;pointer-events:none}
+.waiting .styles{visibility:visible;position:fixed;left:16px;right:16px;bottom:16vh;justify-content:center}
+.waiting .styles button{pointer-events:auto}
+@media (max-height:500px){.waiting .styles{bottom:40px}#start{padding-bottom:60px}#start b{font-size:min(10vw,20vh)}}
 .keys{position:fixed;left:20px;bottom:14px;color:rgba(255,255,255,.35);font-size:12px;}
 .keys a{color:inherit}
 #gl,#fade{display:none}
@@ -59,7 +65,7 @@ body.video.peek{cursor:auto}
 @media (max-width:640px){.hud{flex-direction:column}.controls{align-items:flex-start}.row{justify-content:flex-start}}
 </style>
 </head>
-<body>
+<body class=waiting>
 <canvas id=gl></canvas>
 <canvas id=view></canvas>
 <canvas id=fade></canvas>
@@ -91,7 +97,7 @@ body.video.peek{cursor:auto}
 </div>
 <button id=show title="Bring back the controls (H or Esc)">Show controls</button>
 <button id=start><div><b>SONG SPECTRA DJ</b><span>Endless generated music, a new song every few minutes. Click to start.</span></div></button>
-<div class=keys>Space pause · N next · V visual · H hide for video · F full screen · drag or ← → filter · Song Spectra by Frank Force · <a href="LICENSE">AGPL-3.0</a> · <a href="OUTPUT.md">songs are yours</a></div>
+<div class=keys>Space pause · N next · V visual · H hide for video<span id=fullkey> · F full screen</span> · drag or ← → filter · Song Spectra by Frank Force · <a href="LICENSE" target=_blank rel=noopener>AGPL-3.0</a> · <a href="OUTPUT.md" target=_blank rel=noopener>songs are yours</a></div>
 
 <script src=player.js></script>
 <script src=generator.js></script>

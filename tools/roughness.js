@@ -1,9 +1,9 @@
 'use strict';
 
-// Overnight 5, task 2: an audio roughness gauge (sensory dissonance, after Plomp and Levelt 1965
+// An audio roughness gauge (sensory dissonance, after Plomp and Levelt 1965
 // and Sethares 1993/2005). A GAUGE, NOT A GOAL: it reads how much beating between partials a
 // sound has. It rises with every note added, so never compare songs or sections of different
-// density with it, and never tune to it (docs/superpowers/specs/2026-11-27-overnight-5-design.md).
+// density with it, and never tune to it.
 // DEFINITION (frozen before the first reading, 2026-11-27 01:40):
 //   - frames: 16384-point Hann-windowed FFT (2.7 Hz bins: a semitone apart at A3 resolves), hop 4096, over [from, to) of a mono signal
 //   - peaks: per frame, local maxima of the magnitude spectrum above -50 dB of the frame's
@@ -16,7 +16,7 @@
 //   - a window: the mean over its frames (NaN if none)
 // VALIDATED (tests/roughness.test.js) for intervals and chords of harmonic tones, like with like;
 // NOT validated for telling an inharmonic voice from a harmonic one of the same brightness (it
-// cannot: see that file). Tuning and harmonicity have their own checks (tools/tuning.js).
+// cannot: see that file).
 //   roughnessReport adds:
 //   - overall: the mix (left + right) over the song's active span
 //   - perStem: each instrument's cached track (options.stems) alone

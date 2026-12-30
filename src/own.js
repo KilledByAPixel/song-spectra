@@ -10,6 +10,7 @@
 //   ownRecording(channels, rate, name) -> a sound of a decoded recording (Float32Arrays): one channel, from where it begins
 //   ownPack(sound, { loop, drum }) -> a sample pack as the sampler plays it (sampler.js samplerDecode's own form), tuned and with its loop made to fit
 //   ownCanLoop(sound), ownHasLoop(sound): could it go on while a note is held; does it come with a loop of its own
+//   ownIsCut(sound): is it longer than is kept of it (ownMaxSeconds)
 //
 // TUNING. A recording is tuned by the pitch heard in it; where none is heard a module's by the key it was made for, any other as middle C. A sound of
 // several recordings is moved as a whole, by the one in the middle.
@@ -153,8 +154,9 @@ function ownRecording(channels, rate, name)
         throw new Error('there is no sound in it');
     while (Math.abs(at(from)) < .01*top) ++from;
     from = Math.max(0, from - Math.round(.002*rate));
-    return { name, zones: [{ data: Int16Array.from({ length: Math.min(n - from, Math.round(ownMaxSeconds*rate)) }, (_, i) => (at(from + i) || 0)*32000/top), rate, root: 3, lo: -72, hi: 84, volume: 1, loop: null }] };
+    return { name, cut: n - from > Math.round(ownMaxSeconds*rate), zones: [{ data: Int16Array.from({ length: Math.min(n - from, Math.round(ownMaxSeconds*rate)) }, (_, i) => (at(from + i) || 0)*32000/top), rate, root: 3, lo: -72, hi: 84, volume: 1, loop: null }] };
 }
+const ownIsCut = sound => !!sound.cut || sound.zones.some(z => z.data.length > Math.round(ownMaxSeconds*z.rate));
 const ownHasLoop = sound => sound.zones.some(z => z.loop);
 const ownCanLoop = sound => ownHasLoop(sound) || !!ownMadeLoop(sound.zones[sound.zones.length >> 1].data, sound.zones[sound.zones.length >> 1].rate);
 
@@ -190,4 +192,4 @@ function ownPack(sound, { loop = false, drum = false } = {})
 }
 
 if (typeof module == 'object')
-    module.exports = { ownPitch, ownRecording, ownPack, ownCanLoop, ownHasLoop };
+    module.exports = { ownPitch, ownRecording, ownPack, ownCanLoop, ownHasLoop, ownIsCut };

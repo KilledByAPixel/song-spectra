@@ -5,7 +5,7 @@
 //
 // A tool's file, not the player's: a game never needs it.
 //
-// Called from: the bench's Export, and tools/spectra-reference.js.
+// Called from: the bench's Export.
 ///////////////////////////////////////////////////////////////////////////////
 
 // channels: one array of samples per channel, each -1 to 1 (clipped if past it)

@@ -93,7 +93,7 @@ test('Synthwave, House and Techno: before the snare is in, the kick says more th
     assert.ok(n >= 40, 'bars read: ' + n);
 });
 
-// (a tune that rests on the seventh of a plain major chord, a tritone from its third, or a semitone over a chord note, again and again: tools/studio/rub.js)
+// (a tune that rests on the seventh of a plain major chord, a tritone from its third, or a semitone over a chord note, again and again)
 test('no chorus, and no opening that sings one, rests on a note that fights any note of its chord', () =>
 {
     const mod = (a, n) => (a%n + n)%n; let n = 0;
@@ -119,7 +119,7 @@ test('no chorus, and no opening that sings one, rests on a note that fights any 
     assert.ok(n > 2000, 'rests read: ' + n);
 });
 
-// (an opening that says the first verse's words left both verses of Ambient's ember form with the second's: tools/studio/twice-told.js)
+// (an opening that says the first verse's words left both verses of Ambient's ember form with the second's)
 test('no two verses of a song sing the very same notes', () =>
 {
     let two = 0;

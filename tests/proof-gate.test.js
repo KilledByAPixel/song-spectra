@@ -1,6 +1,6 @@
 'use strict';
 // The proofreader as a gate (overnight 7): whole songs, 40 seeds a style, read by tools/proof.js.
-// Bounds from the corpus lane (docs/reference/arrangement-stats.md): POP909's median song holds a clash
+// Bounds from statistics of real songs (docs/SOURCES.md, POP909 and Lakh): POP909's median song holds a clash
 // for more than an eighth 1.0% of the time it has two or more pitched notes sounding; Lakh's 3.0%.
 // (PROOF_TREE=dir reads another checkout's songs with this tree's proofreader: how the baseline was
 // watched failing.)

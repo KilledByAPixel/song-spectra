@@ -3,7 +3,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 // fetch-piano-sources.js - downloads the two CC0 VSCO-2 CE upright pianos
 //
-// The only assets Pass 3 may fetch (docs/plan-pass-3.md §5): the folders
+// What it fetches: the folders
 // `Keys/Upright Piano` and `Keys/Upright Nr1` of github.com/sgossner/VSCO-2-CE, at one
 // pinned commit, plus the repository's licence and readme files and the folders' own
 // notes (Upright Piano's MappingChart.txt is its pitch map). Nothing else is fetched.

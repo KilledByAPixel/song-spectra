@@ -6,20 +6,24 @@ const test = require('node:test'), assert = require('node:assert'), zlib = requi
 const { sheetText, songPicture, benchPiano, loadTree } = require('../tools/song-sheet.js');
 const { P, seeded } = loadTree(undefined, false);
 
-for (const style of ['synthwave', 'piano'])
-    test(`${style}: the sheet has every section and every part`, () =>
+// every style's instruments sit in the same places; Piano has no drums in them
+const slots = { 0: 'kick', 1: 'snare', 2: 'hat', 3: 'perc', 4: 'bass', 5: 'lead', 6: 'chords', 7: 'counter', 9: 'second' };
+for (const style of ['synthwave', 'techno', 'dnb', 'house', 'chiptune', 'lofi', 'jazzhop', 'ambient', 'piano'])
+    test(`${style}: the sheet has every section, and every part where it plays`, () =>
     {
         const song = benchPiano(P.generate(style, {}, seeded(1001)), P), text = sheetText(song, P), v = P.songValidate(song), l = P.songLayout(v),
-            [, sections, notes] = text.split(/^== /m).slice(1);
+            [, sections, notes] = text.split(/^== /m).slice(1), blocks = notes.split(/^-- /m).slice(1), seen = new Set;
+        assert.strictEqual(blocks.length, l.sections.length);
         l.sections.forEach((s, k) =>
         {
-            const title = new RegExp(`^-- ${k + 1} ${v.sections[s.section].name} `, 'm');
-            assert.match(sections, title);
-            assert.match(notes, title);
+            const name = v.sections[s.section].name;
+            assert.match(sections, new RegExp(`^-- ${k + 1} ${name} `, 'm'));
+            assert.ok(blocks[k].startsWith(`${k + 1} ${name} `), `section ${k + 1}, ${name}`);
+            for (const inst of new Set(l.notes.filter(n => v.instruments[n.inst].vol && n.step*l.stepSamples >= s.start - 1 && n.step*l.stepSamples < s.end - 1).map(n => n.inst)))
+                assert.match(blocks[k], new RegExp(`^${slots[inst]} +[0-9]`, 'm'), `${slots[inst] || 'instrument ' + inst} in section ${k + 1}, ${name}`), seen.add(slots[inst]);
         });
-        const roles = style == 'piano' ? ['LH', 'RH'] : ['kick', 'snare', 'hat', 'perc', 'bass', 'lead', 'chords', 'counter'];
-        for (const k of new Set(l.notes.filter(n => v.instruments[n.inst].vol).map(n => n.inst)))
-            roles[k] && assert.match(notes, new RegExp(`^${roles[k]} +[0-9]`, 'm'), roles[k]);
+        for (const part of ['bass', 'lead', 'chords', 'counter', 'second'])
+            assert.ok(seen.has(part), 'the song has a ' + part + ' to look for');
         assert.ok(!/NaN|undefined/.test(text));
     });
 

@@ -171,20 +171,7 @@ test('no slice of a bake takes long', () =>
     // the example song (a generated Synthwave song, over two minutes); the target on the maintainer's
     // machine is 20 ms a slice, and this bound is loose for slower machines
     const song = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../songs/example.json'), 'utf8'));
-    // the best of three runs: other test files run at the same time and steal the processor
-    const once = () =>
-    {
-        const steps = musicBakeSteps(song);
-        let worst = 0;
-        for (let done = 0; !done;)
-        {
-            const t = performance.now();
-            done = steps.next().done;
-            worst = Math.max(worst, performance.now() - t);
-        }
-        return worst;
-    };
-    const worst = Math.min(once(), once(), once());
+    const worst = require('./clock.js').worstSlice(song, musicBakeSteps);
     assert.ok(worst < 40, 'the longest slice took ' + worst.toFixed(1) + ' ms');
 });
 
@@ -262,9 +249,12 @@ test('mono ignores pan and still reverbs', () =>
 test('mono is quicker to bake than stereo', () =>
 {
     const long = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../songs/example.json'), 'utf8'));
+    // (the best of three each, in turns: another program can hold up either one)
     const time = mono => { const t = performance.now(); musicBake(long, { mono }); return performance.now() - t; };
     time(false); // warm up
-    const stereo = time(false), mono = time(true);
+    let stereo = Infinity, mono = Infinity;
+    for (let k = 0; k < 3; ++k)
+        stereo = Math.min(stereo, time(false)), mono = Math.min(mono, time(true));
     assert.ok(mono < stereo, `mono ${mono.toFixed(0)} ms, stereo ${stereo.toFixed(0)} ms`);
 });
 

@@ -28,7 +28,7 @@ const songMoveShapes = ['sine', 'tri', 'drift'];
 const songDefaultScale = [0,3,5,7,10];
 
 // the sample packs a song may name (instrument.pack): ids only, a song never carries a URL
-const musicApprovedPacks = ['upright', 'upright-nr1', 'kitsnare', 'kithat', 'vibes', 'marimba', 'kalimba', 'fmpiano', 'cymbal', 'dbass']; // (overnight 9: the orchestral packs retired with Adventure and Action; overnight 4: a kit's snare and hats, CC0 VCSL)
+const musicApprovedPacks = ['upright', 'kitsnare', 'kithat', 'vibes', 'marimba', 'kalimba', 'fmpiano', 'cymbal', 'dbass']; // (overnight 9: the orchestral packs retired with Adventure and Action; overnight 4: a kit's snare and hats, CC0 VCSL)
 
 // OVERNIGHT 11: a type this player has no voice for (a removed one, as the glock an old song names, or
 // a newer song's) plays a voice of its family rather than silence: a removed type its stand-in; any
@@ -131,7 +131,7 @@ function songValidate(input)
             instrument.grit = number(x.grit, 0, 1, 0);
         if (x.pumpMode == 'kick')
             instrument.pumpMode = 'kick';
-        // Pass 3 (docs/pass-3-contracts.md): a voice revision past the first, a shared
+        // Pass 3: a voice revision past the first, a shared
         // damper pedal, and the sample pack a revised piano prefers (an approved id, never a URL)
         if (typeof x.voiceRev == 'number' && x.voiceRev >= 2)
             instrument.voiceRev = 2;
@@ -141,8 +141,8 @@ function songValidate(input)
         // beat (lo-fi's late snare); applied by layout.js
         if (typeof x.lag == 'number' && isFinite(x.lag) && x.lag)
             instrument.lag = number(x.lag, -40, 40, 0);
-        // overnight 3: a held note slides from the one it follows (bake.js, a voice that glides)
-        if (typeof x.glide == 'number' && x.glide > 0)
+        // overnight 3: a held note slides from the one it follows (bake.js; only on a voice that can, its type's glides)
+        if (typeof x.glide == 'number' && x.glide > 0 && (instrumentType(instrument.type) || {}).glides)
             instrument.glide = number(x.glide, 0, 1, 0);
         // overnight 3: a gated reverb on this instrument alone (effects.js effectGateSteps)
         if (typeof x.gate == 'number' && x.gate > 0)

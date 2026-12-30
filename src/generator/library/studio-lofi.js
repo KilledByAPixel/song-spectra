@@ -7,7 +7,7 @@ studioLibrary.lofi =
     bpm: [74, 84], swing: [.06, .1],
     keys: { major: [-5, -4, -3, -2], minor: [-6, -5, -4, -3], dorian: [-5, -4, -3, -2] },
     registers: { chords: [-8, 10, 0], arp: [3, 20], bass: [-29, -9], lead: [7, 21, 13], second: [0, 14] },
-    home: { minor: 'i7', major: 'Imaj7' }, touch: .1, grooveShare: .1, peakName: 'chorus', verseCutoff: .85, pull: { bass: 8, chords: 14, arp: 12 }, finalBare: 2, inPlace: true, endings: ['hold', 'run', 'beat'], verseSoon: true, finalArp: .7, finalAnswers: true, verseArp: true, verseSoft: .9, clearReplies: true,
+    home: { minor: 'i7', major: 'Imaj7' }, touch: .1, grooveShare: .1, peakName: 'chorus', verseCutoff: .85, finalBare: 2, inPlace: true, endings: ['hold', 'run', 'beat'], verseSoon: true, finalArp: .7, finalAnswers: true, verseArp: true, verseSoft: .9, clearReplies: true,
     // (the basses, stabs and kicks here miss each other by a sixteenth)
     // (the first two lines: chords a sixteenth beside the tune all through a chorus, never with it: at this pace that is a stumble)
     avoid: [['lof-h5b', 'lof-c1'], ['lof-h5b', 'lof-c2'], ['lof-h8c', 'lof-c5'], ['lof-h8d', 'lof-c5'], ['lof-h8d', 'lof-c8'], ['lof-h1b', 'lof-c7'], ['lof-h1b', 'lof-c8'], ['lof-h12a', 'lof-c2'], ['lof-h12b', 'lof-c2'],
@@ -27,7 +27,7 @@ studioLibrary.lofi =
           break: ['IVmaj9', 'iii7', 'vi7', 'VI7'], breakTop: '6 5 6 5', close: 'V9sus4',
           last: ['ii7', 'V9', 'iii7', 'IVmaj9', 'ii7', 'V9', 'Imaj9', 'V9sus4'],
           lastTop: '4 6 7 5 4 6 5 4' },
-        { id: 'lof-l2', mode: 'major', feel: ['easy', 'tender'], chords: ['IVmaj9', 'iii7', 'ii7', 'Imaj9'], close: 'V7', top: '6 5 4 5', verse2Top: '3 2 1 2',
+        { id: 'lof-l2', mode: 'major', feel: ['easy', 'tender'], chords: ['IVmaj9', 'iii7', 'ii7', 'Imaj9'], close: 'V7', top: '6 5 4 5', verse2Top: '6 7 1 7',
           chorus: ['vi7', 'iii7', 'IVmaj9', 'V9', 'vi7', 'iii7', 'IVmaj9', 'Imaj9'], chorusTop: '6 7 1 2 3 2 1 7',
           break: ['vi7', 'iii7', 'v7', 'I7'], breakTop: '6 5 7b 5',
           last: ['IVmaj9', 'iii7', 'vi7', 'V9', 'IVmaj9', 'iii7', 'ii7', 'V7'],
@@ -41,7 +41,7 @@ studioLibrary.lofi =
           lastTop: '7 6 5 4 5 6 7 7#' },
         { id: 'lof-l5', mode: 'minor', feel: ['late', 'easy'], chords: ['iv7', 'VII9', 'IIImaj9', 'VImaj9', 'iv7', 'V7', 'i7', 'I7'], close: 'V7', top: '6 6 5 5 4 4 3 3#', verse2Top: '1 1 7 7 1 7# 7 7',
           break: ['VImaj9', 'VII9', 'V7', 'I7'], breakTop: '5 6 4 5' },
-        { id: 'lof-l6', mode: 'major', keys: [-4, -3, -2], feel: ['tender'], chords: ['Imaj9', 'ii7', 'IVmaj9', 'iv6'], top: '5 6 5 4', verse2Top: '3 4 3 2',
+        { id: 'lof-l6', mode: 'major', keys: [-4, -3, -2], feel: ['tender'], chords: ['Imaj9', 'ii7', 'IVmaj9', 'iv6'], top: '5 6 5 4', verse2Top: '7 6 6 6b',
           chorus: ['vi7', 'ii7', 'IVmaj9', 'iv6', 'iii7', 'ii7', 'IVmaj9', 'iv6'], chorusTop: '3 4 5 4 5 6 5 4',
           last: ['Imaj9', 'ii7', 'IVmaj9', 'iv6', 'Imaj9', 'ii7', 'IVmaj9', 'iv6'], lastTop: '5 6 5 4 7 6 5 4',
           break: ['vi7', 'iii7', 'IVmaj9', 'V9sus4'], breakTop: '6 5 5 4' },
@@ -51,28 +51,28 @@ studioLibrary.lofi =
           break: ['IIImaj9', 'bVImaj9', 'ii7', 'V7'], breakTop: '5 7 6 4' },
         { id: 'lof-l8', mode: 'minor', feel: ['late', 'tender'], chords: ['VImaj9', 'V7', 'i7', 'VII9'], top: '5 4 7 6', verse2Top: '1 2 3 2',
           chorus: ['IIImaj9', 'VII9', 'VImaj9', 'VII9', 'IIImaj9', 'V7', 'i7', 'VII9'], chorusTop: '5 6 7 6 7 7# 7 6',
-          break: ['iv7', 'i7', 'bIImaj9', 'III7'], breakTop: '6 5 4 5',
+          break: ['iv7', 'i7', 'bIImaj9', 'III7'], breakTop: '6 7 6 5',
           last: ['VImaj9', 'VII9', 'i7', 'ii7b5', 'VImaj9', 'V7', 'i7', 'V7'],
           lastTop: '5 6 7 1 7 7# 1 7#' },
         // (out to the third and home by the second and the fifth, the plainest road there is; the tunes lean on its ninths)
-        { id: 'lof-l9', mode: 'major', feel: ['easy'], chords: ['Imaj9', 'iii7', 'ii7', 'V9'], top: '5 7 6 4', verse2Top: '3 2 1 2',
+        { id: 'lof-l9', mode: 'major', feel: ['easy'], chords: ['Imaj9', 'iii7', 'ii7', 'V9'], top: '5 7 6 4', verse2Top: '5 5 6 7',
           break: ['IVmaj9', 'iii7', 'vi7', 'V9sus4'], breakTop: '3 5 6 4',
           last: ['Imaj9', 'iii7', 'ii7', 'V9', 'vi7', 'iii7', 'IVmaj9', 'V9'],
-          lastTop: '5 7 6 4 1 2 3 2' },
-        // (the minor one that climbs: the top goes up a step a chord and comes down again in the break)
-        { id: 'lof-l10', mode: 'minor', feel: ['late', 'tender'], chords: ['i11', 'VImaj9', 'iv7', 'VII9'], top: '4 5 6 1', verse2Top: '7 7 6 6',
+          lastTop: '5 5 6 7 1 7 1 7' },
+        // (the minor one that climbs: the top goes up from the fifth to home and comes down again in the break)
+        { id: 'lof-l10', mode: 'minor', feel: ['late', 'tender'], chords: ['i11', 'VImaj9', 'iv7', 'VII9'], top: '5 5 6 1', verse2Top: '7 7 6 6',
           chorus: ['VImaj9', 'IIImaj9', 'iv7', 'VII9', 'VImaj9', 'IIImaj9', 'iv7', 'VII9'], chorusTop: '1 2 3 4 5 5 3 2',
-          break: ['IIImaj9', 'VImaj9', 'iv7', 'V7'], breakTop: '7 5 4 2', close: 'V7',
+          break: ['IIImaj9', 'VImaj9', 'iv7', 'V7'], breakTop: '2 1 1 7#', close: 'V7',
           last: ['i11', 'VImaj9', 'iv7', 'VII9', 'IIImaj9', 'VImaj9', 'iv7', 'V7'],
           lastTop: '4 5 6 1 2 3 1 7#' },
         // (a sharp in the second chord that falls to a natural in the third)
         { id: 'lof-l11', mode: 'major', feel: ['late', 'easy'], chords: ['vi7', 'II9', 'ii7', 'V9'], top: '5 4# 4 2', verse2Top: '1 1 1 7',
-          break: ['IVmaj9', 'iii7', 'IVmaj9', 'iv6'], breakTop: '3 2 1 6b',
+          break: ['IVmaj9', 'iii7', 'IVmaj9', 'iv6'], breakTop: '6 7 6 6b',
           last: ['vi7', 'II9', 'ii7', 'V9', 'I6', 'II9', 'ii7', 'V9'],
           lastTop: '5 4# 4 2 5 6 1 7' },
         // (the tender minor one, eight bars long: the same two sets of notes twice over a bass that falls by fourths, then the fourth, home, and the
         // plain way back; the top sinks, then climbs by step to the leading note. The chorus sets out from the sixth, the last one from home)
-        { id: 'lof-l12', mode: 'minor', feel: ['tender', 'late'], chords: ['i7', 'v7', 'VImaj9', 'IIImaj9', 'iv7', 'i7', 'ii7b5', 'V7'], top: '5 7 5 4 4 5 6 7#', verse2Top: '5 5 7 7 6 7 1 7#',
+        { id: 'lof-l12', mode: 'minor', feel: ['tender', 'late'], chords: ['i7', 'v7', 'VImaj9', 'IIImaj9', 'iv7', 'i7', 'ii7b5', 'V7'], top: '7 7 1 7 6 5 6 7#', verse2Top: '5 5 7 7 6 7 1 7#',
           chorus: ['VImaj9', 'VII9', 'v7', 'i7', 'VImaj9', 'VII9', 'ii7b5', 'V7'], chorusTop: '5 6 7 1 7 1 2 7#',
           break: ['iv7', 'v7', 'VImaj9', 'V7'], breakTop: '1 7 5 4',
           last: ['i7', 'VII9', 'IIImaj9', 'VImaj9', 'i7', 'iv7', 'ii7b5', 'V7'],
@@ -562,7 +562,7 @@ studioLibrary.lofi =
     pockets: [
         // the plain nod: the second kick late, and one more on the way to three
         { id: 'lof-p1', feel: ['easy', 'tender'],
-          intro:  { perc: 'x...........o...|......o.........', hat: '..o...o...o...o.', kick: 'X.........x.....', snare: '....x.......x...' },
+          intro:  { perc: 'x...........o...|......o.........', hat: '..o...o...o...o.', kick: 'X.........x.....' },
           verse:  { kick: 'X.........x.....|X......x..x.....', snare: '....X.......X...', hat: 'x.o.x.o.x.o.x...', perc: 'x...........o...|......o.........' },
           verse2: { kick: 'X......o..x.....|X......x..x.....|X......o..x.....|X..o...x..x.....', snare: '....X.......X...|....X.......X...|....X.......X...|....X.......X..o', hat: 'x.oox.o.x.oox.o.', perc: '..........o.....|......o.........' },
           chorus: { kick: 'X......o..x.....|X..o..x...x.....', snare: '....X.......X...|....X....o..X..o', hat: 'x.o.x.oox.o.x.o.', perc: 'x...........o...|......o.........' },
@@ -608,9 +608,9 @@ studioLibrary.lofi =
           fill2:  { kick: 'X..x............', snare: '....X..o....x..o', hat: 'o.x.o.x.........' },
           turn:   { kick: 'X..x......x.....', snare: '....X..o....X...', hat: 'o.x.o.x.o.x.....' },
           again:  { kick: 'X..x...x..x.....|X..x......x...o.', snare: '....X..o....X...|....X.....o.X...' } },
-        // the floating bar: every second bar the one is left to the bass
+        // the floating bar: every second bar the kick only touches the one, and in a middle chorus it leaves it to the bass
         { id: 'lof-p5', feel: ['easy', 'late'],
-          intro:  { perc: '..o.........o...', hat: 'x...x...x...x.o.', kick: 'X..........x....', snare: '....x...........' },
+          intro:  { perc: '..o.........o...', hat: 'x...x...x...x.o.', kick: 'X..........x....' },
           verse:  { kick: 'X..........x....|x.........x.....', snare: '....X.......X...', hat: 'x...x...x...x.o.', perc: '..o.........o...' },
           verse2: { kick: 'X......x..x.....|x.....x...x.....', snare: '....X.......X...|....X.......X...|....X.......X...|....X.....o.X...', hat: 'x.o.x...x.o.x.o.', perc: '..o.........o...|..o...o.........' },
           chorus: { kick: 'X......x..x.....|x.....x...x...o.', snare: '....X.......X...|....X.....o.X...', hat: 'x.o.x...x.o.x.oo', perc: '..o.........o...' },
@@ -622,7 +622,7 @@ studioLibrary.lofi =
           again:  { kick: 'X......x..x...o.|..x...x...x...o.', snare: '....X.....o.X...|....X.......X..o' } },
         // hats only on the offbeats, the kick close together round three
         { id: 'lof-p6', feel: ['tender', 'easy'],
-          intro:  { perc: '........x.......', hat: '..x...x...x...x.', kick: 'X.......x.......', snare: '............o...' },
+          intro:  { perc: '........x.......', hat: '..x...x...x...x.', kick: 'X.......x.......' },
           verse:  { kick: 'X.......x.x.....|X......xx.......', snare: '....X.......X...', hat: '..x...x...x...x.', perc: '........x.......|....o...........' },
           verse2: { kick: 'X.......x.x.....|X.....o.x.......', snare: '....X.......X...|....X.......X.o.', hat: '..x..ox...x...x.', perc: '........x.......|....o.........o.' },
           chorus: { kick: 'X.......x.x.....|X......xx.....o.', snare: '....X.......X...|....X.......X.o.', hat: '..x..ox...x..ox.', perc: '........x.......|....o...........' },
@@ -778,12 +778,12 @@ studioLibrary.lofi =
 
     intros: [
         { id: 'lof-i1', mark: true, enter: { chords: 0, perc: 0, hat: 0, bass: 1 }, chords: 'verse', open: ['chords'], from: .6 },              // the hand alone, then the bass under it
-        { id: 'lof-i2', mark: true, enter: { chords: 0, bass: 0, perc: 0, hat: 2, kick: 2 }, chords: 'chorus', bass: 'verse' },          // chords and bass, no snare
+        { id: 'lof-i2', mark: true, enter: { chords: 0, bass: 0, perc: 0, hat: 1, kick: 1 }, chords: 'chorus', bass: 'verse' },          // chords and bass, then the kick and the hat, no snare
         { id: 'lof-i3', enter: { kick: 0, snare: 0, hat: 0, perc: 0, chords: 1, bass: 1 }, drums: 'verse', chords: 'hold', bass: 'hold' }, // a bar of drums
-        { id: 'lof-i4', mark: true, enter: { chords: 0, arp: 0, perc: 1, bass: 2 }, chords: 'hold', bass: 'verse', open: ['chords'], from: .5 }, // held chords and the kalimba
-        { id: 'lof-i5', mark: true, enter: { lead: 0, chords: 0, perc: 0, hat: 2 }, chords: 'hold' },                                     // the tune at once, over held chords
+        { id: 'lof-i4', mark: true, enter: { chords: 0, arp: 0, perc: 1, bass: 1 }, chords: 'hold', bass: 'verse', open: ['chords'], from: .5 }, // held chords and the kalimba, then the bass
+        { id: 'lof-i5', mark: true, enter: { lead: 0, chords: 0, perc: 0, hat: 1 }, chords: 'hold' },                                     // the tune at once, over held chords; the hat in the second bar
         { id: 'lof-i6', enter: { kick: 0, bass: 0, hat: 1, snare: 1 }, drums: 'verse', bass: 'verse' },                      // the bass and the kick by themselves, and in the second bar the snare and the hat; the hand waits for the verse
-        { id: 'lof-i7', enter: { lead: 0, kick: 0, snare: 0, hat: 0, bass: 0, chords: 0 }, lead: 'verse', drums: 'verse', bass: 'hold', chords: 'hold' }, // the verse's words hummed over the beat and one held chord a bar; the bass waits, and the verse then says its other words
+        { id: 'lof-i7', enter: { lead: 0, kick: 0, snare: 0, hat: 0, bass: 0, chords: 0 }, lead: 'verse', drums: 'verse', bass: 'hold', chords: 'hold' }, // the verse's words hummed over the beat, one held chord and one held low note a bar, and the verse then says its other words
         { id: 'lof-i8', enter: { arp: 0, bass: 0, kick: 0, hat: 0, chords: 0, snare: 1 }, bass: 'hold', chords: 'verse', drums: 'verse' }, // the thumb piano high over one low note and a soft kick, the hand between them; the snare comes in with the second bar
     ],
 

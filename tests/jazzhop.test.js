@@ -1,6 +1,5 @@
 'use strict';
-// Overnight 10, Task 4: Jazz-hop, a hip-hop beat under jazz harmony and jazz instruments
-// (docs/superpowers/specs/2026-12-06-deep-house-jazz-hop-design.md). It must sound clearly unlike
+// Jazz-hop, a hip-hop beat under jazz harmony and jazz instruments. It must sound clearly unlike
 // Lo-fi: cleaner, brighter, faster, the sampled upright bass, ii-V harmony, mallets and FM piano up
 // front. 40 seeds each.
 const test = require('node:test'), assert = require('node:assert');

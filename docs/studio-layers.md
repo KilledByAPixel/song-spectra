@@ -95,11 +95,18 @@ A layer goes with a loop when they share a `feel` tag. Every combination the tag
   line), `'hold'` or `'stop'`; `beat: 'verse'` (or `'chorus'`) plays the `drums` rows of that pattern in place of the break's.
 - **`breaks.twice: true`**: a break whose arp runs still says the tune's second phrase in its second half (without it, the arp has that half).
 - **`buildSays: true`** (the library's; Drum and bass, House): once a drop has sung the tune, or where nothing has sung yet, a build says its opening bar in shorter and shorter pieces (a bar, a bar, halves, quarters) and is silent before the drop.
-- **`finalArp: .75`** (the library's; Synthwave, Chiptune, Techno): how loud the arp runs on under the last chorus's second voice, and room for one more line there. Its notes a half step from that voice are left out.
-  **`finalAnswers: true`** (House, Lo-fi, Drum and bass, Jazz-hop: the arp is an answer there, no motor): a word of it is left out where the second voice strikes twice or more while it is said.
+- **`finalArp: .75`** (the library's; every style but Ambient and Piano): how loud the arp runs on under the last chorus's second voice, and room for one more line there. Its notes a half step from that voice are left out.
+  **`finalAnswers: true`** (House, Lo-fi, Drum and bass, Jazz-hop, beside `finalArp`: the arp is an answer there, no motor): a word of it is left out where the second voice strikes twice or more while it is said.
 - **`awayShort: true`** (House, Synthwave): a break of four bars too says the hook's `away`, not only one of eight.
 - **`breaks.tune: 'again'`**: a break remembers that line of the hook in place of its chorus, where the break's chords take its opening bar.
 - **`weight: 2`** on any pocket, bass, comp, arp, intro, break or form: drawn twice as often as the others.
+- **How a style sounds as a whole** (the library's): **`peakName`**: what its peaks are called, `chorus` (the default) or `drop`. **`master`**: its settings for the master bus, over the engine's; a palette's own `master` and `eq` go over
+  these. **`gains`**: `{ verse: [.84, .88] }`, how loud each kind of section starts and ends, in place of the engine's; a section's own `gain` comes before it. **`verseCutoff`** (.82): how far the chords' filter is open in a verse, as a share of
+  its cutoff; it opens fully over the last two bars before a chorus. The engine closes the chords' filter further than the number written, though not below a cutoff of .5 (some 1.1 kHz) by itself; **`openChords: true`** (Chiptune) takes the numbers as they are.
+- **`touch`** (the library's, .08; 0 for a machine's): how much the tune and the second voice are shaped as a player would: each phrase swells to its top and lets go, a repeated note is said differently, a short one off the beat is lighter.
+- **`clearReplies: true`** (Drum and bass, Lo-fi): an answer of the arp's, half of whose notes or more are keys the chords already hold, is said an octave up where the tune rests, the register has room and no chord note rubs.
+- **`keyLift`** (`{ by: semitones, share }`): in that share of songs, a last chorus that a break or a build leads into is that much higher, and the ending with it, where no chord is pushed over the bar line and the tune stays in its register.
+  It works, but no style uses it.
 - **`avoid`** (the library's): pairs of layer ids never drawn together. `--pairs` lists basses that flam with a kick or a stab.
 - **`grooveShare`**: how often a song has no tune (.15). **`arpUnder`**: the arp's full run plays in a chorus bar where the tune
   has this many notes or fewer (0: only where it rests). **`verseArp`**: a first verse gets the arp's full run in its second half (and its thin one before that, where the song opens on the verse). **`callBack`**: a later verse whose tune is silent in its fifth and sixth bars calls once more there, in the first verse's words over the same chords. **`bareShare`**: the share of songs whose last chorus opens on the chords and the tune alone (.5 where not said). **`verseSoft`**: how hard a verse's bass, chords and tune are played beside the chorus's. **`verseSoon`**: the voice sings a first verse from its first bar. **`verseLate`**: the voice, late into a first verse, sings `verse2`'s second half. **`finalBare`**: bars the last chorus starts on chords and tune alone, in half the songs that could (the draw `sBare`); where it does not, a chord voice in the bass's lane goes up an octave there, clear of the bass's lift. **`bareSung: true`**: a song drawn with a groove hook never opens so: its few words would leave a hole (a reroll of the tune keeps the draw, so it moves no drum).
@@ -108,12 +115,13 @@ A layer goes with a loop when they share a `feel` tag. Every combination the tag
   song near 2:20 ends held instead). `beat`: the last chord and the last word over two more bars (one under 90 bpm) of the chorus's drums and the verse's bass, which stop on the one.
   `rolled` (one keyboard): the last chord a note at a time, up to the last word. Lo-fi has no stab, Piano `hold` and `rolled`, a `fade` style its fade.
 
-**The shape's own draws** (`studioShape`: `sEnd`, `sBare`, `sRecall`) are made after all the others, so adding one moves no other draw. A reroll of a part keeps them,
-Rearrange draws them again, a mutation may change one. A song saved without one plays as it did: held, bare, the tune's first words. `node tools/studio/habits.js [STYLES] [--list]` counts them.
+**The shape's own draws** (`studioShape`) are made after all the others, so adding one moves no other draw. A style has only those its library gives a use to: `sEnd`, how the song ends; `sBare`, whether its last
+chorus opens bare; `sRecall`, which words a break remembers; `sWay`, the first of its `ways`; `sMove`, how its filters move; `sPulse`, its pulse; and `sLift`, a last chorus in a higher key (`keyLift`). A reroll of a part keeps them,
+Rearrange draws them again, a mutation may change one. Where a song has none of the first three it ends held (or fades, in a `fade` style), its last chorus opens bare, and a break says the tune's first words. `node tools/studio/habits.js [STYLES] [--list]` counts them.
 
-### Arranging: a band that moves on (overnight 19)
+### Arranging: a band that moves on
 
-All optional. A library that names none of them plays as it did, note for note. Tests: `tests/studio19.test.js`.
+All optional. Tests: `tests/studio19.test.js`.
 
 - **`verse2`** on a pocket, a bass, a comp: what every verse after the first plays in place of `verse`. A pocket's `verse2` is the whole beat: a row it leaves out is silent (without one,
   a later verse has the verse's beat under the chorus's hats). Its bass plays until halfway, where the chorus's comes in as before. Also in a section that names its parts with `play: 'verse'`.
@@ -139,7 +147,8 @@ All optional. A library that names none of them plays as it did, note for note. 
   step led to the next chord; `chords`: a chord rhythm of one bar (a `P` at the end pushes into the chorus). `playing: true`: its bass and chords only where the section has that part
   already (a break without a floor stays without). `pull`: the step at which a part lets go (bass 8, chords 12, arp 12; those with a line of their own play it out). Out of a
   break the kick still waits for the chorus.
-  `stop: true` marks one that leaves its bar all but empty: a tune whose chorus starts late (at step 8 or after) gets the one after next instead, so there are never two empty bars in a row.
+  `stop: true` marks one that leaves its bar all but empty: a tune whose chorus starts late (at step 8 or after) gets the one after next instead, so that the song is not made with two empty bars in a row.
+  Rerolling the melody keeps the way, so a new tune that starts late can still bring them about.
   `ways: [{ id: 'fill' }, { id: 'climb', keep: true, bass: '1 - . . 2 - . . 3 - . . 5 - . .' }, { id: 'stop', drums: { kick: 'X...............' }, chords: 'X---............', pull: { bass: 4 } }]`
 
 What the engine does by itself: a first verse has only the thin arp; the choruses have the arp and
@@ -174,7 +183,7 @@ palettes give each slot `type: 'piano'` and `pedalGroup: 1`. The engine strikes 
 under it all, which lifts at every bar, every chord and wherever the tune steps; lets each four-bar phrase breathe (`rubato`, .02 to .05); slows
 into the end (`ritard`); and moves no filter. Drum slots are left out of the palettes, and the pockets are empty rows.
 
-**What two hands do** (overnight 19; each read by its own key, Piano's so far):
+**What two hands do** (each read by its own key; only Piano uses them):
 - In a bass line, `1+3^` strikes notes together; `>2 >1` are steps up to the next bar's root and `<2 <1` down to it, a tone of the chord where the scale's own would rub (and always
   before the bar's last eighth); `*` is a rest where the pedal lifts too, so nothing rings on.
 - `left`, `right` on a break or on a section that names its parts: the two hands' own lines there, a bass line and a chord rhythm.
@@ -184,22 +193,25 @@ into the end (`ritard`); and moves no filter. Drum slots are left out of the pal
 - `hands.thin`: under a tune that moves, the chords are not struck again but ring on (in the last chorus only the soft ones rest); and the last chorus answers in its gaps with the second voice.
 - `hands.reach: 16`: what is struck at one moment fits two hands, five notes and so many half steps each: chord notes rest until it does, and a wider pair in the left hand is rolled.
 
-**A tune that stays away too long** (Drum and bass's second reading: 31 seconds). A section that names its parts may say which ending its tune takes:
+**A tune that stays away too long.** A section that names its parts may say which ending its tune takes:
 `tune: 'again'` (or `last`), and with `enter: { lead: 4 }` it sings only its second half. **`pockets.again`**: rows (kick, snare...) for the choruses
 between the first and the last. **`pockets.turn`** is played by a verse too, where a break follows. **`lift.snare`** is read by the last chorus.
 **`intros.soon: true`**: the groove has spoken, so the first verse sings from its first bar. A named section's second voice moves with the tune on a
 struck sound and holds on strings, pads and brass. The song's last word is the home note where that is a step away. Intros are drawn beside the arp
 (`avoid` pairs of the two hold).
 
-## Overnight 22: movement, a pulse, and openings that show the beat
+## Movement, a pulse, and openings that show the beat
 
 **Movement** (`src/generator/studio-moves.js`): the filters of the bass, tune, chords, arpeggio and second voice open and close over a section, with slow
 waves, a muffled bar before some choruses, and a phrase's last words thrown into the echo. One row a style in `studioMoves`; it changes no note. The
 draw is `sMove` (0: the same song standing still). A library with `hands` has none. On the page: Filter sweeps (`pinned.move` 0, 1, 2) and New filters.
-**Space and Swing** (`musicFeel` in `generate.js`, overnight 24): `pinned.space` scales every part's echo and reverb but the kick's and the bass's;
+**Space and Swing** (`musicFeel` in `generate.js`): `pinned.space` scales every part's echo and reverb but the kick's and the bass's
+(in a library with `hands`, part 4 is the left hand and is scaled as the right one is);
 `pinned.swing` (kept with the song as `draws.swung`) is straight, light (as made, where the style swings) or heavy.
 **`library.pulses`** (Ambient): `{ id, row, peak }`, a sparse line of clicks from the first verse on, counted from the song's start so that a row of
-three or five bars keeps turning; `peak` is for choruses. The draw is `sPulse` (0: none, one song in five). The voice is `tick`.
+three or five bars keeps turning; `peak` is for choruses. The draw is `sPulse` (0: none, one song in five). The voice is `tick`. The snare's Euclid
+dial plays in its place, over the same bars.
+**The bass's Euclid dial** sets when the bass strikes; its notes are chord tones the drawn bass line has reached by then, so another bass is another one there too.
 **`intros.mark: true`**: until the kick or the snare states the beat, a soft kick marks it (one and three, or all four where the groove has them). For the
 openings that hide the beat in one song of seven or more (`tools/studio/beat.js`). It belongs to the opening alone: another bass, chords or tune leaves
 the drums as they are.

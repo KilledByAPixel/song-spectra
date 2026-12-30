@@ -12,12 +12,14 @@ for (const style of styles)
 {
     test(`${style}: Space changes echo and reverb and nothing else, never the kick's or the bass's`, () => each(style, 8, (song, who) =>
     {
-        const [less, same, more] = [0, 1, 2].map(space => g.repin(song, { space }));
+        const [less, same, more] = [0, 1, 2].map(space => g.repin(song, { space })), hands = g.studioLibrary[style].hands;
         assert.deepEqual({ ...same, edit: 0 }, { ...song, edit: 0 }, who + ': Normal is as it was made');
         for (const next of [less, more])
         {
             assert.equal(dry(next), dry(song), who);
-            for (const i of [0, 4]) assert.deepEqual(next.instruments[i], song.instruments[i], who + ' part ' + i);
+            for (const i of hands ? [0] : [0, 4]) assert.deepEqual(next.instruments[i], song.instruments[i], who + ' part ' + i);
+            // (on one keyboard part 4 is the left hand, not a bass: it is in the room the right one is in)
+            if (hands) assert.notEqual(next.instruments[4].reverb || 0, song.instruments[4].reverb || 0, who + ' the left hand');
             assert(next.instruments.every(x => (x.echo || 0) <= 1 && (x.reverb || 0) <= 1), who);
         }
         assert(sum(less, 'reverb') < .5*sum(song, 'reverb') && sum(more, 'reverb') > 1.3*sum(song, 'reverb'), `${who}: ${sum(less, 'reverb')} ${sum(song, 'reverb')} ${sum(more, 'reverb')}`);

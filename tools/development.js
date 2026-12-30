@@ -1,8 +1,8 @@
 'use strict';
 
 ///////////////////////////////////////////////////////////////////////////////
-// development.js - how a song develops, from its note data (Overnight 11, Task 0; a dev tool and the
-// measure tests/development.test.js and tools/judge/song-judge.js share; never ships)
+// development.js - how a song develops, from its note data (a dev tool and the
+// measure of tests/development.test.js; never ships)
 //
 //   node tools/development.js [STYLES] [COUNT] [FIRST]   a table per style (40 seeds from 1001)
 //   node tools/development.js song STYLE SEED            one song, section by section
@@ -50,7 +50,7 @@
 //              a part sounding in those bars (or on all, inst -1).
 //   filterbar  a cutoff curve on a part sounding in the last bar that dips, somewhere in the last
 //              bar (read every 1/16 bar), .2 or more below its value at the last bar's start (the
-//              arrangement's bar "heard through a wall", arrange-sound.js).
+//              arrangement's bar "heard through a wall").
 //   throw      an echo or reverb curve on one part (inst >= 0) ending at the section's end, spanning
 //              1 bar or less, moving the part's send .1 or more (a curve multiplies the part's own
 //              send: own*f, or min(1, f) where the own send is 0, bake.js musicCurves), on a part
@@ -109,7 +109,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 const { loadAll, seeded } = require('../tests/load.js');
-// (loaded on first use: tools/judge/song-judge.js passes its own tree and needs none of this one's)
+// (loaded on first use: a caller that passes its own tree needs none of this one's)
 let loadedG = null;
 const G = new Proxy({}, { get: (_, k) => (loadedG ||= loadAll(['generate', 'musicStyleNamed', 'songLayout', 'songValidate', 'instrumentInfo', 'musicRate']))[k] });
 
@@ -173,7 +173,7 @@ function sectionNotes(song, section)
     return out;
 }
 
-function measure(raw, style, g = G) // g: another tree's generator (tools/judge/song-judge.js), else this one's
+function measure(raw, style, g = G) // g: another tree's generator, else this one's
 {
     // (measured on the validated song: a generated one has no beatsPerBar or stepsPerBeat until then)
     const song = g.songValidate(JSON.parse(JSON.stringify(raw)));

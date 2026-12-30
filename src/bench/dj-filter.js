@@ -39,7 +39,7 @@ function djFilterAt(x, ring, sampleRate)
     };
 }
 
-// the filter between two nodes of a context (an OfflineAudioContext too: tools/studio/filter-check.js)
+// the filter between two nodes of a context (an OfflineAudioContext too)
 function djFilterMake(ctx, from, to)
 {
     const biquad = (type, frequency, q) => { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = frequency; f.Q.value = q; return f; };
