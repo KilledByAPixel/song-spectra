@@ -1,7 +1,7 @@
 'use strict';
 
 // The score printer (tools/score-print.js) must show the defects a reviewer is asked to
-// find (plan §3.3 D.3): a dropped accidental, a wrong octave, an overlong note, pedal bleed,
+// find: a dropped accidental, a wrong octave, an overlong note, pedal bleed,
 // and an accompaniment collision each change the printed score, in the bar where they are.
 const test = require('node:test'), assert = require('node:assert');
 const { printScore, pitchName, chordName } = require('../tools/score-print.js');

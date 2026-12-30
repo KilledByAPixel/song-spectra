@@ -1,7 +1,7 @@
 'use strict';
 // A sounding fundamental, by normalized autocorrelation near the expected period (also checking
 // the octave neighbours are not better), with parabolic interpolation of the peak. Shared by
-// tools/tuning.js and the tests (overnight 5; moved from tools/tuning.js's f0Of).
+// the tests and tools/build-dbass-o10.js.
 //   measureF0(samples, rate, from, to, expectHz) -> { hz, conf (0..1), edge (at the search's edge) }
 function measureF0(s, rate, from, to, expect)
 {
