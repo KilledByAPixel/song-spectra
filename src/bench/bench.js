@@ -425,7 +425,8 @@ function showSong()
     for (const b of document.querySelectorAll('[data-reroll], #rearrange, #mutate'))
     {
         b.disabled = !isMade;
-        b.title = isMade ? '' : 'This song was not made here: Randomize makes one that can be changed';
+        b.dataset.tip ??= b.title; // (its own, from the page)
+        b.title = isMade ? b.dataset.tip : 'This song was not made here: Randomize makes one that can be changed';
         b.hidden = isMade && b.dataset.reroll && !styleOf(view).parts[b.dataset.reroll];
     }
     isMade && ($('style').value = view.edit.style);
