@@ -224,6 +224,7 @@ function musicLoad(input, options = {})
         {
             wanted = started = 0;
             held = resuming = around = null;
+            waitForContext(false);
             fadeOut(fade, at ?? (context && context.currentTime));
         },
 
@@ -446,6 +447,7 @@ function musicLoad(input, options = {})
     // sounding and the context is running
     const begin = () =>
     {
+        context.state == 'running' && waitForContext(false);
         if (!wanted || started || context.state != 'running' || !music.ready && !canPreview())
             return;
         buffered();
@@ -514,6 +516,20 @@ function musicLoad(input, options = {})
 
     const unlock = () => context.resume().then(begin, () => {}); // (a refused resume waits for the next gesture)
 
+    // a play on a context not running yet waits for a gesture, or for whatever else sets it running; and lets go of the
+    // page's clicks and keys as soon as it runs, or the play is stopped (left behind, they answered a key long after:
+    // the one that paused the page's context set it running again)
+    let waiting = false;
+    const waitForContext = on =>
+    {
+        if (on == waiting)
+            return;
+        waiting = on;
+        for (const e of ['pointerdown', 'keydown'])
+            on ? addEventListener(e, unlock) : removeEventListener(e, unlock);
+        on ? context.addEventListener('statechange', begin) : context.removeEventListener('statechange', begin);
+    };
+
     // the audio objects, made once (true)
     const audio = () =>
     {
@@ -535,9 +551,8 @@ function musicLoad(input, options = {})
             begin();
         else
         {
+            waitForContext(true);
             unlock();
-            for (const e of ['pointerdown', 'keydown'])
-                addEventListener(e, unlock, { once: true });
         }
     };
 

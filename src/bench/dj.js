@@ -197,7 +197,7 @@ function handOver()
     if (!next || !next.ready)
         return false;
     const old = now, t = context.currentTime;
-    paused || context.state == 'running' || context.resume(); // (in case the click's unlock is still on its way)
+    keepSound(); // (in case the click's unlock is still on its way)
     if (old)
     {
         old.gain.gain.cancelScheduledValues(t);
@@ -417,10 +417,23 @@ $('styles').onclick = e =>
         try { drawFirst(); } catch (e) { first = null; }
 };
 
+// the sound as the page wants it: running, unless it is paused. A browser takes a moment over each change, drops a resume
+// made before a suspend has taken effect (Chrome), and stops the sound by itself (a phone call), so one is asked for only
+// where the two differ, and looked at again whenever the state changes, at a click or a key, and when the page is back in sight
+function keepSound()
+{
+    const running = context.state == 'running';
+    running == paused && (paused ? context.suspend() : context.resume()).catch(() => {}); // (refused: until the next of those)
+}
+context.onstatechange = keepSound;
+for (const type of ['pointerdown', 'keydown'])
+    addEventListener(type, keepSound);
+document.addEventListener('visibilitychange', keepSound);
+
 function start()
 {
     $('start').hidden = true;
-    context.resume();
+    keepSound();
     // (song #1 in a style no longer lit is let go: bakeNext draws from the lit ones; Overnight 11, #9)
     next = bakeNext(1.5, first && enabled.has(first.style) ? first : undefined);
     first = null;
@@ -434,7 +447,7 @@ function pause()
     if (!now) // (nothing is playing yet: the first song is still on its way)
         return;
     paused = !paused;
-    paused ? context.suspend() : context.resume();
+    keepSound();
     $('pause').textContent = paused ? 'Play' : 'Pause';
     $('pause').classList.toggle('on', paused);
 }
