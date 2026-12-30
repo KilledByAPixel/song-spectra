@@ -1,13 +1,11 @@
 'use strict';
 
-// Pass 3 writing diagnostics (plan §4, layer 2): DEFECT DETECTORS AND REGRESSION GAUGES,
-// NEVER A TASTE ORACLE. They read the validated, expanded layout (what the bake plays) and
-// say where the writing has a known defect; they cannot say a melody is good.
+// Writing diagnostics: DEFECT DETECTORS AND REGRESSION GAUGES, NEVER A TASTE ORACLE. They read
+// the validated, expanded layout (what the bake plays) and say where the writing has a known defect;
+// they cannot say a melody is good.
 //   node tools/writing.js piano [from] [to]       development seeds (default 1001..1100)
-//   node tools/writing.js --calibrate             the defect calibration (docs/gates)
-// Each metric's contract (input, defect, direction, threshold, blind spots) is frozen in
-// docs/gates/pass-3-writing-metrics.md before any tuning; a metric that fails its
-// calibration is disabled as a gate, never re-thresholded to pass.
+// Each metric's threshold (metricRules, below) was fixed before any tuning, and is never moved
+// to make a song pass.
 //
 // METRICS (one song)
 //   cadence      share of phrase ends (every 4 bars; melody's last note in the phrase) that land
@@ -51,16 +49,13 @@ function roles(v)
     return { melody: [], accomp: v.instruments.map((_, k) => k).filter(k => !info[k].drum) };
 }
 
-function analyse(song, options = {})
+function analyse(song)
 {
     const v = P.songValidate(song), l = P.songLayout(v), release = P.musicPedalReleases(v, l),
         st = l.stepSamples, barSteps = l.barSteps, spb = v.stepsPerBeat, bars = Math.round(l.length/st/barSteps), r = roles(v),
         drum = v.instruments.map(i => P.instrumentInfo(i).drum), tonic = new Set([0, 2, 4].map(d => (v.key + 57 + v.scale[d % v.scale.length])%12));
     const notes = l.notes.filter(n => v.instruments[n.inst].vol).map(n => ({ ...n, start: n.step, keyEnd: n.step + Math.round(l.stepAt(n.time + n.length) - l.stepAt(n.time)),
         soundEnd: release.has(n) ? n.step + Math.round(l.stepAt(release.get(n)) - l.stepAt(n.time)) : n.step + Math.round(l.stepAt(n.time + n.length) - l.stepAt(n.time)) }));
-    // (calibration only: a transform of the laid-out notes, for defects a song file cannot state)
-    options.transform && options.transform(notes, { roles: r, barSteps, spb, bars, drum,
-        sections: l.sections.map(s => ({ start: Math.round(s.start/st), end: Math.round(s.end/st), chords: v.sections[s.section].chords || [0] })) });
     const mel = notes.filter(n => r.melody.includes(n.inst)), acc = notes.filter(n => r.accomp.includes(n.inst) && !drum[n.inst]);
     const out = { bars };
 
@@ -82,7 +77,7 @@ function analyse(song, options = {})
     out.cadence = phrases ? landed/phrases : null;
     out.cadenceHome = ends ? home/ends : null;
 
-    // v2 (docs/gates/overnight-2-writing-metrics-v2.md): phrases of 4 bars from each section's
+    // v2: phrases of 4 bars from each section's
     // own first bar (the last one ending at the section's end); section ends counted only
     // where the section's last chord is the tonic (a designed close)
     let phrases2 = 0, landed2 = 0, closes = 0, home2 = 0;
@@ -197,7 +192,7 @@ function analyse(song, options = {})
 const metricRules = {
     cadence: { better: 'high', fail: x => x < .5 },
     cadenceHome: { better: 'high', fail: x => x < .5 },
-    cadence2: { better: 'high', fail: x => x < .5 }, // (v2: overnight-2-writing-metrics-v2.md)
+    cadence2: { better: 'high', fail: x => x < .5 }, // (v2: phrases counted from each section's own first bar)
     cadenceHome2: { better: 'high', fail: x => x < .5 },
     collide: { better: 'low', fail: x => x > .1 },
     mud: { better: 'low', fail: x => x > .25 },
@@ -257,9 +252,11 @@ function fullness(P, v, style)
 
 module.exports = { analyse, batch, metricRules, fullness };
 
-if (require.main == module && !process.argv.includes('--calibrate'))
+if (require.main == module)
 {
     const [style = 'piano', from = 1001, to = 1100] = process.argv.slice(2);
+    if (!bandStyles.has(style) || !(+from <= +to))
+        console.error(`usage: node tools/writing.js [style] [from seed] [to seed]\nstyles: ${[...bandStyles].join(', ')}`), process.exit(1);
     const results = [];
     for (let s = +from; s <= +to; ++s)
         results.push(analyse(P.generate(style, {}, seeded(s))));

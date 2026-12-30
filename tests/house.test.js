@@ -1,6 +1,6 @@
 'use strict';
 
-// Overnight 10, Task 3: Deep house, a band style (docs/superpowers/specs/2026-12-06-deep-house-jazz-hop-design.md).
+// Deep house, a band style.
 // Forty songs held to what makes it house: the tempo, the kick on every beat where it peaks, the open hat on
 // the off-beats of its choruses and drops, the chords and bass ducking to the kick, its palettes, minor-ninth
 // country (minor or dorian mostly), and nothing the user rejected (no dusty, wobble or FX events).

@@ -1,7 +1,6 @@
 'use strict';
 
-// A song as a score a musician can read in text: the inner loop of Pass 3's writing work
-// (plan §3.3 D.3). It prints the VALIDATED, FULLY EXPANDED LAYOUT the bake renders (songLayout
+// A song as a score a musician can read in text. It prints the VALIDATED, FULLY EXPANDED LAYOUT the bake renders (songLayout
 // of songValidate, and the bake's own pedal releases, musicPedalReleases), never a blueprint.
 //   node tools/score-print.js piano 301             a generated song (style, seed)
 //   node tools/score-print.js song.json             a saved song
@@ -255,6 +254,8 @@ if (require.main == module)
     for (let i = 0; i < args.length; ++i)
         args[i] == '--expand' ? opt.expand = args[++i] : args[i] == '--section-bars' ? opt.sectionBars = +args[++i] : args[i] == '--no-summary' && (opt.summary = false);
     const plain = args.filter((a, i) => !a.startsWith('--') && args[i - 1] != '--expand' && args[i - 1] != '--section-bars');
+    if (!plain.length || !plain[0].endsWith('.json') && !(bandStyles.has(plain[0]) && +plain[1] >= 0))
+        console.error(`usage: node tools/score-print.js <style> <seed> | <song.json> [--expand all|sections|5-12] [--section-bars N] [--no-summary]\nstyles: ${[...bandStyles].join(', ')}`), process.exit(1);
     const song = plain[0].endsWith('.json') ? JSON.parse(fs.readFileSync(plain[0], 'utf8')) : P.generate(plain[0], {}, seeded(+plain[1]));
     console.log(printScore(song, opt));
 }

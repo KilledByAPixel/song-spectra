@@ -1,12 +1,11 @@
 'use strict';
 
 ///////////////////////////////////////////////////////////////////////////////
-// fetch-sources.js - downloads the CC0 sample sources approved for Overnight 4
+// fetch-sources.js - downloads the CC0 sample sources of the upright bass (tools/build-dbass-o10.js)
+// and the kit (tools/build-pack.js)
 //
-// The sources and folders the run may fetch (approved by the user
-// before the run, 2026-11-26). Each source lands in its own directory under
-// tools/.cache/ (git-ignored), under its repository paths, at one pinned commit; nothing
-// outside the listed folders is fetched. As tools/fetch-piano-sources.js does it: every
+// Each source lands in its own directory under tools/.cache/ (git-ignored), under its
+// repository paths, at one pinned commit; nothing outside the listed folders is fetched. As tools/fetch-piano-sources.js does it: every
 // file is checked against the git blob hash the pinned tree lists for it, and files.json
 // records each path, size, git blob SHA-1 and SHA-256. Re-running skips a file already
 // present whose hash matches. The licence file is fetched first and its text checked to be
@@ -23,14 +22,10 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto'), { 
 
 const sources =
 {
-    // VSCO-2 CE, the commit the piano was taken from: the orchestral folders
+    // VSCO-2 CE, the commit the piano was taken from: the plucked contrabass
     'vsco2-orch': { repo: 'sgossner/VSCO-2-CE', commit: '440300901dfe9275fd84e0b7763af1f8443ae62e', licence: 'LICENSE',
         extra: ['README.md', 'Readme.txt'],
-        folders: ['Strings/Violin Section/susVib/', 'Strings/Viola Section/susvib/', 'Strings/Cello Section/susvib/',
-            'Strings/Violin Section/Spic/', 'Strings/Viola Section/spic/', 'Strings/Cello Section/spic/',
-            'Strings/Violin Section/Pizz/', 'Strings/Viola Section/pizz/', 'Strings/Cello Section/pizzT/',
-            'Percussion/Timpani/', 'Brass/F Horn/sus/', 'Brass/F Horn/stac/',
-            'Strings/Solo Contrabass/Pizz/'] },
+        folders: ['Strings/Solo Contrabass/Pizz/'] },
     // VCSL, its commit of 2026-01-14 (the newest when fetched): a modern snare and the hi-hat
     'vcsl-kit': { repo: 'sgossner/VCSL', commit: 'c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e', licence: 'LICENSE', extra: ['README.md'],
         folders: ['Membranophones/Struck Membranophones/Snare Drum, Modern 1/', 'Idiophones/Struck Idiophones/Hi-Hat Cymbal/'] },

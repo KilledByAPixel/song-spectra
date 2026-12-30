@@ -919,7 +919,7 @@ test('Piano: the soft ending closes on the chord the last chorus closes on, no b
     assert.ok(thin <= .02*bars, `${thin} of ${bars} verse bars with one inner note or none`);
 });
 
-// ---- the reading of five styles (run 17, review-five.md)
+// ---- the reading of five styles
 const five = (style, count, each) => { for (let seed = 1; seed <= count; ++seed) { const song = P.songValidate(P.generate(style, {}, seeded(seed))); each(song, P.arrangeLast().studio, seed); } };
 const isPeak = s => /^(chorus|drop|final)$/.test(s.name);
 
@@ -1002,7 +1002,7 @@ test('Piano: the last chorus puts octaves under the tune\'s long notes, softer t
     assert.ok(under >= .6*long && songs >= 45, `${under} of ${long} long notes, ${songs} of 60 songs`);
 });
 
-// ---- the reading of three styles (run 17, review-three.md)
+// ---- the reading of three styles
 test('Chiptune: the last chorus runs as full as the one before it; its stop-time break lands its tune', () =>
 {
     let thin = 0, songs = 0, cut = 0, breaks = 0;

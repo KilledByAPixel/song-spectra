@@ -1,7 +1,6 @@
 'use strict';
-// The harshness of every melodic voice the generator writes (overnight 9, Step 3b): each style's
-// (role, type) rendered dry as the instrument audition renders it (tools/instrument-audition.js),
-// and its brilliance (6-12 kHz share, dB) read by the profiler (tools/judge/mix-profile.js), the
+// The harshness of every melodic voice the generator writes: each style's
+// (role, type) rendered dry, and its brilliance (6-12 kHz share, dB) read by the profiler (tools/judge/mix-profile.js), the
 // measure that matched the user's "harsh" ratings (AUC .979). Over -35 dB reads as harsh; the
 // good-rated tops sat in [-63, -38].
 // (overnight 11) Every drawn variant is heard, at every register it plays, and the worst one gates:

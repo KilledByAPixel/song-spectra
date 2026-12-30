@@ -1,6 +1,6 @@
 'use strict';
 
-// Pass 3's format, render and cache contracts (docs/pass-3-contracts.md): the new optional
+// Rules of the song format, the render and the cache: the optional
 // fields validate and lay out as specified, the shared damper pedal follows its stated
 // semantics, revised voices are selected only by voiceRev, and Piano/Synthwave changed how
 // they sound, not what they play.

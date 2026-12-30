@@ -2,7 +2,7 @@
 
 // A song as a text sheet and a picture, for someone who cannot hear it.
 //   node tools/song-sheet.js <style> <seed> [--tree DIR] [--out DIR] [--no-audio]
-//     writes <style>-<seed>.txt and .png to renders/overnight-6/sheets/ (or --out).
+//     writes <style>-<seed>.txt and .png to renders/sheets/ (or --out).
 //     --tree DIR   generate and bake with another checkout's src (through its tests/load.js)
 //     --no-audio   the text sheet only, without its measured table: no bake
 // const { sheetText, songPicture, songAudio, benchPiano, loadTree } = require('./song-sheet.js')
@@ -758,7 +758,7 @@ module.exports = { sheetText, songPicture, songAudio, benchPiano, loadTree };
 if (require.main == module)
 {
     const args = process.argv.slice(2), plain = [];
-    let tree = root, out = path.join(root, 'renders/overnight-6/sheets'), listen = true;
+    let tree = root, out = path.join(root, 'renders/sheets'), listen = true;
     for (let i = 0; i < args.length; ++i)
         args[i] == '--tree' ? tree = path.resolve(args[++i]) : args[i] == '--out' ? out = path.resolve(args[++i]) : args[i] == '--no-audio' ? listen = false : plain.push(args[i]);
     const [style, seed] = plain;

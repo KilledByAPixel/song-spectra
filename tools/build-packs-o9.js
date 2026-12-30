@@ -3,12 +3,11 @@
 ///////////////////////////////////////////////////////////////////////////////
 // build-packs-o9.js - builds Overnight 9's one-shot sample packs from the CC0 VCSL files
 // fetched by tools/fetch-vcsl-o9.js (tools/.cache/samples-o9/vcsl/): vibes, marimba,
-// glock, kalimba, fmpiano (pitched) and cymbal (an unpitched drum-style pack)
+// kalimba, fmpiano (pitched) and cymbal (an unpitched drum-style pack)
 //
 // Reuses tools/build-piano-pack.js's WAV reader, spectrum, stereo alignment and .mgpk
-// writer; tools/build-pack.js is left as it was (its packs are untouched). Unlike those two,
-// these packs are stored at 44.1 kHz, the player's own rate (musicRate), so a zone's root
-// plays its sample unresampled and a glockenspiel or cymbal keeps its top octave.
+// writer. Unlike tools/build-pack.js's, these packs are stored at 44.1 kHz, the player's own rate (musicRate), so a zone's root
+// plays its sample unresampled and the cymbal keeps its top octave.
 //
 // For each pack definition:
 // 1. the pitch map (pitched packs): the key each file is named for (VCSL writes C3 = MIDI
@@ -32,8 +31,7 @@
 // 6. written as pcm16 (the reference, tools/.cache only) and ima4 (shipped).
 //
 // Outputs: packs/<id>.mgpk (with --ship), tools/.cache/samples-o9/packs/<id>-{pcm16,ima4}.mgpk,
-// tools/.cache/samples-o9/<id>-report.json. The checks and audition strips are
-// tools/verify-packs-o9.js's.
+// tools/.cache/samples-o9/<id>-report.json.
 //   node tools/build-packs-o9.js [id ...] [--ship]
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -43,13 +41,13 @@ const { player, db } = B;
 const root = path.join(__dirname, '..'), source = path.join(__dirname, '.cache', 'samples-o9', 'vcsl'),
     out = path.join(__dirname, '.cache', 'samples-o9'), rate = 44100,
     peakCap = .6; // (the most a layer may peak after its gain, at full velocity)
-const files = JSON.parse(fs.readFileSync(path.join(source, 'files.json'), 'utf8'));
+let files; // (what tools/fetch-vcsl-o9.js fetched, read when a build runs)
 const shaOf = p => { const f = files.files.find(f => f.path == p); if (!f) throw new Error(p + ': not fetched'); return f.sha256; };
 const noteNames = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
 const keyOf = (note, c3) => { const m = /^([A-G]#?)(\d)$/.exec(note); return 12*(+m[2] + (c3 ? 2 : 1)) + noteNames[m[1]]; };
 
 const V = 'Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/', M = 'Idiophones/Struck Idiophones/Marimba/',
-    G = 'Idiophones/Struck Idiophones/Glockenspiel/', K = 'Idiophones/Plucked Idiophones/Kalimba, Kenya/',
+    K = 'Idiophones/Plucked Idiophones/Kalimba, Kenya/',
     C = 'Idiophones/Struck Idiophones/Suspended Cymbal 1/', F = 'Electrophones/TX81Z/FM Piano/';
 
 // the packs. notes: [name, [file per layer]]; c3: the folder names C3 as MIDI 60;
@@ -71,13 +69,6 @@ const packs =
     {
         layerNames: ['soft', 'loud'], c3: 1, seconds: [2.5, 1.2], fade: .5, window: .25, level: .09, reach: 3,
         notes: ['C2', 'G2', 'B2', 'F3', 'C4', 'G4', 'B4'].map(n => [n, ['soft', 'loud'].map(v => M + `Marimba_hit_Outrigger_${n}_${v}_01.wav`)]),
-    },
-    // glockenspiel, soft and medium (the loud set lacks G6)
-    glock:
-    {
-        layerNames: ['soft', 'medium'], c3: 1, seconds: [1.8, 1], fade: .5, window: .25, level: .07, reach: 3,
-        notes: [['G4', '01', '01'], ['C5', '02', '01'], ['G5', '01', '01'], ['C6', '01', '01'], ['G6', '01', '01'], ['C7', '03', '01']]
-            .map(([n, s, m]) => [n, [G + `glock_soft_${n}_${s}.wav`, G + `glock_medium_${n}_${m}.wav`]]),
     },
     // kalimba (the Kenyan mbira: 15 tines, 11 pitches B3..B5 in scientific naming, within 50
     // cents of equal temperament, corrected per zone; one dynamic). Where two tines share a
@@ -272,22 +263,36 @@ function build(id)
     return { report, pcm, ima };
 }
 
-const names = process.argv.slice(2).filter(a => !a.startsWith('--'));
-fs.mkdirSync(path.join(out, 'packs'), { recursive: true });
-for (const id of names.length ? names : Object.keys(packs))
+// every sample the packs use, for tools/fetch-vcsl-o9.js to fetch
+const packFiles = Object.values(packs).flatMap(d => d.drum ? d.zones.flatMap(z => z.files) : d.notes.flatMap(n => n[1]));
+function main()
 {
-    if (!packs[id])
-        throw new Error('no pack named ' + id);
-    const r = build(id);
-    fs.writeFileSync(path.join(out, 'packs', `${id}-pcm16.mgpk`), r.pcm);
-    fs.writeFileSync(path.join(out, 'packs', `${id}-ima4.mgpk`), r.ima);
-    fs.writeFileSync(path.join(out, `${id}-report.json`), JSON.stringify(r.report, null, 1));
-    console.log(`${id}: ${r.report.zones.length} zones x ${r.report.layerNames.length} layers, ima4 ${r.report.sizes.ima4} bytes, sha256 ${r.report.hashes.ima4.sha256}`);
-    for (const z of r.report.zones)
-        console.log(`  MIDI ${z.key}${z.name ? ' ' + z.name : ''} [${z.lo}..${z.hi}] ${z.cents}c ` + z.layers.map(L => `${L.seconds}s${L.endedEarly ? '*' : ''} pk ${L.peakAfterGain}${L.cappedDb ? ` capped ${L.cappedDb}dB` : ''}` + (L.pitch ? ` ${L.pitch.cents}c ${L.pitch.relDb}dB top ${L.pitch.topKey}` : '') + (L.clipped ? ` CLIP ${L.clipped}` : '')).join(' | '));
-    if (process.argv.includes('--ship'))
+    const listFile = path.join(source, 'files.json');
+    if (!fs.existsSync(listFile))
+        throw new Error('no samples yet: run node tools/fetch-vcsl-o9.js first');
+    files = JSON.parse(fs.readFileSync(listFile, 'utf8'));
+    const names = process.argv.slice(2).filter(a => !a.startsWith('--'));
+    fs.mkdirSync(path.join(out, 'packs'), { recursive: true });
+    for (const id of names.length ? names : Object.keys(packs))
     {
-        fs.copyFileSync(path.join(out, 'packs', `${id}-ima4.mgpk`), path.join(root, 'packs', `${id}.mgpk`));
-        console.log('  shipped packs/' + id + '.mgpk');
+        if (!packs[id])
+            throw new Error('no pack named ' + id);
+        const r = build(id);
+        fs.writeFileSync(path.join(out, 'packs', `${id}-pcm16.mgpk`), r.pcm);
+        fs.writeFileSync(path.join(out, 'packs', `${id}-ima4.mgpk`), r.ima);
+        fs.writeFileSync(path.join(out, `${id}-report.json`), JSON.stringify(r.report, null, 1));
+        console.log(`${id}: ${r.report.zones.length} zones x ${r.report.layerNames.length} layers, ima4 ${r.report.sizes.ima4} bytes, sha256 ${r.report.hashes.ima4.sha256}`);
+        for (const z of r.report.zones)
+            console.log(`  MIDI ${z.key}${z.name ? ' ' + z.name : ''} [${z.lo}..${z.hi}] ${z.cents}c ` + z.layers.map(L => `${L.seconds}s${L.endedEarly ? '*' : ''} pk ${L.peakAfterGain}${L.cappedDb ? ` capped ${L.cappedDb}dB` : ''}` + (L.pitch ? ` ${L.pitch.cents}c ${L.pitch.relDb}dB top ${L.pitch.topKey}` : '') + (L.clipped ? ` CLIP ${L.clipped}` : '')).join(' | '));
+        if (process.argv.includes('--ship'))
+        {
+            fs.copyFileSync(path.join(out, 'packs', `${id}-ima4.mgpk`), path.join(root, 'packs', `${id}.mgpk`));
+            console.log('  shipped packs/' + id + '.mgpk');
+        }
     }
 }
+
+module.exports = { packFiles };
+
+if (require.main == module)
+    main();

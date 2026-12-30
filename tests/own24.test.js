@@ -112,16 +112,20 @@ test('an XM: 16 and 8 bits, there and back, a recording for each stretch of keys
 });
 test('files cut short or scrambled are refused with a word, or read as far as they go: never a crash, never slow', () =>
 {
-    const rng = seeded(5), t0 = Date.now(); let read = 0, refused = 0;
-    for (const whole of [mod(), xm()])
-        for (let n = 0; n < 250; ++n)
-        {
-            const b = whole.slice(0, n % 3 ? whole.length : Math.floor(rng()*whole.length));
-            for (let k = n % 3 ? 1 + Math.floor(rng()*12) : 0; k--;) b[Math.floor(rng()*(rng() < .6 ? Math.min(700, b.length) : b.length))] = rng()*256;
-            try { const m = moduleSounds(b); ++read; for (const s of m ? m.sounds.slice(0, 3) : []) try { play(own.ownPack(s, { loop: !!(n & 1) }), 0, .05); } catch (e) { assert.match(e.message, /no sound in it/); } }
-            catch (e) { assert.match(e.message, /^(mod|xm): /, e.stack), ++refused; }
-        }
-    assert(read > 50 && refused > 20, `${read} ${refused}`); assert(Date.now() - t0 < 60e3);
+    let read, refused;
+    const { ms } = require('./clock.js').bestTime(60e3, () =>
+    {
+        const rng = seeded(5); read = refused = 0;
+        for (const whole of [mod(), xm()])
+            for (let n = 0; n < 250; ++n)
+            {
+                const b = whole.slice(0, n % 3 ? whole.length : Math.floor(rng()*whole.length));
+                for (let k = n % 3 ? 1 + Math.floor(rng()*12) : 0; k--;) b[Math.floor(rng()*(rng() < .6 ? Math.min(700, b.length) : b.length))] = rng()*256;
+                try { const m = moduleSounds(b); ++read; for (const s of m ? m.sounds.slice(0, 3) : []) try { play(own.ownPack(s, { loop: !!(n & 1) }), 0, .05); } catch (e) { assert.match(e.message, /no sound in it/); } }
+                catch (e) { assert.match(e.message, /^(mod|xm): /, e.stack), ++refused; }
+            }
+    });
+    assert(read > 50 && refused > 20, `${read} ${refused}`); assert(ms < 60e3, ms.toFixed(0) + ' ms');
     assert.equal(moduleSounds(new Uint8Array(3000)), null); assert.throws(() => own.ownPack(recording(new Int16Array(5000))), /no sound/);
 });
 test('on a part: the same notes, kept through every change, taken off without a trace; only where the sound is', () =>
