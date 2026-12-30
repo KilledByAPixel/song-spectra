@@ -31,8 +31,9 @@ const instrumentTypes = {};
 // ours (a type called toString would otherwise find Object.prototype's)
 const instrumentType = name => Object.prototype.hasOwnProperty.call(instrumentTypes, name) ? instrumentTypes[name] : undefined;
 
-// the longest a held note may sound, in seconds (a file may ask for minutes)
-const instrumentMaxSeconds = 20;
+// the longest a held note may sound, in seconds (a file may ask for minutes). Past the longest the generator
+// writes: Ambient holds a chord for eight bars, 48 s at the slowest tempo
+const instrumentMaxSeconds = 60;
 
 // how an instrument is played: {drum, hold, damp} (and whole, mute, mono where the type has them)
 //   damp: rendered once a pitch at its whole ring, and faded at each note's end (the piano)
@@ -42,7 +43,7 @@ function instrumentInfo(instrument)
     return { drum: !!type.drum, hold: !!type.hold, damp: !!type.damp, ...(type.whole ? { whole: true } : {}), ...(type.mute ? { mute: type.mute } : {}), ...(type.mono ? { mono: true } : {}), ...(type.stepDamp ? { stepDamp: true } : {}), ...(type.tail ? { tail: type.tail } : {}) };
 }
 
-// ---- Pass 3: voice revisions, velocity buckets, sample packs (docs/pass-3-contracts.md) ----
+// ---- Pass 3: voice revisions, velocity buckets, sample packs ----
 
 // a note's velocity as one of four tiers, for a revised voice's timbre only: the bake still
 // scales every note by its own velocity, once

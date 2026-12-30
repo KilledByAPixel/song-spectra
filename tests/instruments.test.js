@@ -52,10 +52,10 @@ test('a type the player does not know plays silence', () =>
     }
 });
 
-test('a held note sounds at most twenty seconds, whatever it asks for', () =>
+test('a held note sounds at most a minute, whatever it asks for', () =>
 {
     const s = instrumentRender(make('spad', [.5, .5, 0]), 0, 600);
-    assert.ok(s.length <= (20 + 4)*musicRate, s.length/musicRate + ' s'); // (the sound's own release after it)
+    assert.ok(s.length <= (60 + 4)*musicRate, s.length/musicRate + ' s'); // (the sound's own release after it)
 });
 
 // the second pass's sounds

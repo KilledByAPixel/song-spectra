@@ -165,7 +165,7 @@ function songLayout(song)
     notes.sort((a, b) => a.time - b.time || a.inst - b.inst || a.pitch - b.pitch);
 
     // each pedal group's intervals (in samples already, through the section's time map): sorted, half-open, merged where they overlap
-    // (touching is a lift and a press again: docs/pass-3-contracts.md)
+    // (touching is a lift and a press again, which damps what was held)
     const pedals = {};
     for (const group in pedalSteps)
     {

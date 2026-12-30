@@ -47,7 +47,8 @@
 // parts that duck on it, a silent hat still chokes the open one, a silent piano still holds the pedal, and
 // the tail is as long. So the bake is the whole song's mix less those parts, every other track the same (read
 // from the instrument cache: a mute renders nothing), through the same master. (Only a song past its work
-// budgets, a hostile file, can differ more: a silent part spends none.)
+// budgets can differ more, as a silent part spends none: a made-up file, never a song the generator writes. See
+// THE WORK BUDGETS.)
 
 // A WINDOW (options.from, with options.until and an ending, overnight 11): the whole bake's samples from
 // `from` to `until` alone, quickly, for the bench to hear a mute at once wherever the song is playing
@@ -68,15 +69,21 @@ const musicWindowWarm = 3, musicWindowGrid = 256;
 // works one part instead of every part, and only that part's echo and reverb from before the warm-up are missing.
 // The mix must be of the same song (the bench checks), heard with the same options.
 
-// PREMASTER (options.premaster, for tests): the mix before the master bus (musicFinishSteps), with its tail.
+// PREMASTER (options.premaster, for zzfxm.js and tests): the mix before the master's work on it (musicFinishSteps), with
+// an ending's tail (a looping bake's is folded onto its loop by then).
 // KEEPMIX (options.keepMix, a whole bake's): the result also holds mix, a copy of that, and silence.
 
-// returns {samples, layout, song, gain}: the audio ([left, right], or [mono]), the note
-// list it was made from, the validated song and the finish's gain
+// returns {samples, layout, song, gain, dropped}: the audio ([left, right], or [mono]), the note
+// list it was made from, the validated song, the finish's gain, and how many notes the work budgets
+// left out (0 but for a hostile file: musicBakeSteps, THE WORK BUDGETS)
 // options.renders: a Map to keep note renders in from one bake to the next (a preview's,
 // then its whole song's; a song, then the song with new drums), up to musicRenderKeep
 // samples (or the Map's own keep_). A render taken from it is the one this bake would have made.
 const musicRenderKeep = 8e6;
+
+// the most samples a bake mixes, note by note, and the part of each work budget no other instrument
+// can take from one (musicBakeSteps, THE WORK BUDGETS)
+const musicMixBudget = 1e9, musicBudgetShare = 1/32;
 
 // THE INSTRUMENT CACHE (overnight 4): options.stems, a
 // Map that keeps each instrument's finished track (its notes rendered and its own effects run:
@@ -249,7 +256,7 @@ function musicMixGains(curves, instrument, mono, offset = 0, sign = 1)
     return gains;
 }
 
-// THE PEDAL (Pass 3, docs/pass-3-contracts.md): when a damped note of an instrument in a
+// THE PEDAL (Pass 3): when a damped note of an instrument in a
 // pedal group lets go, as a Map from layout note to sample. Key-off under a pedal already
 // down (start < off < end) holds until the pedal lifts at end; a later strike of the same
 // pitch in the group ends it there. Notes not in the map let go at their own end.
@@ -329,6 +336,8 @@ function musicStemKey(instrument, renderCtx, notes, release, nextChoke, kickTime
 // musicBakeSteps. A generator that yields is resumed in its slow code and its loops must be
 // entered again; a plain function runs at full speed from its first sample.
 
+// (each returns how many samples it mixed, which is what the note costs the bake's mix budget)
+
 // a render's stretch (from to end, counted from the note) into a track at a level. What falls
 // past the track's end is dropped
 function musicAdd(work, time, samples, amp, from, end)
@@ -336,6 +345,7 @@ function musicAdd(work, time, samples, amp, from, end)
     end = Math.min(end, work.length - time);
     for (let i = from; i < end; ++i)
         work[time + i] += samples[i]*amp;
+    return Math.max(0, end - from);
 }
 
 // the same under the revised damper (a table of its fall, read at speed from sustain)
@@ -344,6 +354,7 @@ function musicAddDamped(work, time, samples, amp, from, end, sustain, speed, dam
     end = Math.min(end, work.length - time);
     for (let i = from; i < end; ++i)
         work[time + i] += samples[i]*amp*damper[Math.round((i - sustain)*speed)];
+    return Math.max(0, end - from);
 }
 
 // a mono voice's note (overnight 10): whole until its end (damped over endFade) or the next
@@ -356,6 +367,7 @@ function musicAddMono(work, time, samples, amp, end, endFade, next, nextFade)
         work[time + i] += samples[i]*amp;
     for (; i < stop; ++i)
         work[time + i] += samples[i]*amp*Math.min(i < end ? 1 : 1 - (i - end)/endFade, i < next ? 1 : 1 - (i - next)/nextFade);
+    return i;
 }
 
 // a render cut off: whole up to cut, then faded out in a line over fade
@@ -367,6 +379,7 @@ function musicAddCut(work, time, samples, amp, cut, fade)
         work[time + i] += samples[i]*amp;
     for (; i < end; ++i)
         work[time + i] += samples[i]*amp*(1 - (i - cut)/fade);
+    return i;
 }
 
 // a track's stretch into the mix and the sends (right: null in mono; roomLeft: null with no reverb)
@@ -477,6 +490,13 @@ function* musicBakeSteps(input, options = {})
         if (inst.vol && musicKickTypes.includes(inst.type))
             kickTimes.push(note.time);
     }
+    // (a looping bake hears the loop's kicks again past the song's end, so what rings over the wrap ducks on
+    // them, and the song's last moment eases out for the first. A preview's are its song's)
+    const loopSamples = layout.length - layout.loopStart, loopKicks = ending ? [] : [...new Set(kickTimes.filter(t => t >= layout.loopStart))];
+    for (let round = loopSamples; loopKicks.length && round < loopSamples + tail; round += loopSamples)
+        for (const t of loopKicks)
+            kickTimes.push(t + round);
+    kickTimes.sort((a, b) => a - b);
 
     // the pedal: when each pedalled note lets go (musicPedalReleases)
     const release = musicPedalReleases(song, layout);
@@ -585,17 +605,24 @@ function* musicBakeSteps(input, options = {})
         return first < before ? first : Infinity;
     };
 
-    // the most rendering and mixing a bake does, in samples: far past any song the
-    // generator writes, and a few seconds of work at worst
-    let renderBudget = Math.max(Math.min(8*length, 8e7), 24e6), mixBudget = 2e8;
-
-    for (let k = 0; k < song.instruments.length; ++k)
+    // THE WORK BUDGETS: the most rendering and mixing a bake does, in samples, so a small hostile file
+    // cannot hold a machine for minutes. The render budget is spent by each new sound's whole length, the mix
+    // budget (musicMixBudget) by what each note really mixes, up to where it is cut or damped. Both are past
+    // any song the generator writes, at any tempo and extended to five minutes. (The most measured: 70 million
+    // rendered, Ambient at 40 bpm, of 120; 340 million mixed, Lo-fi at 240 bpm, of a billion. The renders of a
+    // short song are nearly a long one's: a Piano song of under two minutes makes 38 million, of 60.)
+    // An instrument may spend all that is left but a share (musicBudgetShare of the whole) for each one
+    // still to come, and always its own share: a song over a budget loses the later notes of its
+    // hungriest parts, never the parts that happen to be baked last. How many notes were left out is
+    // the result's dropped.
+    const renderAll = Math.max(Math.min(12*length, 1.2e8), 48e6), renderShare = renderAll*musicBudgetShare, mixShare = musicMixBudget*musicBudgetShare;
+    let renderBudget = renderAll, mixBudget = musicMixBudget, dropped = 0;
+    const all = song.instruments.map((instrument, k) => ({ k, instrument, sign: signOf(k), notes: [] }));
+    for (const note of layout.notes)
+        note.time < length && all[note.inst].notes.push(note);
+    const parts = all.filter(({ notes, instrument, sign }) => notes.length && instrument.vol && sign);
+    for (const [turn, { k, instrument, sign, notes }] of parts.entries())
     {
-        const instrument = song.instruments[k], notes = layout.notes.filter(n => n.inst == k && n.time < length);
-        const sign = signOf(k);
-        if (!notes.length || !instrument.vol || !sign)
-            continue;
-
         // the notes. A held note is rendered no longer than the buffer has room for; each
         // render is kept only until its last note, and the bake as a whole renders and mixes
         // no more than its budgets (a small hostile file can ask for hours of sound)
@@ -649,9 +676,12 @@ function* musicBakeSteps(input, options = {})
         const stemKey = stems && musicStemKey(instrument, renderCtx, notes, release, nextChoke, kickTimes, layout, length, muteChanges, curves.cutoffKey,
             monoVoice ? time => nextMono(k, time) : null, curves.hpKey);
         let stem = stemKey && stems.get(stemKey);
-        if (stem && (stem.render >= renderBudget || stem.mix >= mixBudget))
+        // (what this instrument may spend: down to these the budgets may fall)
+        const later = parts.length - 1 - turn, renderStop = Math.min(renderBudget - renderShare, later*renderShare),
+            mixStop = Math.min(mixBudget - mixShare, later*mixShare);
+        if (stem && (stem.render >= renderBudget - renderStop || stem.mix >= mixBudget - mixStop))
             stem = undefined; // (a fresh bake would have run out part way: render it as one)
-        const budgetBefore = [renderBudget, mixBudget];
+        const budgetBefore = [renderBudget, mixBudget], droppedBefore = dropped;
         if (stem)
         {
             stems.delete(stemKey), stems.set(stemKey, stem); // (the newest last)
@@ -674,12 +704,20 @@ function* musicBakeSteps(input, options = {})
             (rev2 ? '|r2|' + instrumentVoiceMode(instrument, renderCtx) : '') + (instrument.glide ? '|gl' + instrument.glide : '');
         for (const note of stem ? [] : notes)
         {
+            if (mixBudget <= mixStop)
+            {
+                ++dropped; // past the budget (see THE WORK BUDGETS)
+                continue;
+            }
             const key = keyOf(note) + glideKey(note);
             let samples = renders.get(key);
             if (!samples)
             {
-                if (renderBudget <= 0 || mixBudget <= 0)
-                    continue; // past the budget: the rest of this song's new sounds are silent
+                if (renderBudget <= renderStop)
+                {
+                    ++dropped; // past the budget: this instrument's new sounds are silent from here
+                    continue;
+                }
                 const kept = shared && sound + '|' + note.pitch + '|' + held(note) + (rev2 ? '|' + bucket(note) : '') + glideKey(note);
                 samples = shared && shared.get(kept);
                 if (samples)
@@ -689,8 +727,9 @@ function* musicBakeSteps(input, options = {})
                     samples = yield* instrumentRenderSteps(instrument, note.pitch, held(note)/musicRate, bucket(note), renderCtx, glideFrom.get(note));
                     if (shared)
                     {
-                        shared.set(kept, samples);
-                        shared.size_ = (shared.size_ || 0) + samples.length;
+                        // (another bake running between this one's slices may have kept the same render: it is replaced, and counted once)
+                        shared.size_ = (shared.size_ || 0) - (shared.get(kept) || []).length + samples.length;
+                        shared.delete(kept), shared.set(kept, samples);
                         for (const [k, s] of shared)
                         {
                             if (shared.size_ <= (shared.keep_ || musicRenderKeep))
@@ -716,27 +755,27 @@ function* musicBakeSteps(input, options = {})
                 uses.set(dark, uses.get(dark) - 1);
                 uses.get(dark) || renders.delete(dark);
             }
-            mixBudget -= samples.length;
             // the note's amplitude: its velocity, and its section's dynamics (if any)
             const amp = note.gain === undefined ? note.vel : note.vel*note.gain;
+            let mixed; // how many samples of it were mixed
             if (damper)
             {
                 // the revised damper: held until the key (or the pedal) lets go, then a
                 // raised-cosine fall
                 const sustain = release.has(note) ? release.get(note) - note.time : note.length, fall = damperOf(note.pitch),
                     end = Math.min(samples.length, sustain + fall), hold = Math.min(end, sustain), speed = damperMax/fall;
-                musicAdd(work, note.time, samples, amp, 0, hold);
-                musicAddDamped(work, note.time, samples, amp, hold, end, sustain, speed, damper);
+                mixed = musicAdd(work, note.time, samples, amp, 0, hold) +
+                    musicAddDamped(work, note.time, samples, amp, hold, end, sustain, speed, damper);
             }
             else if (damp)
             {
                 // the damper: the whole ring, faded out over 120 ms from the note's end (or
                 // where the pedal lets it go)
                 const sustain = release.has(note) ? release.get(note) - note.time : note.length;
-                musicAddCut(work, note.time, samples, amp, sustain, fade);
+                mixed = musicAddCut(work, note.time, samples, amp, sustain, fade);
             }
             else if (monoVoice)
-                musicAddMono(work, note.time, samples, amp, note.length, monoRelease, nextMono(k, note.time) - note.time, monoFade);
+                mixed = musicAddMono(work, note.time, samples, amp, note.length, monoRelease, nextMono(k, note.time) - note.time, monoFade);
             else if (mute == 'chord' && (muteChanges.length || stepDamp))
             {
                 // overnight 5: rings until the first chord change half a beat or more after its
@@ -747,16 +786,17 @@ function* musicBakeSteps(input, options = {})
                 while (lo < hi) { const mid = (lo + hi) >> 1; changes[mid] < after ? lo = mid + 1 : hi = mid; }
                 const change = lo < changes.length ? Math.max(changes[lo], hold ? note.time + note.length : 0) : Infinity, step = Math.min(stepDamp ? nextStep(k, note, change) : Infinity, ringOut ? note.time + note.length + ringOut(instrument.knobs || [])*musicRate : Infinity);
                 // (overnight 11: or damped sooner, where its voice next strikes a second away)
-                step < change ? musicAddCut(work, note.time, samples, amp, step - note.time, stepFade) : musicAddCut(work, note.time, samples, amp, change - note.time, muteFade);
+                mixed = step < change ? musicAddCut(work, note.time, samples, amp, step - note.time, stepFade) : musicAddCut(work, note.time, samples, amp, change - note.time, muteFade);
             }
             else if (instrument.chokeGroup)
             {
                 // choked: cut at the group's next hit, over chokeFade
-                musicAddCut(work, note.time, samples, amp, nextChoke(instrument.chokeGroup, note.time) - note.time, chokeFade);
+                mixed = musicAddCut(work, note.time, samples, amp, nextChoke(instrument.chokeGroup, note.time) - note.time, chokeFade);
             }
             else
-                musicAdd(work, note.time, samples, amp, 0, samples.length);
-            if ((done += samples.length) > effectSlice)
+                mixed = musicAdd(work, note.time, samples, amp, 0, samples.length);
+            mixBudget -= mixed;
+            if ((done += mixed) > effectSlice)
             {
                 done = 0;
                 yield;
@@ -791,11 +831,12 @@ function* musicBakeSteps(input, options = {})
                 : effectPumpSteps(work, layout.beatSamples, instrument.pump));
 
         // the track kept for the next bake, if it was made whole (no budget ran out on it)
-        if (stemKey && !stem && renderBudget > 0 && mixBudget > 0)
+        if (stemKey && !stem && dropped == droppedBefore)
         {
             const entry = { track: work.slice(0, length), render: budgetBefore[0] - renderBudget, mix: budgetBefore[1] - mixBudget, bake: bakeMark };
-            stems.set(stemKey, entry);
-            stems.size_ = (stems.size_ || 0) + length;
+            // (a track another bake kept meanwhile is replaced, and counted once)
+            stems.size_ = (stems.size_ || 0) - (stems.has(stemKey) ? length : 0) + length;
+            stems.delete(stemKey), stems.set(stemKey, entry);
             for (const [k, v] of stems)
             {
                 if (stems.size_ <= (stems.keep_ || musicStemKeep))
@@ -893,14 +934,14 @@ function* musicBakeSteps(input, options = {})
         yield;
     }
     if (options.premaster)
-        return { samples: processed, layout, song };
+        return { samples: processed, layout, song, dropped };
     const kept = options.keepMix && !windowed && !until ? { mix: processed.map(x => x.slice()), silence: [...silence] } : {};
     const gain = yield* musicFinishSteps(...both, song, layout, !ending && !until ? { start: layout.loopStart, end } : null, base);
     if (windowed)
-        return { samples: processed.map(s => s.subarray(windowFrom - base, windowTo - base)), layout, song, gain, from: windowFrom };
+        return { samples: processed.map(s => s.subarray(windowFrom - base, windowTo - base)), layout, song, gain, dropped, from: windowFrom };
     const samples = processed.map(s => s.subarray(0, keep));
     if (!ending)
-        return { samples, layout, song, gain, ...kept };
+        return { samples, layout, song, gain, dropped, ...kept };
 
     // the ring-out: trimmed where it falls under -80 dB, the last second of it faded
     let last = keep;
@@ -910,7 +951,7 @@ function* musicBakeSteps(input, options = {})
     for (const s of out)
         for (let i = 0; i < fade; ++i)
             s[last - fade + i] *= .5 + .5*Math.cos(Math.PI*(i + 1)/fade);
-    return { samples: out, layout, song, gain, ...kept };
+    return { samples: out, layout, song, gain, dropped, ...kept };
 }
 
 // the master's work on a mix (in place; mono: the same buffer twice): the tone, the wobble, the dust and the master
@@ -918,9 +959,9 @@ function* musicBakeSteps(input, options = {})
 // looping bake, else null; base: where the buffers start in the song (a window's). Returns the master's gain.
 function* musicFinishSteps(left, right, song, layout, loop = null, base = 0)
 {
-    yield* effectToneSteps(left, right, song.master.tone);
+    yield* effectToneSteps(left, right, song.master.tone, loop);
     yield* effectWobbleSteps(left, right, song.master.wobble, layout.loopStart - base, layout.length - base);
-    yield* effectDustySteps(left, right, song.master.dusty, base);
+    yield* effectDustySteps(left, right, song.master.dusty, base, loop);
     return yield* effectMasterSteps(left, right, song.master.drive, song.master.glue || 0, song.master.loudness || 0, loop, { eq: song.master.eq });
 }
 
