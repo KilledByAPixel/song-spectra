@@ -223,6 +223,8 @@ function* pianoMeasuredSteps(knobs, pitch, velBucket)
             late = 10**(mix((row, dy) => dy[4])/20);
         parts.push({ n, fn, amp, d1: Math.exp(-r1*np/musicRate), d2: Math.exp(-r2*np/musicRate), late, r2 });
     }
+    if (!parts.length)
+        return new Float32Array(0); // (a key so far over a piano's top that nothing of it can be heard)
     // how long it rings: the partials' aftersound to -70 dB, the longest of the strong ones, at most 8 s
     const strongest = Math.max(...parts.map(p => p.amp)),
         ring = Math.min(8, Math.max(.6, ...parts.filter(p => p.amp > .05*strongest).map(p => 70/(p.r2 || 1)))),
