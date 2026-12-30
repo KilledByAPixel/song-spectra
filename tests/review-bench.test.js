@@ -1,0 +1,88 @@
+'use strict';
+// The bench page (src/bench): its keys, a place in a song whose sections move, a module's sounds, its exports, and the scripts dj.html loads.
+// bench.js itself needs a page. What it decides without one is in bench-logic.js; a function of its own is run here by itself, on stand-ins for what it calls
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const logic = () => require('../src/bench/bench-logic.js');
+
+// some of bench.js's own functions, as written there: around: what they call, by name
+function bench(names, around)
+{
+    const code = names.map(name =>
+    {
+        const found = read('src/bench/bench.js').match(new RegExp(`^(async )?function ${name}\\([^]*?^}`, 'm'));
+        assert(found, name);
+        return found[0];
+    });
+    return new Function(...Object.keys(around), `${code.join('\n')}\nreturn { ${names.join()} };`)(...Object.values(around));
+}
+
+const press = (key, more = {}) => ({ key, code: key == ' ' ? 'Space' : 'Key' + key.toUpperCase(), ...more });
+
+// four sections, of 16, 32, 16 and 8 beats
+const beats = [16, 32, 16, 8], ordered = ids => ids.map(i => beats[i]);
+test('a place in a song: with its section when that is moved, and back again with an undo', () =>
+{
+    const { benchPlaceMoved } = logic(), ids = [0, 2, 3, 1], after = ordered(ids);
+    assert.equal(benchPlaceMoved(20, beats, after, ids), 44, 'in the section moved');
+    assert.equal(benchPlaceMoved(50, beats, after, ids), 18, 'in one it was moved past');
+    for (let beat = 0; beat < 80; beat += .5) // (its end ringing out too)
+        assert.equal(benchPlaceMoved(benchPlaceMoved(beat, beats, after, ids), after, beats, ids, true), beat, 'back to ' + beat);
+});
+test('a place in a song: a section copied or deleted', () =>
+{
+    const { benchPlaceMoved } = logic(), copied = [0, 1, 1, 2, 3], less = [0, 2, 3];
+    assert.equal(benchPlaceMoved(20, beats, ordered(copied), copied), 20, 'the first of the two');
+    assert.equal(benchPlaceMoved(50, beats, ordered(copied), copied), 82, 'after them');
+    assert.equal(benchPlaceMoved(52, ordered(copied), beats, copied, true), 20, 'undone in the copy: in the one it was made from');
+    assert.equal(benchPlaceMoved(20, beats, ordered(less), less), 20, 'the section playing deleted: the place stays');
+    assert.equal(benchPlaceMoved(50, beats, ordered(less), less), 18, 'one before it deleted');
+    assert.equal(benchPlaceMoved(18, ordered(less), beats, less, true), 50, 'and undone');
+});
+// a song showing: its order, over sections of 4, 8, 4 and 2 bars
+const song = order => ({ order, sections: beats.map(b => ({ bars: b/4 })), beatsPerBar: 4 });
+test('Undo before the moved song has taken over: the song still playing carries on where it is', () =>
+{
+    const { benchShift } = logic(), a = song([0, 1, 2, 3]), b = song([0, 2, 3, 1]), ids = b.order;
+    // the move, heard at beat 20 of a: 44 of b
+    const moved = benchShift({ beat: 20, shifted: 0, playing: a, was: a, next: b, ids });
+    assert.equal(moved, 24);
+    // undone while a still plays, in the same section or on in the next one
+    for (const beat of [22, 50])
+        assert.equal(benchShift({ beat, shifted: moved, playing: a, was: b, next: a, ids, back: true }), 0);
+    // two moves, one undone
+    const c = song([2, 0, 3, 1]), twice = benchShift({ beat: 20, shifted: moved, playing: a, was: b, next: c, ids: [1, 0, 2, 3] });
+    assert.equal(twice, 24);
+    assert.equal(benchShift({ beat: 20, shifted: twice, playing: a, was: c, next: b, ids: [1, 0, 2, 3], back: true }), 24);
+    // Reset, which names no sections: the order it plays is back
+    assert.equal(benchShift({ beat: 20, shifted: moved, playing: a, was: b, next: a }), 0);
+});
+test('Undo after the moved song has taken over: it goes back with its section', () =>
+{
+    const { benchShift } = logic(), a = song([0, 1, 2, 3]), b = song([0, 2, 3, 1]);
+    assert.equal(benchShift({ beat: 44, shifted: 0, playing: b, was: b, next: a, ids: b.order, back: true }), -24);
+    // any other change keeps the place it had
+    assert.equal(benchShift({ beat: 20, shifted: 24, playing: a, was: b, next: song(b.order) }), 24);
+});
+
+// a page's own scripts, in the order it loads them
+const scripts = page => [...read(page).matchAll(/<script src="?([^">\s]+)/g)].map(m => m[1]);
+test('dj.html loads the built player, the built generator and then every DJ file, each once', () =>
+{
+    const listed = scripts('dj.html'), dj = fs.readdirSync(path.join(root, 'src/bench')).filter(f => /^dj.*\.js$/.test(f)).map(f => 'src/bench/' + f);
+    assert.deepEqual(listed.slice(0, 2), ['player.js', 'generator.js']);
+    assert.deepEqual(listed.slice(2).sort(), dj.sort());
+    // (the visuals add themselves to the list dj-visuals.js makes)
+    const base = listed.indexOf('src/bench/dj-visuals.js');
+    for (const f of listed.filter(f => /dj-/.test(f) && !/dj-visuals/.test(f)))
+        if (/djVisuals\b/.test(read(f)))
+            assert(listed.indexOf(f) > base, f + ' comes after dj-visuals.js');
+});
+test("the bench's own files come before bench.js, which uses them as it loads", () =>
+{
+    const listed = scripts('index.html');
+    assert.equal(listed[listed.length - 1], 'src/bench/bench.js');
+    assert(listed.includes('src/bench/bench-logic.js'));
+    for (const f of listed)
+        assert(fs.existsSync(path.join(root, f)), f);
+});

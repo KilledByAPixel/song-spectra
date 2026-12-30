@@ -50,8 +50,8 @@ outSlider.addEventListener('input', () =>
 analyser.connect(outGain);
 outGain.connect(context.destination);
 
-let history = [], kinds = [], at = -1; // every song so far, how each came ('new' or 'keep'),
-                                  // and which one is showing
+let history = [], kinds = [], ways = [], at = -1; // every song so far, how each came ('new' or 'keep'), which section went
+                                  // where if they moved (arrangeBy), and which one is showing
 let song, view, layout;           // the song showing, as made and as validated (the page shows
                                   // only the validated one: a file can hold anything), and its layout
 let heard;                        // the song as heard and exported: view once through, its loop
@@ -133,11 +133,13 @@ function commit(next, message = '', kind = 'keep')
     kind == 'new' && (picked = null);
     history = history.slice(0, at + 1);
     kinds = kinds.slice(0, at + 1);
+    ways = ways.slice(0, at + 1);
     history.push(next);
     kinds.push(kind);
-    history.length > 200 && (history.shift(), kinds.shift());
+    ways.push(arranging.ids);
+    history.length > 200 && (history.shift(), kinds.shift(), ways.shift());
     at = history.length - 1;
-    show(next, kind);
+    show(next, kind, ways[at]);
 }
 
 // run a generator verb on the song showing; a song not made here says why it cannot. (The palette heard is
@@ -245,10 +247,11 @@ function setKnobs(index, knobs)
 ///////////////////////////////////////////////////////////////////////////////
 // baking and playing
 
-// show a song: the page at once, the sound as soon as it can play
-function show(next, kind = 'keep')
+// show a song: the page at once, the sound as soon as it can play. ids, back: its sections have moved (bench-logic.js benchPlaceMoved)
+function show(next, kind = 'keep', ids, back)
 {
     zzfxmStop();
+    const was = view, once = !was || heard.order.length == was.order.length;
     try
     {
         const shown = songValidate(next);
@@ -260,6 +263,9 @@ function show(next, kind = 'keep')
         $('realpiano').checked || heard.instruments.forEach(i => i.type == 'piano' && (i.type = 'mpiano', delete i.pack));
         layout = songLayout(heard);
         song = next;
+        // (with Extend on, a section has more than one place: the place stays)
+        if (playing && music && music.playing)
+            shifted = benchShift({ beat: music.position, shifted, playing: music.forView, was, next: view, ids: once && heard.order.length == view.order.length ? ids : undefined, back });
     }
     catch (e)
     {
@@ -1193,8 +1199,8 @@ $('scale').innerHTML = Object.keys(musicScales).map(k => `<option value=${k}>${m
 
 $('play').onclick = toggle;
 // (as the change stepped over went: undoing a new song goes back to the old one's top)
-$('undo').onclick = () => at > 0 && (note = 'undone', show(history[--at], kinds[at + 1]));
-$('redo').onclick = () => at < history.length - 1 && (note = 'redone', show(history[++at], kinds[at]));
+$('undo').onclick = () => at > 0 && (note = 'undone', show(history[--at], kinds[at + 1], ways[at + 1], true));
+$('redo').onclick = () => at < history.length - 1 && (note = 'redone', show(history[++at], kinds[at], ways[at]));
 $('randomize').onclick = randomize;
 $('rearrange').onclick = () => change(s => rearrange(s), 'new');
 $('mutate').onclick = () => change(s => mutate(s));
@@ -1339,26 +1345,21 @@ function pick(place)
 }
 
 // one change of the arrangement (arrangeEdit's); reset: as the song was made. Playing goes on in the section it is in, wherever that is now
-let arranging = false;
+let arranging = false;            // (while one is made: { ids: where each section comes from }, for commit)
 function arrangeBy(what, place, to)
 {
     if (what == 'left' || what == 'right')
         to = place + (what == 'left' ? -1 : 1), what = 'move';
     if (what == 'move' && (to < 0 || to >= view.order.length || to == place))
         return;
-    const was = arrangeOf(view), old = view, sounding = playing && music && music.playing ? music.position + shifted : null, beats = view.beatsPerBar || 4;
-    arranging = true;
+    const was = arrangeOf(view);
+    arranging = {};
     change(s =>
     {
         const next = what == 'reset' ? null : arrangeEdit(was, what, place, to), done = made(s) ? setArrange(s, next) : Object.assign(clone(s), { order: next.order, loop: next.loop, loopEnd: next.loopEnd });
         made(s) || arrangeFits(view, next);
-        // (the block sounding: which one it is, and where that one goes)
-        if (sounding !== null && next && what != 'start' && what != 'end')
-        {
-            const starts = order => order.reduce((a, k) => [...a, a[a.length - 1] + old.sections[k].bars*beats], [0]), from = starts(was.order), i = Math.max(0, from.findIndex(b => b > sounding) - 1),
-                ids = arrangeEdit({ ...was, order: was.order.map((k, n) => n) }, what, place, to).order, now = ids.indexOf(i);
-            heard.order.length == view.order.length && i < was.order.length && (shifted += now < 0 ? 0 : starts(next.order)[now] - from[i]);
-        }
+        if (next && what != 'start' && what != 'end')
+            arranging.ids = arrangeEdit({ ...was, order: was.order.map((k, n) => n) }, what, place, to).order;
         picked = next ? next.at : null;
         return done;
     }, 'keep', false);
