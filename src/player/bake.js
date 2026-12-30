@@ -726,8 +726,9 @@ function* musicBakeSteps(input, options = {})
                     samples = yield* instrumentRenderSteps(instrument, note.pitch, held(note)/musicRate, bucket(note), renderCtx, glideFrom.get(note));
                     if (shared)
                     {
-                        shared.set(kept, samples);
-                        shared.size_ = (shared.size_ || 0) + samples.length;
+                        // (another bake running between this one's slices may have kept the same render: it is replaced, and counted once)
+                        shared.size_ = (shared.size_ || 0) - (shared.get(kept) || []).length + samples.length;
+                        shared.delete(kept), shared.set(kept, samples);
                         for (const [k, s] of shared)
                         {
                             if (shared.size_ <= (shared.keep_ || musicRenderKeep))
@@ -832,8 +833,9 @@ function* musicBakeSteps(input, options = {})
         if (stemKey && !stem && dropped == droppedBefore)
         {
             const entry = { track: work.slice(0, length), render: budgetBefore[0] - renderBudget, mix: budgetBefore[1] - mixBudget, bake: bakeMark };
-            stems.set(stemKey, entry);
-            stems.size_ = (stems.size_ || 0) + length;
+            // (a track another bake kept meanwhile is replaced, and counted once)
+            stems.size_ = (stems.size_ || 0) - (stems.has(stemKey) ? length : 0) + length;
+            stems.delete(stemKey), stems.set(stemKey, entry);
             for (const [k, v] of stems)
             {
                 if (stems.size_ <= (stems.keep_ || musicStemKeep))

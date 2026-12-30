@@ -117,3 +117,24 @@ test('the generator\'s longest notes sound to their end', () =>
     assert.ok(layout.length >= 48*R);
     assert.ok(level(46) > .5*level(10), `${level(46).toFixed(4)} near its end, ${level(10).toFixed(4)} at ten seconds`);
 });
+
+test('two bakes at once, sharing the caches, count what they keep once', () =>
+{
+    const song = P.songValidate({ v: 1, instruments: [{ type: 'spad', voiceRev: 2 }, { type: 'akick' }],
+        patterns: [{ inst: 0, notes: [[0, 0, 16], [0, 2, 16]] }, { inst: 1, notes: [[0], [8]] }], sections: [{ bars: 4, patterns: [0, 1] }] });
+    const held = (map, size) => [...map.values()].reduce((sum, x) => sum + size(x), 0);
+    let steps = 0;
+    for (const s = P.musicBakeSteps(song, { stems: new Map, renders: new Map }); !s.next().done;)
+        ++steps;
+    // (the second bake run whole between two slices of the first, early, in its renders and in its tracks)
+    for (let at = 1; at < steps; at += Math.ceil(steps/40))
+    {
+        const o = { stems: new Map, renders: new Map }, first = P.musicBakeSteps(song, o);
+        for (let i = 0; i < at; ++i)
+            first.next();
+        P.musicBake(song, o);
+        while (!first.next().done);
+        assert.strictEqual(o.renders.size_, held(o.renders, x => x.length), 'renders, stopped at ' + at);
+        assert.strictEqual(o.stems.size_, held(o.stems, x => x.track.length), 'tracks, stopped at ' + at);
+    }
+});
