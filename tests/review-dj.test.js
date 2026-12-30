@@ -110,6 +110,54 @@ test('a play waiting for a gesture starts when the page itself sets the context 
     assert.equal(sources.length, 1), assert.equal(page.count('keydown'), 0);
 });
 
+test('a loop chosen during a preview: the sound stops at its end, where the playhead goes back, and the song goes on from its start', () =>
+{
+    const { musicLoad } = loader(events()), { context, sources } = audio(), music = musicLoad(longSong, { manual: true, quick: true, ending: true, context });
+    previewed(music); // (6 s or more, from the top)
+    music.play();
+    context.currentTime = 1, music.around = [4, 8]; // (2 s to 4 s)
+    assert(silentFrom(sources, 4.01), 'the sound stops at the loop\'s end');
+    context.currentTime = 3.9, near(music.time, 3.9, 'up to there');
+    context.currentTime = 4.5, near(music.time, 2, 'then the playhead waits at its start');
+    baked(music), context.currentTime = 5.55;
+    near(sources.at(-1).offset, 2, 'the whole song goes on from the loop\'s start'), near(music.time, 3, 'and the playhead with it');
+    assert(sources.at(-1).loop);
+});
+
+test('a loop let go during a preview: the sound goes on past where the loop ended', () =>
+{
+    const { musicLoad } = loader(events()), { context, sources } = audio(), music = musicLoad(longSong, { manual: true, quick: true, ending: true, context });
+    previewed(music), music.around = [4, 8], music.play();
+    assert(silentFrom(sources, 4.01), 'a play begun with the loop stops at its end');
+    context.currentTime = 3, music.around = null;
+    assert(!silentFrom(sources, 5), 'on to the preview\'s own end');
+    context.currentTime = 4.5, near(music.time, 4.5, 'and the playhead');
+});
+
+test('a window from just before the loop\'s end waits there for the song: no window holds the loop\'s start', () =>
+{
+    const { musicLoad } = loader(events()), { context, sources } = audio();
+    const old = baked(musicLoad(longSong, { manual: true, ending: true, context }));
+    old.around = [4, 20], old.play(18.5); // (the loop is 2 s to 10 s; the place 9.25 s)
+    const music = musicLoad(longSong, { manual: true, quick: true, window: true, ending: true, quickBeat: old.position, context });
+    music.around = [4, 20], previewed(music), music.play(old.position, old);
+    assert(silentFrom(sources, .8), 'the sound stops at the loop\'s end');
+    context.currentTime = 1.5, near(music.time, 2, 'the playhead waits at the loop\'s start');
+    baked(music);
+    assert(sources.every(s => s.offset === undefined || s.offset >= 0), 'nothing is started before its buffer');
+    near(sources.at(-1).offset, 2, 'the song goes on from there');
+});
+
+test('the same with the loop\'s end a tenth of a second away: the voice fading in is not left sounding past it', () =>
+{
+    const { musicLoad } = loader(events()), { context, sources } = audio();
+    const old = baked(musicLoad(longSong, { manual: true, ending: true, context }));
+    old.around = [4, 20], old.play(19.8);
+    const music = musicLoad(longSong, { manual: true, quick: true, window: true, ending: true, quickBeat: old.position, context });
+    music.around = [4, 20], previewed(music), music.play(old.position, old);
+    assert(silentFrom(sources, .2), 'silent past the loop\'s end');
+});
+
 ///////////////////////////////////////////////////////////////////////////////
 // dj.js, whole, with a stand-in for musicLoad: each load is told when its opening is baked, or all of it, or that it failed
 
