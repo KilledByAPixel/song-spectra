@@ -46,3 +46,42 @@ test('a song asking for more than a bake mixes loses notes of its hungriest part
     assert.ok(only.some(x => Math.abs(x) > .01) && differs(withKick, without), 'the kick is in the mix');
     assert.ok(all.slice(R*2, R*4).some(x => Math.abs(x) > .01));
 });
+
+// a stage over the mix, on a tone that goes round its loop a whole number of times, and what it settles to
+test('the tone and the dust meet themselves at the loop', () =>
+{
+    // (the dust's holds go round too: 27000/44100 of a sample's step, so 49 samples are 30 holds)
+    const n = 49*2000, wave = Float32Array.from({ length: n }, (_, i) => .6*Math.sin(2*Math.PI*441*i/n + 1) + .2*Math.sin(2*Math.PI*30*i/n));
+    const stages = { tone: (l, r, loop) => P.effectToneSteps(l, r, .3, loop), dust: (l, r, loop) => P.effectDustySteps(l, r, .5, 0, loop) };
+    for (const [name, stage] of Object.entries(stages))
+        for (const mono of [true, false])
+        {
+            const run = (rounds, loop) =>
+            {
+                const left = new Float32Array(n*rounds), right = mono ? left : new Float32Array(n*rounds);
+                for (let k = 0; k < rounds; ++k)
+                    left.set(wave, n*k), mono || right.set(wave.map(x => -.5*x), n*k);
+                P.effectRun(stage(left, right, loop));
+                return [left, right];
+            };
+            const once = run(1, { start: 0, end: n }), settled = run(4, null).map(b => b.slice(3*n));
+            for (let c = 0; c < 2; ++c)
+                for (let i = 0; i < n; ++i)
+                    // (a hold of the dust may fall a sample sooner or later round the loop)
+                    assert.ok(Math.abs(once[c][i] - settled[c][i]) < 5e-3, `${name}, ${mono ? 'mono' : 'stereo'}: ${once[c][i]} for ${settled[c][i]} at ${i}`);
+            // (with an intro: the first time into the loop is no step either)
+            const step = (b, i) => Math.abs(b[i] - b[i - 1]), intro = run(2, { start: n, end: 2*n })[0];
+            assert.ok(step(intro, n) <= 1.5*step(settled[0], 1) + 5e-3, `${name}: a step of ${step(intro, n)} into the loop`);
+        }
+});
+
+test('a Lo-fi song\'s loop, saved by itself, repeats without a click', () =>
+{
+    const cut = S.songLoopOnly(S.songValidate(S.generate('lofi', {}, seeded(5002))));
+    assert.ok(cut.song.master.dusty > 0);
+    const loop = S.musicBake(cut.song, { laid: cut, mono: true }).samples[0].subarray(cut.layout.loopStart), n = loop.length, join = Math.abs(loop[0] - loop[n - 1]);
+    let larger = 0;
+    for (let i = 1; i < n; ++i)
+        larger += Math.abs(loop[i] - loop[i - 1]) >= join;
+    assert.ok(larger > n/1000, `the join's step, ${join.toFixed(4)}, is passed by only ${larger} of the loop's ${n}`);
+});

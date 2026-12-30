@@ -930,21 +930,55 @@ function effectReverbAllpass(a, sum, count)
 }
 const effectReverb = (...a) => effectRun(effectReverbSteps(...a));
 
+// A CAUSAL STAGE ROUND THE LOOP: a stage over the whole mix that remembers (the tone, the dust), run so a
+// loop meets itself. loop: {start, end} for a looping bake, else null and the stage runs from the top. The
+// loop starts in the state its own last `warm` samples leave (run first, on a copy), not in silence's or
+// the intro's; the step that makes where the intro meets it is eased into the intro's last 10 ms, as the
+// master's EQ does (effectMasterSteps).
+// make(): a fresh state; run(state, left, right, from, stop): a stretch in place, right null in mono;
+// join(state, intro): what the loop's state takes from the intro's (where the dust's holds fall)
+function* effectRoundSteps(left, right, loop, warm, make, run, join)
+{
+    const mono = left == right, n = left.length, start = loop ? loop.start : 0, all = function* (state, from, to)
+    {
+        for (let at = from; at < to; at += effectSlice)
+        {
+            run(state, left, mono ? null : right, at, Math.min(to, at + effectSlice));
+            yield;
+        }
+    };
+    const state = make();
+    if (!loop || loop.end <= start)
+        return yield* all(state, 0, n);
+    const from = Math.max(start, loop.end - warm), endLeft = left.slice(from, loop.end), endRight = mono ? null : right.slice(from, loop.end), round = make();
+    for (let at = 0; at < endLeft.length; at += effectSlice)
+    {
+        run(round, endLeft, endRight, at, Math.min(endLeft.length, at + effectSlice));
+        yield;
+    }
+    yield* all(state, 0, start);
+    join && join(round, state);
+    // (the intro's own state run one sample on, onto the loop's top: what the intro was heading for)
+    const nextLeft = left.slice(start, start + 1), nextRight = mono ? null : right.slice(start, start + 1), ease = Math.min(start, Math.round(.01*musicRate));
+    start && run(state, nextLeft, nextRight, 0, 1);
+    yield* all(round, start, n);
+    for (const [b, next] of mono ? [[left, nextLeft]] : [[left, nextLeft], [right, nextRight]])
+        for (let j = 1, step = b[start] - next[0]; j <= ease; ++j)
+            b[start - j] += step*(.5 + .5*Math.cos(Math.PI*j/(ease + 1)));
+}
+
 // the master tone: a gentle lowpass over the whole mix, for a dull, warm, worn sound.
-// tone 1 is open (skipped), 0 about 1.2 kHz. Mono: pass the same buffer twice.
-function* effectToneSteps(left, right, tone)
+// tone 1 is open (skipped), 0 about 1.2 kHz. Mono: pass the same buffer twice. loop: a looping bake's (effectRoundSteps)
+function* effectToneSteps(left, right, tone, loop = null)
 {
     if (tone >= .999)
         return;
     const a = Math.exp(-2*Math.PI*1200*2**(tone*4)/musicRate);
-    let l = 0, r = 0;
-    for (let at = 0; at < left.length; at += effectSlice)
+    yield* effectRoundSteps(left, right, loop, Math.round(.1*musicRate), () => ({ l: 0, r: 0 }), (s, l, r, from, stop) =>
     {
-        const stop = Math.min(left.length, at + effectSlice);
-        l = effectToneRun(left, at, stop, a, l);
-        left == right || (r = effectToneRun(right, at, stop, a, r));
-        yield;
-    }
+        s.l = effectToneRun(l, from, stop, a, s.l);
+        r && (s.r = effectToneRun(r, from, stop, a, s.r));
+    });
 }
 
 function effectToneRun(buffer, from, stop, a, y)
@@ -1017,27 +1051,30 @@ function effectGateRun(work, from, stop, onsets, state, combs, passes, hold, clo
 // counted up from the song's top as the whole bake counts it, sample by sample (the same sums, so the same holds,
 // bit for bit), not from the window's start. (Overnight 11's review: counted from the window, every held sample of
 // a Lo-fi song's window was another one than the whole bake's, about -15 dBFS of difference all through it.)
-function* effectDustySteps(left, right, amount, start = 0)
+// loop: a looping bake's (effectRoundSteps), primed over two seconds, eight of the compressor's releases; the
+// holds are counted from the song's top through it, so a preview's are its song's
+function* effectDustySteps(left, right, amount, start = 0, loop = null)
 {
     if (!(amount > 0))
         return;
-    const mono = left == right, rate = (32000 - 10000*amount)/musicRate, levels = 2**(13 - 4*amount);
-    const lp = [synthSVF(), synthSVF()];
-    lp.forEach(f => synthSVFSet(f, 12000 - 5000*amount, .6));
+    const rate = (32000 - 10000*amount)/musicRate, levels = 2**(13 - 4*amount);
     const att = Math.exp(-1/(.01*musicRate)), rel = Math.exp(-1/(.25*musicRate)), threshold = .2, ratio = 1 + 2*amount;
-    const state = new Float64Array([1, 0, 0, 0]); // (the hold's phase, what it holds left and right, the level)
-    for (let at = 0, phase = 1; at < start; at += 1 << 20)
+    let phase = 1; // (the hold's, at the buffers' start)
+    for (let at = 0; at < start; at += 1 << 20)
     {
         for (let i = at, stop = Math.min(start, at + (1 << 20)); i < stop; ++i)
             (phase += rate) >= 1 && (phase -= 1);
-        state[0] = phase;
         yield;
     }
-    for (let at = 0; at < left.length; at += effectSlice)
+    const make = () =>
     {
-        effectDustyRun(left, right, at, Math.min(left.length, at + effectSlice), state, rate, levels, lp[0], lp[1], att, rel, threshold, ratio);
-        yield;
-    }
+        const lp = [synthSVF(), synthSVF()];
+        lp.forEach(f => synthSVFSet(f, 12000 - 5000*amount, .6));
+        return { lp, held: new Float64Array([phase, 0, 0, 0]) }; // (the hold's phase, what it holds left and right, the level)
+    };
+    yield* effectRoundSteps(left, right, loop, 2*musicRate, make,
+        (s, l, r, from, stop) => effectDustyRun(l, r || l, from, stop, s.held, rate, levels, s.lp[0], s.lp[1], att, rel, threshold, ratio),
+        (round, intro) => round.held[0] = intro.held[0]);
 }
 
 function effectDustyRun(left, right, from, stop, state, rate, levels, lpL, lpR, att, rel, threshold, ratio)

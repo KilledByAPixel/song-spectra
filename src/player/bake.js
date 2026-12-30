@@ -949,9 +949,9 @@ function* musicBakeSteps(input, options = {})
 // looping bake, else null; base: where the buffers start in the song (a window's). Returns the master's gain.
 function* musicFinishSteps(left, right, song, layout, loop = null, base = 0)
 {
-    yield* effectToneSteps(left, right, song.master.tone);
+    yield* effectToneSteps(left, right, song.master.tone, loop);
     yield* effectWobbleSteps(left, right, song.master.wobble, layout.loopStart - base, layout.length - base);
-    yield* effectDustySteps(left, right, song.master.dusty, base);
+    yield* effectDustySteps(left, right, song.master.dusty, base, loop);
     return yield* effectMasterSteps(left, right, song.master.drive, song.master.glue || 0, song.master.loudness || 0, loop, { eq: song.master.eq });
 }
 
