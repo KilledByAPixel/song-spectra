@@ -269,7 +269,7 @@ function* pianoMeasuredSteps(knobs, pitch, velBucket)
 function* pianoRenderSteps2(knobs, pitch, seconds, velBucket = 2, rev = 2, pack)
 {
     if (pack)
-        return yield* samplerRenderSteps(pack.pack, pitch, velBucket);
+        return yield* synthShapedSteps(synthShapes.piano, knobs, pitch, pack.pack, velBucket, 0);
     return yield* pianoRenderStepsPass3(knobs, pitch, seconds, velBucket);
 }
 

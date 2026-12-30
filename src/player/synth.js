@@ -1622,10 +1622,187 @@ function synthKeysRun(out, from, stop, voice, body, tineEnv, warmEnv, trem, fall
 
 // ---- overnight 4: sampled types and their fallbacks ----
 
-// a sampled type: its pack (instruments.js hands the entry) or its fallback voice
-const synthSampledSteps = fallback => function* (k, pitch, seconds, velBucket = 2, rev, pack)
+// THE KNOBS OF A RECORDING (synthShapes): what a sampled type's three knobs do to its recording, once it is rendered. plain: where
+// the generator sets them, and there and a little about it (a quarter of the way to either end, synthTurn) the recording plays exactly
+// as it is: the generator's knobs differ a little from sound to sound, and those songs keep the recording's own sound. does, one for
+// each knob:
+//   tune     its pitch, up to 7 semitones either way
+//   ring     how long it rings: its own fall up to eight times as deep (or shorter times), or a longer-th of it (synthRingSteps)
+//   tone     its highs, over hz: 20 dB less, up to 15 more (more than that is the recording's hiss)
+//   strike   its highs in its first moments (fade, in seconds): the stick, the finger, the hammer
+//   metal    more: its highs ring on six bands tuned as a cymbal's plate; less: smeared to a hiss
+//   shimmer  more: beats against a copy of itself a little sharp; less: its highs are gone after the strike
+//   wobble   its level swings, 6 dB at the most, up to 6.4 times a second
+// up: only what lies past plain is done here. (The electric piano under it: its tone is synthFmSoftHz's, its length the type's
+// tail's, and the recording has no wobble to take away.)
+// Whatever is done to its highs, it stays as strong, its peak and its loudest moment near the recording's own.
+const synthShapes = {
+    kitsnare:  { plain: [.5, .45, .55], does: ['tune', 'ring', 'strike'], hz: 1500, fade: .015, longer: 3 },
+    kithat:    { plain: [.05, .5, .5], does: ['ring', 'tone', 'metal'], hz: 5000, longer: 6 },
+    vibes:     { plain: [.4, .5, .4], does: ['tone', 'ring', 'shimmer'], longer: 3 },
+    marimba:   { plain: [.4, .5, .4], does: ['tone', 'ring', 'shimmer'], longer: 3 },
+    kalimba:   { plain: [.5, .5, .5], does: ['tone', 'ring', 'shimmer'], longer: 3 },
+    suscymbal: { plain: [.5, .4, .5], does: ['ring', 'tone', 'metal'], hz: 4000, longer: 3 },
+    dbass:     { plain: [.5, .5, .5], does: ['tone', 'ring', 'strike'], fade: .03, longer: 3 },
+    fmpiano:   { plain: [.5, .5, .4], up: 1, does: ['tone', 'ring', 'wobble'], longer: 2 },
+    piano:     { plain: [.38, .3, .8], does: ['tone', 'strike', 'ring'], fade: .08, longer: 2, shorter: 5 },
+};
+// how far a knob is turned from where the recording is plain, -1 to 1: nothing for the first quarter of the way, then faster and faster
+const synthTurn = (k = .5, plain) => { const x = k < plain ? (k - plain)/plain : (k - plain)/(1 - plain || 1); return Math.sign(x)*Math.max(0, (Math.abs(x) - .26)/.74)**1.5; };
+
+function* synthShapedSteps(shape, k, pitch, pack, velBucket, seconds)
 {
-    return yield* (pack ? samplerRenderSteps(pack.pack, pitch, velBucket, seconds) : fallback(k, pitch, seconds, velBucket, rev));
+    const turn = { tune: 0, ring: 0, tone: 0, strike: 0, metal: 0, shimmer: 0, wobble: 0 };
+    shape.does.forEach((what, i) => turn[what] = Math.max(shape.up ? 0 : -1, synthTurn(k[i], shape.plain[i])));
+    // where its highs begin: a drum's as its table says, a pitched voice's over its second partial (its strike's an octave up)
+    const hz = shape.hz || Math.min(7000, Math.max(400, 2.2*synthHz(pitch))), fallIn = time => Math.exp(-1/(time*musicRate));
+    let out = yield* samplerRenderSteps(pack, pitch, velBucket, seconds, 7*turn.tune);
+    if (!shape.does.some(what => turn[what]))
+        return out;
+
+    const [, peak] = synthPower(out, out.length);
+    if (turn.shimmer > 0)
+    {
+        // (sharp enough to beat four times a second, an eighth of a semitone at the most. In step at the start, so it only ever dips)
+        const copy = yield* samplerRenderSteps(pack, pitch, velBucket, seconds, Math.min(.125, 12*Math.log2(1 + 4/synthHz(pitch)))), level = .8*turn.shimmer;
+        for (let i = 0; i < out.length; ++i)
+            out[i] = (out[i] + level*(copy[i] || 0))/(1 + level);
+        yield;
+    }
+    // (before its highs are turned: a louder strike would read as a faster fall)
+    if (turn.ring)
+        out = yield* synthRingSteps(out, turn.ring > 0 ? shape.longer**turn.ring : (shape.shorter || 8)**turn.ring);
+    const n = out.length;
+    if (turn.tone || turn.strike || turn.metal || turn.shimmer < 0)
+    {
+        const [was, , most] = synthPower(out, n);
+        if (turn.tone)
+            yield* synthShelfSteps(out, hz, turn.tone > 0 ? 15*turn.tone : 20*turn.tone, 1, 1, 0);
+        if (turn.strike)
+            yield* synthShelfSteps(out, shape.hz || 2*hz, (turn.strike > 0 ? 15 : 20)*turn.strike, 1, fallIn(shape.fade), 0);
+        if (turn.shimmer < 0)
+            yield* synthShelfSteps(out, hz, 24*turn.shimmer, -1, fallIn(.02), 1);
+        if (turn.metal)
+            yield* synthMetalSteps(out, turn.metal);
+        const [is, high, loudest] = synthPower(out, n), gain = is > 0 ? Math.min(Math.sqrt(was/is), 1.4*peak/high, 1.25*Math.sqrt(most/loudest)) : 1;
+        for (let i = 0; i < n; ++i)
+            out[i] *= gain;
+        yield;
+    }
+    if (turn.wobble)
+    {
+        const w = 2*Math.PI*(3.6 + 2.8*k[2])/musicRate, depth = .5*turn.wobble;
+        for (let i = 0; i < n; ++i)
+            out[i] *= 1 - depth*(.5 - .5*Math.cos(i*w));
+        yield;
+    }
+    return out;
+}
+// its power, its peak and the power of its loudest 20 ms, over a count of samples
+function synthPower(x, count)
+{
+    const block = Math.round(.02*musicRate);
+    let all = 0, peak = 0, most = 0;
+    for (let at = 0; at < count; at += block)
+    {
+        let e = 0;
+        for (let i = at, stop = Math.min(count, at + block); i < stop; ++i)
+            e += x[i]*x[i], peak = Math.max(peak, Math.abs(x[i]));
+        all += e, most = Math.max(most, e);
+    }
+    return [all, peak, most];
+}
+// what is over hz, louder or softer by db: a high shelf, from + by*fall**i of it at sample i
+function* synthShelfSteps(x, hz, db, by, fall, from)
+{
+    const A = 10**(db/40), w = 2*Math.PI*hz/musicRate, c = Math.cos(w), al = Math.sin(w)/Math.SQRT2, r = 2*Math.sqrt(A)*al, a0 = A + 1 - (A - 1)*c + r,
+        filter = { b0: A*(A + 1 + (A - 1)*c + r)/a0, b1: -2*A*(A - 1 + (A + 1)*c)/a0, b2: A*(A + 1 + (A - 1)*c - r)/a0, a1: 2*(A - 1 - (A + 1)*c)/a0, a2: (A + 1 - (A - 1)*c - r)/a0,
+            z1: 0, z2: 0, level: by, fall, from };
+    for (let at = 0; at < x.length; at += 4*synthYield)
+    {
+        synthShelfRun(x, at, Math.min(x.length, at + 4*synthYield), filter);
+        yield;
+    }
+}
+function synthShelfRun(x, at, stop, filter)
+{
+    const { b0, b1, b2, a1, a2, fall, from } = filter;
+    let { z1, z2, level } = filter;
+    for (let i = at; i < stop; ++i)
+    {
+        const v = x[i], y = b0*v + z1;
+        z1 = b1*v - a1*y + z2, z2 = b2*v - a2*y;
+        x[i] = v + (y - v)*(from + level);
+        level *= fall;
+    }
+    filter.z1 = z1, filter.z2 = z2, filter.level = level;
+}
+// a hat's or a cymbal's metal: the recording against its own ring on six narrow bands (more), or against itself times a slow
+// noise, which spreads each of its partials into a hiss (less). Both as strong as the recording, so only the character turns
+function* synthMetalSteps(x, turn)
+{
+    const n = x.length, other = new Float32Array(n), noise = synthNoise(6060), smooth = 1 - Math.exp(-2*Math.PI*1500/musicRate);
+    if (turn > 0)
+        for (const ratio of synthMetalRatios)
+        {
+            const band = synthSVF();
+            synthSVFSet(band, 3300*ratio, 90*ratio);
+            for (let i = 0; i < n; ++i)
+                other[i] += synthSVFBp(band, x[i]);
+            yield;
+        }
+    else
+    {
+        for (let i = 0, slow = 0; i < n; ++i)
+            slow += smooth*(noise() - slow), other[i] = x[i]*slow;
+        yield;
+    }
+    const count = Math.min(n, Math.round(.5*musicRate)), [own] = synthPower(x, count), [its] = synthPower(other, count), angle = Math.PI/2*.9*Math.abs(turn), a = Math.cos(angle), b = its > 0 ? Math.sin(angle)*Math.sqrt(own/its) : 0;
+    for (let i = 0; i < n; ++i)
+        x[i] = a*x[i] + b*other[i];
+    yield;
+}
+// how long it rings, times over: how far it has fallen from its loudest moment, in dB (each 10 ms by the loudest still to come, evened
+// over the 90 before), made that many times less or more. Longer: 24 dB louder at the most, and from where the recording is 40 dB down (its own
+// hiss from there) it falls on at the pace it had
+function* synthRingSteps(x, times)
+{
+    const block = Math.round(.01*musicRate), count = Math.ceil(x.length/block) + 1, fallen = new Float64Array(count + 1), even = new Float64Array(count + 1);
+    for (let b = 0; b < count; ++b)
+        fallen[b] = 10*Math.log10(synthPower(x.subarray(b*block, (b + 1)*block), Math.min(block, Math.max(0, x.length - b*block)))[0]/block + 1e-12);
+    fallen[count] = -120;
+    for (let b = count - 1; b >= 0; --b)
+        fallen[b] = Math.max(fallen[b], fallen[b + 1]);
+    const top = fallen[0];
+    for (let b = 0; b <= count; ++b)
+    {
+        let sum = 0;
+        for (let i = b - 8; i <= b; ++i)
+            sum += top - fallen[Math.max(0, i)];
+        even[b] = sum/9;
+    }
+    yield;
+    const hiss = Math.max(1, even.findIndex(v => v > 40)), more = 1/times - 1, // (even ends far under 40)
+        gainAt = b => more > 0 ? -more*even[b] : 24*(1 - Math.exp(more*Math.min(40, even[b])/24)) - 40/times/hiss*Math.max(0, b - hiss);
+    // (shorter: it ends where it is 75 dB down, over its last 5 ms)
+    const cut = more > 0 ? even.findIndex(v => v/times > 75)*block : 0, end = cut > 0 ? Math.min(x.length, cut) : x.length, out = end < x.length ? x.slice(0, end) : x;
+    for (let b = 0; b*block < end; ++b)
+    {
+        const g = 10**(gainAt(b)/20), step = (10**(gainAt(b + 1)/20) - g)/block;
+        for (let i = 0, at = b*block, n = Math.min(block, end - at); i < n; ++i)
+            out[at + i] *= g + step*i;
+        b % 64 || (yield);
+    }
+    if (end < x.length)
+        for (let i = 0, fade = Math.min(end, Math.round(.005*musicRate)); i < fade; ++i)
+            out[end - 1 - i] *= i/fade;
+    return out;
+}
+
+// a sampled type: its pack (instruments.js hands the entry), shaped by the knobs, or its fallback voice
+const synthSampledSteps = (type, fallback) => function* (k, pitch, seconds, velBucket = 2, rev, pack)
+{
+    return yield* (pack ? synthShapedSteps(synthShapes[type], k, pitch, pack.pack, velBucket, seconds) : fallback(k, pitch, seconds, velBucket, rev));
 };
 
 // OVERNIGHT 24: A PERSON'S OWN SOUND (own.js; its pack is registered by musicRegisterOwn, without it a voice of ours stands in). Its knobs: start, how far
@@ -1696,7 +1873,7 @@ const synthFmTouch = [.75, .87, 1, 1.12], synthFmSoftHz = (k, pitch, velBucket =
 // Jazz-hop, Techno and Ambient, which no setting could take away. tests/voices19.test.js
 const synthFmSteps = function* (k, pitch, seconds, velBucket = 2, rev, pack)
 {
-    return yield* (pack ? samplerRenderSteps(pack.pack, pitch, 0, seconds) : synthKeysSteps(k, pitch, seconds, velBucket, rev));
+    return yield* (pack ? synthShapedSteps(synthShapes.fmpiano, k, pitch, pack.pack, 0, seconds) : synthKeysSteps(k, pitch, seconds, velBucket, rev));
 };
 
 // the brass's softening corner (overnight 11, Synthwave #1): the Synthwave chorus brass, an octave over its
@@ -1734,25 +1911,25 @@ Object.assign(instrumentTypes, {
     woodsnare:  { drum: 1, knobNames: ['tune', 'decay', 'snap'], renderSteps: synthWoodSnareSteps },
     woodtom:    { drum: 1, knobNames: ['tune', 'decay', 'snap'], renderSteps: synthWoodTomSteps },
     // overnight 4: a kit's sampled snare and closed hats (packs/kitsnare.mgpk, kithat.mgpk; CC0 VCSL)
-    kitsnare:    { drum: 1, sampled: 'kitsnare', knobNames: ['tune', 'decay', 'snap'], renderSteps: synthSampledSteps(synthWoodSnareSteps) },
-    kithat:      { drum: 1, sampled: 'kithat', knobNames: ['open', 'bright', 'metal'], renderSteps: synthSampledSteps(synthHatSteps) },
+    kitsnare:    { drum: 1, sampled: 'kitsnare', knobNames: ['tune', 'decay', 'snap'], renderSteps: synthSampledSteps('kitsnare', synthWoodSnareSteps) },
+    kithat:      { drum: 1, sampled: 'kithat', knobNames: ['open', 'bright', 'metal'], renderSteps: synthSampledSteps('kithat', synthHatSteps) },
     // overnight 9: sampled mallets, a kalimba, an FM electric piano and a suspended cymbal (packs/
     // vibes, marimba, kalimba, fmpiano, cymbal .mgpk; CC0 VCSL; the glock, never drawn, removed overnight 10): soft tops for the voices
     // the user rated harsh. The mallets ring until the chord changes, as the bell (overnight 11: or are damped where
     // their voice next strikes a second away, stepDamp, bake.js)
-    vibes:     { mute: 'chord', stepDamp: 1, sampled: 'vibes', knobNames: ['tone', 'length', 'shimmer'], renderSteps: synthSampledSteps(synthBellSteps) },
-    marimba:   { mute: 'chord', stepDamp: 1, sampled: 'marimba', knobNames: ['tone', 'length', 'shimmer'], renderSteps: synthSampledSteps(synthBellSteps) },
-    kalimba:   { mute: 'chord', stepDamp: 1, sampled: 'kalimba', knobNames: ['tone', 'length', 'shimmer'], renderSteps: synthSoftened(synthSampledSteps(synthBellSteps), 3500) }, // (its tines buzz: softened)
+    vibes:     { mute: 'chord', stepDamp: 1, sampled: 'vibes', knobNames: ['tone', 'length', 'shimmer'], renderSteps: synthSampledSteps('vibes', synthBellSteps) },
+    marimba:   { mute: 'chord', stepDamp: 1, sampled: 'marimba', knobNames: ['tone', 'length', 'shimmer'], renderSteps: synthSampledSteps('marimba', synthBellSteps) },
+    kalimba:   { mute: 'chord', stepDamp: 1, sampled: 'kalimba', knobNames: ['tone', 'length', 'shimmer'], renderSteps: synthSoftened(synthSampledSteps('kalimba', synthBellSteps), 3500) }, // (its tines buzz: softened)
     // (overnight 20: the recording is one whole ring, and nothing ended it at its note's end: it rings as the mallets do)
     // (its length knob, under .45: damped that soon after a note's end)
     fmpiano:   { hold: 1, mute: 'chord', stepDamp: 1, tail: k => k[1] < .45 ? .5*k[1] : Infinity, sampled: 'fmpiano', knobNames: ['tone', 'length', 'wobble'], renderSteps: synthSoftened(synthFmSteps, synthFmSoftHz) }, // (bright FM: softened)
-    suscymbal: { drum: 1, sampled: 'cymbal', knobNames: ['length', 'bright', 'metal'], renderSteps: synthSampledSteps(synthCymbalSteps) },
+    suscymbal: { drum: 1, sampled: 'cymbal', knobNames: ['length', 'bright', 'metal'], renderSteps: synthSampledSteps('suscymbal', synthCymbalSteps) },
     // overnight 10: the upright (double) bass, plucked (packs/dbass.mgpk, CC0 VSCO 2 CE), for Jazz-hop;
     // a warm woody pluck (synthUprightSteps) until its pack is registered. Monophonic: a note is
     // cut where the next begins, and damped at its own end (bake.js, mono)
     own:       { hold: 1, own: 1, sampled: 'own', knobNames: ['start', 'ring', 'soft'], renderSteps: synthOwnSteps(false, synthBellSteps) },
     ownhit:    { drum: 1, own: 1, sampled: 'own', knobNames: ['start', 'length', 'soft'], renderSteps: synthOwnSteps(true, synthWoodSnareSteps) },
-    dbass:     { mono: 1, sampled: 'dbass', knobNames: ['tone', 'length', 'pluck'], renderSteps: synthSampledSteps(synthUprightSteps) },
+    dbass:     { mono: 1, sampled: 'dbass', knobNames: ['tone', 'length', 'pluck'], renderSteps: synthSampledSteps('dbass', synthUprightSteps) },
     sbass:  { hold: 1, knobNames: ['grit', 'bite', 'release'],    renderSteps: synthBassSteps },
     slead:  { hold: 1, glideSpan: 5, knobNames: ['tone', 'softness', 'detune'], renderSteps: synthSoftened(synthLeadSteps, synthLeadSoftHz) },
     spad:   { hold: 1, knobNames: ['bright', 'swell', 'detune'],  renderSteps: synthPadSteps },

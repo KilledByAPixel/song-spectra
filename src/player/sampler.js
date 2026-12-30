@@ -251,13 +251,14 @@ function samplerKernelAt(kernel, u)
 // then loops for as long as the note is held, then fades over samplerRelease; a layer
 // without one ignores it and rings as recorded.
 const samplerRelease = .2; // seconds
-function* samplerRenderSteps(pack, pitch, velBucket, seconds = 0)
+// tune: semitones on top of the pitch, the recording still the pitch's own (a drum's tuning knob, a copy to beat against)
+function* samplerRenderSteps(pack, pitch, velBucket, seconds = 0, tune = 0)
 {
     isFinite(pitch) || (pitch = 0);
     const bucket = Math.min(3, Math.max(0, Math.round(velBucket) || 0)),
         zone = samplerZone(pack, Math.round(pitch)), layer = zone.layers[pack.velMap[bucket]] || zone.layers[0],
         data = layer.data, frames = data.length, kernel = samplerKernelTable(), half = samplerTaps/2,
-        step = 2**((pitch - zone.root - zone.cents/100)/12)*pack.sampleRate/musicRate, // input samples per output sample
+        step = 2**((pitch + tune - zone.root - zone.cents/100)/12)*pack.sampleRate/musicRate, // input samples per output sample
         scale = layer.gain/32768;
     if (layer.loopEnd && seconds > 0)
         return yield* samplerLoopSteps(layer, step, seconds);
