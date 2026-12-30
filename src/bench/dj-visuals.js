@@ -156,6 +156,16 @@ function djQuad(gl)
     return b;
 }
 
+// a second picture over the one just drawn, k of the way there (0..1; none at 0 or under)
+function djDissolve(gl, k, draw)
+{
+    if (k <= 0)
+        return;
+    gl.enable(gl.BLEND), gl.blendColor(0, 0, 0, k), gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
+    draw();
+    gl.disable(gl.BLEND);
+}
+
 // hue (degrees), saturation, lightness (0..1) to [r, g, b] 0..1
 function djRGB(h, s, l)
 {
