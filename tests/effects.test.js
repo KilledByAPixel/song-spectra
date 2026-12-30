@@ -194,22 +194,45 @@ test('the master tone darkens the mix, the wobble bends it, and both are off by 
     assert.ok(bent.every(isFinite) && Math.abs(rms(bent, 1000) - rms(plain, 1000)) < .3*rms(plain, 1000));
 });
 
-test('highpass cleans lows, stereo chorus widens cleanly, kick sidechain ducks on kicks, warm echo darkens repeats', () =>
+// one instrument (after any others given) holding one note a bar for two bars, as it enters the master bus
+const heldBake = (instrument, { others = [], patterns = [], master = {}, silence, steps = 16 } = {}) => require('./load.js').loadPlayer(['musicBake']).musicBake({ v: 1,
+    instruments: [...others, instrument], patterns: [...patterns, { inst: others.length, notes: [[0, 0, steps]] }],
+    sections: [{ bars: 2, patterns: [...patterns.map((_, i) => i), patterns.length] }], master: { drive: 0, ...master } }, { premaster: true, silence }).samples;
+const dbOf = x => 20*Math.log10(x);
+
+test('an instrument\'s highpass takes its lows out and leaves its highs', () =>
 {
-    const { musicBake } = require('./load.js').loadPlayer(['musicBake']);
-    // highpass cuts 60 Hz relative to 2000 Hz
-    const hpSong = (pitch, hp) => ({ v: 1, instruments: [{ type: 'sub', knobs: [0, 0, 0], octave: pitch, hp }],
-        patterns: [{ inst: 0, notes: [[0, 0, 16]] }], sections: [{ bars: 1, patterns: [0] }], master: { drive: 0 } });
-    // verify hp, chorus, pumpMode:'kick', echoTone, reverbCut bake clean and produce wide stereo
-    const [chL, chR] = musicBake({ v: 1, instruments: [{ type: 'spad', knobs: [.5, .2, .5], chorus: .7, hp: .3, reverb: .4, echo: .4 }],
-        patterns: [{ inst: 0, notes: [[0, 0, 16]] }], sections: [{ bars: 2, patterns: [0] }],
-        master: { drive: 0, echoTone: .45, reverbCut: .4 } }).samples;
-    assert.ok(chL.every(isFinite) && chR.every(isFinite));
-    assert.notDeepStrictEqual(chL, chR, 'chorus spreads mono pad into stereo');
-    // kick sidechain ducks where kick plays and leaves quiet bar unducked
-    const sc = musicBake({ v: 1,
-        instruments: [{ type: 'akick', vol: 0 }, { type: 'akick' }, { type: 'sub', knobs: [0, 0, 0], pump: 1, pumpMode: 'kick' }],
-        patterns: [{ inst: 1, notes: [[0]] }, { inst: 2, notes: [[0, 0, 16]] }],
-        sections: [{ bars: 1, patterns: [0, 1] }], master: { drive: 0 } }).samples[0];
-    assert.ok(sc.every(isFinite) && rms(sc) > .05);
+    // the same sine low (55 Hz) and high (1760 Hz): how far the highpass turns each one down
+    const cut = octave => { const [off, on] = [0, .5].map(hp => rms(heldBake({ type: 'sub', knobs: [0, 0, 0], octave, hp })[0])); return dbOf(on/off); };
+    const low = cut(-2), high = cut(3);
+    assert.ok(low < -12, `55 Hz goes down ${low.toFixed(1)} dB`);
+    assert.ok(high > -1, `1760 Hz goes down ${high.toFixed(1)} dB`);
+});
+
+test('the chorus alone spreads a mono pad into stereo, about as loud', () =>
+{
+    const [dry, wide] = [0, .7].map(chorus => heldBake({ type: 'spad', knobs: [.5, .2, .5], chorus }));
+    assert.deepStrictEqual(dry[0], dry[1], 'without it both sides are alike');
+    const side = rms(wide[0].map((x, i) => x - wide[1][i]))/rms(wide[0]);
+    assert.ok(side > .1, 'the sides differ: ' + side);
+    assert.ok(wide.every(c => c.every(isFinite)) && Math.abs(dbOf(rms(wide[0])/rms(dry[0]))) < 6);
+});
+
+test('a kick ducks a bass set to pump on kicks, and only while it hits', () =>
+{
+    // the kick hits on the third beat of the first bar only, and is not heard itself: a silenced kick still pumps
+    const bass = pump => heldBake({ type: 'sub', knobs: [0, 0, 0], pump, pumpMode: 'kick' }, { others: [{ type: 'akick' }], patterns: [{ inst: 0, bars: 2, notes: [[8]] }], silence: [0] })[0];
+    const flat = bass(0), ducked = bass(1), beat = RATE/2, kick = 2*beat, level = (from, to) => rms(ducked, from, to)/rms(flat, from, to);
+    assert.ok(level(kick, kick + RATE/50) < .3, 'the 20 ms from the kick: ' + level(kick, kick + RATE/50));
+    assert.deepStrictEqual(ducked.slice(0, kick - RATE/100), flat.slice(0, kick - RATE/100), 'untouched before it');
+    assert.deepStrictEqual(ducked.slice(kick + beat), flat.slice(kick + beat), 'and from the next beat on, where a pump on every beat would duck it again');
+});
+
+test('a warm echo turns down the highs of its repeats, not the middle', () =>
+{
+    // one short note: what is left a quarter of a second on is its echo
+    const cut = instrument => { const [plain, warm] = [1, .3].map(echoTone => rms(heldBake({ ...instrument, echo: .8 }, { steps: 1, master: { echoTone } })[0], RATE/4, RATE*3/4)); assert.ok(plain > 1e-4, 'it echoes'); return dbOf(warm/plain); };
+    const high = cut({ type: 'ahat' }), middle = cut({ type: 'sub', knobs: [0, 0, 0], octave: 1 });
+    assert.ok(high < -6, `a hat's repeats go down ${high.toFixed(1)} dB`);
+    assert.ok(middle > -2, `a 440 Hz note's go down ${middle.toFixed(1)} dB`);
 });
