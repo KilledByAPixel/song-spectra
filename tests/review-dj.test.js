@@ -120,6 +120,17 @@ test('a song says when what is baked of it runs out', () =>
     assert.equal(music.runsOutAt, undefined, 'the whole song never does');
 });
 
+test('no memory for the whole song\'s sound when it is baked: a failure like any other, said once, and what plays plays out', () =>
+{
+    const { musicLoad } = loader(events()), { context } = audio(), errors = [];
+    const music = musicLoad(longSong, { manual: true, quick: true, context, onerror: e => errors.push(e.message), onready: () => errors.push('ready') });
+    previewed(music), music.play();
+    context.createBuffer = () => { throw new Error('no memory'); };
+    for (let i = 0; i < 5000 && !music.error; ++i) music.bakeStep(50);
+    assert.deepEqual(errors, ['no memory']);
+    assert(music.runsOutAt > 3, 'the preview still runs out: ' + music.runsOutAt);
+});
+
 test('a loop chosen during a preview: the sound stops at its end, where the playhead goes back, and the song goes on from its start', () =>
 {
     const { musicLoad } = loader(events()), { context, sources } = audio(), music = musicLoad(longSong, { manual: true, quick: true, ending: true, context });
@@ -229,6 +240,16 @@ test('a song whose bake fails while it plays on its opening gives way to the nex
     assert.notEqual(s.dj.state.now, first, 'the next song plays');
     assert(!s.dj.state.now.failed);
     assert(s.context.currentTime < 20);
+});
+
+test('a song there is no memory to play is passed over', () =>
+{
+    const s = started(), { next } = s.dj.state;
+    next.music.play = () => { throw new Error('no memory'); };
+    s.dj.skip();
+    assert.equal(s.dj.state.now, next);
+    for (let t = 0; t < 2; t += .2) s.pass();
+    assert.notEqual(s.dj.state.now, next), assert(s.dj.state.now.music.playing);
 });
 
 test('a song playing whose bake has failed does not keep the next ones from baking', () =>

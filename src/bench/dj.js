@@ -107,7 +107,7 @@ function bakeNext(packWait, drawn)
     const gain = context.createGain(), entry = { style, gain, music: null, ready: false, whole: false, failed: false, dropped: false };
     gain.gain.value = 0;
     gain.connect(master);
-    const fail = () => (entry.failed = true, retryAt = performance.now() + retryWait(++failures));
+    const fail = entry.fail = () => (entry.failed = true, retryAt = performance.now() + retryWait(++failures));
     try
     {
         entry.song = drawn ? drawn.song : freshSong(style);
@@ -175,7 +175,14 @@ function begin(entry, fadeIn)
     const t = context.currentTime, music = entry.music, layout = music.layout || songLayout(songValidate(entry.song)),
         seconds = layout.length/musicRate, loop = (layout.length - layout.loopStart)/musicRate;
     entry.length = seconds, entry.loopStart = layout.loopStart/musicRate, entry.layout = layout;
-    music.play(0);
+    try
+    {
+        music.play(0);
+    }
+    catch (e)
+    {
+        entry.fail(); // (no memory for its sound: on to the next)
+    }
     entry.start = t, entry.fadedIn = !!fadeIn;
     // through once; only a very short song goes round its loop once more (the generator's songs, 66 seconds and up, have
     // an ending, and starting over after it sounds like a mistake)

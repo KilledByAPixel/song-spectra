@@ -188,8 +188,7 @@ function musicLoad(input, options = {})
                 catch (e)
                 {
                     // a bake that fails stops here, once: it is never stepped again
-                    music.error = e;
-                    options.onerror && options.onerror(e);
+                    failed(e);
                     break;
                 }
                 if (s.done)
@@ -312,6 +311,26 @@ function musicLoad(input, options = {})
     const offsetOf = beat => Math.min(Math.max(0, beat*plan.beatSamples/musicRate || 0), (ending && music.ready ? music.samples[0].length/musicRate : seconds) - .001);
     const canPreview = () => !!preview && offsetOf(from) >= music.previewFrom && offsetOf(from) < music.preview - 1;
 
+    const failed = e =>
+    {
+        music.error = e;
+        options.onerror ? options.onerror(e) : console.warn(e); // (never lost without a word)
+    };
+    // what is baked taken up by the play there is; false if it cannot be (no memory for its sound): a failure too
+    const takenUp = f =>
+    {
+        try
+        {
+            f();
+            return true;
+        }
+        catch (e)
+        {
+            failed(e);
+        }
+        return false;
+    };
+
     // the preview is baked: a play waiting starts on it, and the whole song bakes next; or, if
     // this machine is baking too slowly for the whole song to be ready before the preview runs
     // out, first a longer preview, sized from the rate the first was baked at so that it outlasts
@@ -334,7 +353,7 @@ function musicLoad(input, options = {})
         longer = !options.manual && (windowed ? more > music.preview + .5 : bakeAll > music.preview - 2 && more < seconds - 2);
         steps = musicBakeSteps(input, longer ? { ...bakeOptions, until: more*musicRate, ...windowOf(music.preview - 1) } : bakeOptions);
         options.onpreview && options.onpreview(music);
-        wanted && !started && canPreview() && start();
+        takenUp(() => wanted && !started && canPreview() && start());
     };
 
     // the longer preview is baked: one playing takes it over where it is, and the whole song
@@ -348,7 +367,7 @@ function musicLoad(input, options = {})
         music.previewFrom = windowed ? baked.from/musicRate : 0;
         music.preview = music.previewFrom + baked.samples[0].length/musicRate;
         steps = musicBakeSteps(input, bakeOptions);
-        started ? handOver(was) : wanted && canPreview() && start();
+        takenUp(() => started ? handOver(was) : wanted && canPreview() && start());
     };
 
     // the whole song is baked: one playing on the preview hands over to it where it is
@@ -356,7 +375,8 @@ function musicLoad(input, options = {})
     {
         Object.assign(music, baked, { notes: baked.layout.notes, ready: true });
         musicBakeRate = (musicBakeRate + (performance.now() - bakeStarted - putOff)/seconds)/2;
-        started ? handOver() : wanted && start();
+        if (!takenUp(() => started ? handOver() : wanted && start()))
+            return;
         preview = opening = 0; // (let go)
         options.onready && options.onready(music);
     };
