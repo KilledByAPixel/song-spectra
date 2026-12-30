@@ -2,7 +2,7 @@
 // The code review of 2026-12-30, the generator's part: what a dial, a switch or a small change does to a song.
 const test = require('node:test'), assert = require('node:assert');
 const { loadAll, seeded } = require('./load.js');
-const P = loadAll(['generate', 'reroll', 'repin', 'setEuclid', 'setFilter', 'setArrange', 'arrangeEdit', 'arrangeOf', 'rearrange', 'mutate', 'songMaxSeconds', 'musicStyles', 'musicScales', 'studioLibrary', 'studioResolve', 'studioBar', 'studioMod', 'songValidate', 'songLayout', 'arrangeLast']);
+const P = loadAll(['generate', 'reroll', 'repin', 'setEuclid', 'setFilter', 'setArrange', 'arrangeEdit', 'arrangeOf', 'rearrange', 'mutate', 'songMaxSeconds', 'musicStyles', 'musicScales', 'studioLibrary', 'studioFight', 'studioResolve', 'studioBar', 'studioMod', 'songValidate', 'songLayout', 'arrangeLast']);
 
 const notesOf = (song, inst) => P.songLayout(P.songValidate(song)).notes.filter(n => n.inst == inst);
 const songs = (style, count, from, pinned = {}) => [...Array(count).keys()].map(k => P.generate(style, pinned, seeded(from + k)));
@@ -189,4 +189,18 @@ test('a drum an opening or a break is made of is in every pocket it may be playe
         for (const pocket of lib.pockets)
             assert.ok(/[Xxo]/.test((pocket[variant] || {})[row] || ''), `${id} with ${pocket.id}: no ${row}`);
     }
+});
+
+test('every opening has a form it can open', () =>
+{
+    for (const [style, lib] of Object.entries(P.studioLibrary))
+        for (const intro of lib.intros)
+            assert(lib.forms.some(f => f.sections.some(([kind, , own]) => kind == 'intro' && !own) && !P.studioFight(lib, intro.id, f.id)), style + ' ' + intro.id);
+});
+
+test('a scale set by hand leaves a choice of chords', () =>
+{
+    for (const [style, lib] of Object.entries(P.studioLibrary))
+        for (const mode of new Set(lib.loops.map(l => l.mode)))
+            assert(lib.loops.filter(l => l.mode == mode).length > 1, `${style}: one loop in ${mode}`);
 });
