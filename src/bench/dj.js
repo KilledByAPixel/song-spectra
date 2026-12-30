@@ -403,9 +403,12 @@ function drawSpectrum(w, h, hue, freq)
 ///////////////////////////////////////////////////////////////////////////////
 // wiring
 
+$('styles').innerHTML = styleKeys.map(k => `<button data-style=${k}>${musicStyles[k].name}</button>`).join('');
+// (the buttons stay: made anew, the one just pressed lost the keyboard's place)
 function showStyles()
 {
-    $('styles').innerHTML = styleKeys.map(k => `<button data-style=${k} class="${enabled.has(k) ? 'on' : ''}">${musicStyles[k].name}</button>`).join('');
+    for (const b of $('styles').querySelectorAll('button'))
+        b.classList.toggle('on', enabled.has(b.dataset.style));
 }
 $('styles').onclick = e =>
 {
@@ -443,6 +446,7 @@ document.addEventListener('visibilitychange', keepSound);
 function start()
 {
     $('start').hidden = true;
+    document.body.classList.toggle('waiting', false);
     keepSound();
     // (song #1 in a style no longer lit is let go: bakeNext draws from the lit ones; Overnight 11, #9)
     next = bakeNext(1.5, first && enabled.has(first.style) ? first : undefined);
@@ -484,7 +488,10 @@ function save()
     setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
 }
 
-const full = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+// (an iPhone's browsers have no full screen: neither the button nor its key is shown there)
+const canFull = !!document.documentElement.requestFullscreen && document.fullscreenEnabled;
+const full = () => canFull && (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}));
+$('full').hidden = $('fullkey').hidden = !canFull;
 
 // the lit styles are remembered, and so are the styles that choice has seen (djKnown): a style
 // added since (a new genre) starts lit, and a style the user switched off stays off.
@@ -513,10 +520,24 @@ $('skip').onclick = skip;
 $('full').onclick = full;
 onkeydown = e =>
 {
-    if (e.code == 'Space') { e.preventDefault(); $('start').hidden ? pause() : start(); }
+    if (e.ctrlKey || e.metaKey || e.altKey) // (the browser's own: Ctrl+F finds)
+        return;
+    // (a button the keyboard has come to answers Space itself; the start screen is one big button, and any other place is the page's)
+    const button = e.target.closest && e.target.closest('button'), ours = e.code == 'Space' && (!button || button == $('start'));
+    (ours || button && e.code == 'Enter' && e.repeat) && e.preventDefault();
+    if (e.repeat) // (a key held acts once)
+        return;
+    if (ours) $('start').hidden ? pause() : start();
     if (e.code == 'KeyN') skip();
     if (e.code == 'KeyF') full();
 };
+
+// (a button pressed with a mouse or a finger gives the keys back to the page: only the keyboard's own way to it keeps them there)
+addEventListener('click', e =>
+{
+    const button = e.detail && e.target.closest && e.target.closest('button');
+    button && button.blur();
+});
 
 // while the start screen shows: the first song is drawn and its sample packs fetched first, then
 // every other pack, so a click plays song #1 on its samples at once (start waits a moment for any

@@ -595,7 +595,7 @@ $('show').onclick = () => djSetVideo(false);
 // (a click or tap in video mode shows the corner button; a drag plays the filter and shows nothing: dj-filter.js)
 addEventListener('keydown', e =>
 {
-    if (e.ctrlKey || e.metaKey || e.altKey)
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) // (a key held acts once: V would flash)
         return;
     if (e.code == 'KeyV') djCycle();
     if (e.code == 'KeyH') djSetVideo(!djVideo);

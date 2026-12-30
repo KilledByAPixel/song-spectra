@@ -198,7 +198,7 @@ function stage({ state = 'running', styles, rng = seeded(7), generate = false } 
     const make = new Function('document', 'AudioContext', 'addEventListener', 'removeEventListener', 'setInterval', 'clearInterval', 'setTimeout', 'localStorage', 'performance', 'load', 'fresh', 'styles',
         `${player}\n${generator}\n{ let onkeydown; musicLoad = load; musicWantPacks = () => []; fresh && (generateFresh = fresh);\n${dj}
         styles && (enabled = new Set(styles));
-        return { start, pause, skip, tick, fill, drop, waits, get state() { return { ${names.join()} }; } }; }`);
+        return { start, pause, skip, tick, fill, drop, waits, key: e => onkeydown({ target: {}, preventDefault() {}, ...e }), get state() { return { ${names.join()} }; } }; }`);
     const page2 = make(document, function() { return sound.context; }, page.on, page.off, f => every.push(f), id => every[id - 1] = null, () => 0, {}, { now: () => clock.now }, musicLoad, generate ? null : fresh, styles);
     const random = Math.random;
     return { ...sound, page, loads, clock, elements, dj: page2,
@@ -305,6 +305,18 @@ test('a phone call: the sound comes back by itself, or at the next touch, but no
     s.dj.pause(), await s.settle();
     s.change('running'), await s.settle();
     assert.equal(s.context.state, 'suspended', 'a pause outlasts it');
+});
+
+test('a key held acts once, a shortcut of the browser\'s is left to it, and Space on a button is the button\'s', () =>
+{
+    const s = started(), button = { closest: () => button }, { now } = s.dj.state;
+    for (let i = 0; i < 10; ++i) s.dj.key({ code: 'Space', repeat: i > 0 });
+    assert.equal(s.dj.state.paused, true, 'held');
+    s.dj.key({ code: 'Space', target: button }), assert.equal(s.dj.state.paused, true, 'on a button');
+    for (const held of ['ctrlKey', 'metaKey', 'altKey']) s.dj.key({ code: 'KeyN', [held]: true });
+    assert.equal(s.dj.state.now, now, 'Ctrl+N is no Next');
+    for (let i = 0; i < 9; ++i) s.dj.key({ code: 'KeyN', repeat: i > 0 });
+    assert.equal(s.dj.state.leaving.length, 1, 'one Next');
 });
 
 test('in one style, no song has the chords or the tune of the songs just before it', () =>
