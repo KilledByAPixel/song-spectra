@@ -19,11 +19,6 @@
 // fades it at the note's end, as a damper would (type.damp; bake.js). Everything is
 // repeatable: the thump's noise comes from a fixed generator, not Math.random.
 //
-// pianoStringRender is the other method the design names, a vibrating-string model
-// (Karplus-Strong with fractional tuning). It sounds more like a harpsichord or a guitar.
-// It is kept only for piano-test.html, to compare the two by ear; to switch
-// methods, point instrumentTypes.piano.renderSteps at a generator that returns it.
-//
 // Called from: instruments.js instrumentRender (through instrumentTypes.piano).
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -110,7 +105,7 @@ function* pianoRenderSteps(knobs, pitch)
     return pianoFinish(out);
 }
 
-// the same, at once
+// the same, at once (tests)
 function pianoRender(knobs, pitch)
 {
     for (const steps = pianoRenderSteps(knobs, pitch);;)
@@ -119,43 +114,6 @@ function pianoRender(knobs, pitch)
         if (s.done)
             return s.value;
     }
-}
-
-// the other method, for the ear test: a vibrating-string model. Each of two strings is a
-// delay line one period long, fed back through a gentle lowpass (brightness) and a
-// fractional-delay allpass that tunes it exactly; the hammer is a burst of noise.
-function pianoStringRender(knobs, pitch)
-{
-    const [bright, hard, sustain] = knobs, { f0, ring, length } = pianoNote(knobs, pitch), out = new Float32Array(length),
-        blend = .5 + .45*bright;                          // the loop lowpass: .5 is the classic average
-    for (const detune of [1, 2**(.8/1200)])
-    {
-        const period = musicRate/(f0*detune), whole = Math.floor(period - (1 - blend) - .1),
-            frac = period - (1 - blend) - whole, c = (1 - frac)/(1 + frac),
-            loss = 10**(-3/(ring*f0*detune)),             // -60 dB over the ring
-            line = new Float32Array(whole + 2);
-        let seed = 777, lo = 0, at = 0, apIn = 0, apOut = 0;
-        const smooth = .2 + .7*hard;
-        for (let i = 0; i < length; ++i)
-        {
-            let x = 0;
-            if (i < whole)
-            {
-                seed = Math.imul(seed, 1103515245) + 12345 | 0;
-                lo += smooth*((seed >>> 16)/32768 - 1 - lo);
-                x = lo;
-            }
-            const a = line[(at + line.length - whole)%line.length], b = line[(at + line.length - whole - 1)%line.length],
-                filtered = loss*(blend*a + (1 - blend)*b),
-                tuned = c*filtered + apIn - c*apOut;
-            apIn = filtered;
-            apOut = tuned;
-            line[at] = x + tuned;
-            at = (at + 1)%line.length;
-            out[i] += line[(at + line.length - 1)%line.length];
-        }
-    }
-    return pianoFinish(out);
 }
 
 // ---- Pass 3: the piano's second revision (instrument.voiceRev = 2) ----
