@@ -7,7 +7,8 @@
 //
 // The notes are songLayout's, as heard, on the song's own steps: a ZzFXM row is a sixteenth. What is lost: swing and loose timing, sweeps, echo, room and
 // the master. The sounds are ZzFX's: each part's is chosen by measuring one dry note of that part as this song has it (loudness, how fast it starts and
-// dies away, how bright), and taking the ZzFX sound nearest to it (zzfxmVoice); a drum starts from a table fitted beforehand (tools/fit-zzfx.js).
+// dies away, how bright), and taking the ZzFX sound nearest to it (zzfxmVoice); a drum is one of a table made by ear (zzfxmDrums), as loud as this song has it.
+// Only what the song plays is in it: no sound without a note.
 //
 // THE FORMAT (zzfxM's own source): [instruments, patterns, sequence, BPM]. A pattern is a list of channels, a channel [instrument, side, a note a row...]:
 //   0 or nothing: what sounds goes on; 1 and up: a semitone each, 12 at the instrument's own frequency; -1: silence; a note's decimals: how much softer.
@@ -20,27 +21,27 @@
 // Called from: the bench's Export ZzFXM and its Preview.
 ///////////////////////////////////////////////////////////////////////////////
 
-// the drums' ZzFX sounds, by the voice they stand for (tools/fit-zzfx.js: the nearest found to our own at middling knobs)
-const zzfxmDrums = /*FIT*/{
-    akick: [1, 0, 290, 0.0041, 0.02, 0.12, 0, 0.73, -6.4, 0, 0, 0, 0, 0, 0, 0, 0, 0.33, 0.0018, 0, -3000],
-    punchkick: [1, 0, 180, 0.0021, 0.001, 0.11, 0, 0.91, -3.2, 0, 0, 0, 0, 0, 0, 0, 0, 0.3, 0.11, 0, -260],
-    woodkick: [1, 0, 64, 0.001, 0.001, 0.14, 0, 0.99, -0.18, 0, 0, 0, 0, 0.54, 0, 0, 0, 0.42, 0.0052, 0, -110],
+// the drums' ZzFX sounds, by the voice they stand for: made by ear in ZzFX's own editor, so played as they are, but for their volume, which the export sets
+const zzfxmDrums = {
+    akick: [1, 0, 290, 0.004, 0.02, 0.1, 0, 0.7, -6, 0, 0, 0, 0, 0, 0, 0, 0, 0.3, 0.002],
+    punchkick: [1, 0, 180, 0.002, 0, 0.1, 0, 0.9, -3, 0, 0, 0, 0, 0, 0, 0, 0, 0.3, 0.1],
+    woodkick: [1, 0, 70, 0, 0, 0.3, 0, 1, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0.2, 0.02, 0, -90],
     boomkick: [1, 0, 59, 0.0039, 0.001, 0.23, 0, 1, -0.19, 0, 0, 0, 0, 0.26, 0, 0, 0, 0.77, 0.0015, 0, -220],
-    asnare: [1, 0, 330, 0.0022, 0.001, 0.1, 1, 3, 4.3, 0, 0, 0, 0, 10, 0, 0, 0, 0.44, 0.035, 0, -8100],
-    punchsnare: [1, 0, 160, 0.0015, 0.017, 0.13, 0, 0.87, -3.4, 0, 0, 0, 0, 0, 0, 0, 0, 0.5, 0.0036, 0, 3000],
-    kitsnare: [1, 0, 440, 0.0017, 0.0045, 0.13, 0, 0.37, 1.9, 0, 0, 0, 0, 3.8, 0, 0, 0, 0.21, 0.046, 0, -3500],
-    woodsnare: [1, 0, 240, 0.0034, 0.0012, 0.079, 0, 3, -1.9, 0, 0, 0, 0, 7.3, 0, 0, 0, 0.14, 0.035, 0, -3300],
+    asnare: [1, 0, 99, 0, 0, 0.2, 0, 1, 60, 0, 0, 0, 0, 9, 0, 0, 0, 0.1, 0.01, 0, 200],
+    punchsnare: [1, 0, 220, 0, 0, 0.2, 0, 1, 40, 0, 0, 0, 0, 9, 0, 0, 0, 0.2, 0.01, 0, 300],
+    kitsnare: [1, 0, 99, 0, 0, 0.2, 0, 1, 40, 0, 0, 0, 0, 9, 0, 0, 0, 0.2, 0.005, 0, 99],
+    woodsnare: [0.5, 0, 9, 0, 0, 0.1, 0, 1, 80, 0, 0, 0, 0, 9, 0, 0, 0, 0.2, 0.05, 0, 50],
     boomsnare: [1, 0, 75, 0.0081, 0.015, 0.096, 0, 2.3, -1.5, 0, 0, 0, 0, 0.073, 0, 0, 0, 0.17, 0.022, 0, 1700],
-    clap: [1, 0, 590, 0.016, 0.013, 0.14, 4, 0.1, -0.34, 0, 0, 0, 0, 0, 0, 0, 0.027, 0.95, 0.011, 0, 610],
-    ahat: [1, 0, 11000, 0, 0.0041, 0.019, 4, 0.1, 0.34, 0, 0, 0, 0, 0.2, 0, 0, 0, 0.24, 0.011, 0, 3100],
-    kithat: [1, 0, 5900, 0.0051, 0.001, 0.14, 0, 1, -1.1, 0, 0, 0, 0, 1.5, 0, 0, 0, 0.62, 0.057, 0, 200],
-    shaker: [1, 0, 8700, 0.0049, 0.0086, 0.043, 4, 0.57, 1.2, 0, 0, 0, 0, 0, 0, 0, 0, 0.5, 0.0086, 0, 2200],
-    crackle: [1, 0, 1400, 0.00079, 0.0016, 0.014, 4, 1.6, -5.1, 0, 0, 0, 0, 0, 0, 0, 0, 0.14, 0.0016, 0, 1200],
-    cymbal: [1, 0, 3600, 0.000023, 1.6, 2.8, 4, 0.36, 2.4, 0, 0, 0, 0, 0, 0, 0, 0, 0.26, 0.27, 0, 2700],
-    suscymbal: [1, 0, 1300, 0.031, 0.22, 1, 4, 3, -3.1, 0, 0, 0, 0, 0.89, 0, 0, 0, 0.65, 0.72, 0, -2200],
-    tom: [1, 0, 250, 0.000002, 0.004, 0.14, 1, 0.74, -1.3, 0, 0, 0, 0, 0, 0, 0, 0, 0.33, 0.11, 0, -310],
-    woodtom: [1, 0, 150, 0.0027, 0.001, 0.11, 0, 1, -0.055, 0, 0, 0, 0, 0, 0, 0, 0, 0.49, 0.042, 0, 300],
-    tick: [1, 0, 740, 0.0078, 0.012, 0.053, 0, 2.3, -0.28, 0, 0, 0, 0, 0.39, 0, 0, 0, 0.24, 0.0024] }/*FIT*/;
+    clap: [0.5, 0, 220, 0, 0, 0.3, 0, 9, 99, 0, 0, 0, 0, 9, 0, 0, 0, 2, 0, 0, 400],
+    ahat: [1, 0, 1000, 0.005, 0.01, 0.01, 4, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0.1, 0.02, 0, 3000],
+    kithat: [1, 0, 10000, 0, 0, 0.1, 0, 4, -9, 0, 0, 0, 0, 2, 0, 0, 0, 0.2, 0.05, 0, 200],
+    shaker: [1, 0, 220, 0.01, 0, 0.03, 4, 1, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0.5, 0, 0, 3000],
+    crackle: [1, 0, 220, 0, 0, 0.02, 4, 1, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0.2, 0.005, 0, 1000],
+    cymbal: [1, 0, 3600, 0.1, 0, 0.1, 4, 0.36, 2.4, 0, 0, 0, 0, 0, 0, 0, 0, 0.26, 0.27, 0, 3000],
+    suscymbal: [0.8, 0, 2000, 0, 0.5, 1, 0, 9, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2000],
+    tom: [1, 0, 220, 0, 0, 0.1, 1, 0.7, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0.3, 0.1, 0, -300],
+    woodtom: [1, 0, 140, 0.01, 0, 0.2, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.4, 0.03, 0, 90],
+    tick: [1, 0, 1000, 0.001, 0, 0.03, 0, 2, 0, 0, 0, 0, 0, 0.4, 0, 0, 0, 0.3, 0.005] };
 // what a pitched voice may be made of: [shape, curve]; the rest is measured
 const zzfxmShapes = [[0, 1], [0, .5], [1, 1], [1, 1.7], [2, 1], [0, 0]], zzfxmFilters = [0, 250, 400, 650, 1000, 1600, 2600, 4200];
 // voices that go on for as long as they are held; the others die away by themselves
@@ -118,27 +119,20 @@ function zzfxmDry(song, i, pitch, seconds)
 function zzfxmVoice(song, i, notes, held)
 {
     const x = song.instruments[i], tidy = v => +v.toPrecision(2), sorted = notes.map(n => n.pitch).sort((a, b) => a - b), pitch = sorted[sorted.length >> 1];
-    // (a drum of a person's own: the nearest of the table's)
-    let fit = zzfxmDrums[x.type];
-    if (x.type == 'ownhit')
+    if (zzfxmDrums[x.type] || x.type == 'ownhit')
     {
-        const own = zzfxmMeasure(zzfxmDry(song, i, pitch, .2)), unlike = Object.values(zzfxmDrums).map(d => [zzfxmUnlike(own.bands, zzfxmMeasure(zzfxG(...d)).bands), d]);
-        fit = unlike.reduce((a, b) => b[0] < a[0] ? b : a)[1];
-    }
-    if (fit)
-    {
-        // (a drum: the table's, tuned to this song's, then made as long and as loud)
-        const own = zzfxmMeasure(zzfxmDry(song, i, pitch, .2)), tuned = by => fit.map((v, k) => v && (k == 2 || k == 8) ? tidy(v*by) : v);
-        let sound = fit.slice(), was = zzfxmMeasure(zzfxG(...sound)), least = zzfxmUnlike(own.bands, was.bands) - .5;
-        for (const by of [.5, .63, .8, 1.25, 1.6, 2])
+        // (a drum: the table's as it is. One of a person's own: the nearest of the table's, tuned and made as long)
+        const own = zzfxmMeasure(zzfxmDry(song, i, pitch, .2)), full = d => [1, ...d.slice(1)], near = d => { const now = zzfxmMeasure(zzfxG(...d)); return { d, now, unlike: zzfxmUnlike(own.bands, now.bands) }; }, nearest = list => list.map(near).reduce((a, b) => b.unlike < a.unlike ? b : a);
+        let best = nearest(x.type == 'ownhit' ? Object.values(zzfxmDrums).map(full) : [full(zzfxmDrums[x.type])]);
+        if (x.type == 'ownhit')
         {
-            const other = tuned(by), heard = zzfxmMeasure(zzfxG(...other)), unlike = zzfxmUnlike(own.bands, heard.bands);
-            unlike < least && (least = unlike, sound = other, was = heard);
+            const fit = best, tuned = nearest([.5, .63, .8, 1.25, 1.6, 2].map(by => fit.d.map((v, k) => v && (k == 2 || k == 8) ? tidy(v*by) : v)));
+            tuned.unlike < fit.unlike - .5 && (best = tuned);
+            const long = Math.max(.5, Math.min(2, own.fall25/Math.max(.01, best.now.fall25)));
+            best = near(best.d.map((v, k) => v && (k == 4 || k == 5 || k == 18) ? tidy(v*long) : v));
         }
-        const long = Math.max(.5, Math.min(2, own.fall25/Math.max(.01, was.fall25)));
-        for (const k of [4, 5, 18]) sound[k] && (sound[k] = tidy(sound[k]*long));
-        const now = zzfxmMeasure(zzfxG(...sound));
-        return { sound, gain: own.loud/(now.loud || 1), ring: (sound[3] || 0) + (sound[4] || 0) + (sound[5] ?? .1) + (sound[18] || 0), base: 12 - pitch, unlike: least };
+        const sound = best.d;
+        return { sound, gain: own.loud/(best.now.loud || 1), ring: (sound[3] || 0) + (sound[4] || 0) + (sound[5] ?? .1) + (sound[18] || 0), base: 12 - pitch, unlike: best.unlike };
     }
     const beat = 60/song.bpm, long = Math.min(4, Math.max(...notes.map(n => n.length))/musicRate), own = zzfxmMeasure(zzfxmDry(song, i, pitch, held ? Math.max(.5, Math.min(2, long)) : 1.5)), hz = 220*2**(pitch/12);
     // (its lowest note is 1 at least: whole octaves down from 220 Hz)

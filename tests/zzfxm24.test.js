@@ -35,6 +35,9 @@ for (const style of Object.keys(g.musicStyles))
             assert.equal(total, steps(order), name + ' is as long'); assert.equal(back[3], Math.round(song.bpm*10)/10); assert(back[2].every(p => back[1][p]) && back[1].every(p => p[0]), 'the first channel is always there');
             assert.deepEqual(read(x.song).notes.map(n => n.slice(0, 3).join()), notes.map(n => n.slice(0, 3).join()), 'the text is the song');
             // (each is a note of ours, at its step, at its pitch)
+            // (no sound that nothing plays; the drums as the table has them, but for their volume)
+            assert.deepEqual([...new Set(notes.map(n => n[1]))].sort((a, b) => a - b), back[0].map((s, i) => i), name + ': every sound is played'); assert(x.song[1].every((p, i) => back[2].includes(i)), name + ': every pattern is played');
+            x.song[0].forEach((s, i) => { const type = song.instruments[x.from[i]].type, made = X.zzfxmDrums[type]; made && assert.deepEqual([...s].slice(1), Array.from(made).slice(1), type + ' as it was made'); });
             const start = name == 'loop' ? layout.stepAt(layout.loopStart) : 0, pitched = layout.notes.filter(n => !g.instrumentInfo(song.instruments[n.inst]).drum), ours = new Map;
             for (const n of pitched) { const at = Math.round(layout.stepAt(n.time) - start); ours.has(at) || ours.set(at, []), ours.get(at).push(220*2**(n.pitch/12)); }
             const tuned = notes.filter(n => !g.instrumentInfo(song.instruments[x.from[n[1]]]).drum);
@@ -56,7 +59,7 @@ test('nothing to play: said, not a crash', () =>
 test('muted parts are left out, an arrangement by hand is followed, and a song of one drum is a song', () =>
 {
     const made = g.generate('house', {}, seeded(246002)), song = heard(made), all = X.zzfxmSong(song), quiet = X.zzfxmSong(song, { silence: [0, 4] });
-    assert.equal(quiet.song[0].length, all.song[0].length - 2);
+    assert.equal(quiet.song[0].length, all.song[0].length - 2); assert(!quiet.from.includes(0) && !quiet.from.includes(4), 'a muted part leaves its sound out too');
     const short = heard(g.setArrange(made, g.arrangeEdit(g.arrangeOf(made), 'delete', 1))); assert.equal(X.zzfxmSong(short).rows, all.rows - song.sections[1].bars*16);
     const one = X.zzfxmSong(g.songValidate({ v: 1, instruments: [{ type: 'akick' }], patterns: [{ inst: 0, notes: [[0], [8]] }], sections: [{ bars: 1, patterns: [0] }] })); assert.equal(one.channels, 1), assert.equal(one.rows, 16);
 });
