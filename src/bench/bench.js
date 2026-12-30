@@ -1456,17 +1456,13 @@ $('rail').onpointerdown = e =>
 };
 $('timeline').onkeydown = e =>
 {
-    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key], key = e.key.toLowerCase();
-    if (step && !e.ctrlKey && !e.altKey)
-        e.shiftKey ? picked !== null && arrangeBy(step < 0 ? 'left' : 'right', picked) : pick(picked === null ? step < 0 ? view.order.length - 1 : 0 : Math.max(0, Math.min(view.order.length - 1, picked + step)));
-    else if (e.key == 'Delete' || e.key == 'Backspace')
-        picked !== null && arrangeBy('delete', picked);
-    else if (e.ctrlKey && key == 'd')
-        picked !== null && arrangeBy('copy', picked);
-    else if (e.key == 'Enter')
-        picked !== null && play(+blockAt(picked).dataset.at/layout.beatSamples);
-    else
+    const { ours, act, step } = benchTimelineKey(e);
+    if (!ours)
         return;
+    if (act == 'pick')
+        pick(picked === null ? step < 0 ? view.order.length - 1 : 0 : Math.max(0, Math.min(view.order.length - 1, picked + step)));
+    else if (act && picked !== null)
+        act == 'play' ? play(+blockAt(picked).dataset.at/layout.beatSamples) : arrangeBy(act == 'move' ? step < 0 ? 'left' : 'right' : act, picked);
     e.preventDefault(), e.stopPropagation();
 };
 addEventListener('keydown', e => e.key == 'Escape' && grab && letGo(false));
@@ -1480,21 +1476,19 @@ $('zzfxmsize').onchange = $('extent').onchange = () => zzfxmStop('');
 $('loops').onchange = () => song && show(current(), 'keep');
 $('realpiano').onchange = () => song && show(current(), 'keep');
 
+// whether the keyboard brought the focus where it is: Space is a button's own then, and plays after a mouse. (Asked as the focus comes: a browser says
+// :focus-visible of a button clicked with the mouse too, once any key is pressed)
+let focusKeyed = false;
+addEventListener('focusin', e => focusKeyed = e.target.matches(':focus-visible'));
+addEventListener('pointerdown', () => focusKeyed = false, true);
 onkeydown = e =>
 {
     // (behind the list of a module's sounds the page waits)
-    if ($('modbox').open || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.altKey || e.metaKey)
+    if ($('modbox').open || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName))
         return;
-    const key = e.key.toLowerCase();
-    if (e.ctrlKey)
-    {
-        key == 'z' && !e.shiftKey && (e.preventDefault(), $('undo').click());
-        (key == 'y' || key == 'z' && e.shiftKey) && (e.preventDefault(), $('redo').click());
-        return;
-    }
-    if (e.code == 'Space') { e.preventDefault(); toggle(); }
-    key == 'r' && randomize();
-    key == 'm' && made(song) && $('mutate').click();
+    const { ours, act } = benchKey(e, focusKeyed && /BUTTON|SUMMARY/.test(e.target.tagName));
+    ours && e.preventDefault();
+    act == 'toggle' ? toggle() : act == 'randomize' ? randomize() : act && $(act).click(); // (a button that is off does nothing)
 };
 
 // THE PIANO'S SAMPLES (Pass 3): fetched at once, in the background. A song already baking

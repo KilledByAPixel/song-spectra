@@ -19,6 +19,65 @@ function bench(names, around)
 
 const press = (key, more = {}) => ({ key, code: key == ' ' ? 'Space' : 'Key' + key.toUpperCase(), ...more });
 
+test('keys: undo and redo with Ctrl or with Cmd, and nothing else with either', () =>
+{
+    const { benchKey } = logic(), act = (...a) => benchKey(press(...a)).act;
+    for (const mod of ['ctrlKey', 'metaKey'])
+    {
+        assert.equal(act('z', { [mod]: true }), 'undo', mod);
+        assert.equal(act('Z', { [mod]: true, shiftKey: true }), 'redo', mod);
+        assert.equal(act('y', { [mod]: true }), 'redo', mod);
+        // (held, it steps on through the list)
+        assert.equal(act('z', { [mod]: true, repeat: true }), 'undo', mod);
+        // (the browser's own: reload, close)
+        assert.deepEqual(benchKey(press('r', { [mod]: true })), {}, mod);
+        assert.deepEqual(benchKey(press('m', { [mod]: true })), {}, mod);
+    }
+    assert.deepEqual(benchKey(press('z')), {});
+    assert.deepEqual(benchKey(press('r', { altKey: true })), {});
+});
+test('keys: Space, R and M act once a press, however long they are held', () =>
+{
+    const { benchKey } = logic();
+    for (const [key, act] of [[' ', 'toggle'], ['r', 'randomize'], ['R', 'randomize'], ['m', 'mutate']])
+    {
+        assert.equal(benchKey(press(key)).act, act);
+        assert.equal(benchKey(press(key, { repeat: true })).act, undefined, key + ' held');
+    }
+    // (Space held must not scroll the page either)
+    assert.equal(benchKey(press(' ')).ours, true);
+    assert.equal(benchKey(press(' ', { repeat: true })).ours, true);
+});
+test('keys: Space is left to a button the keyboard is on, and plays after a mouse', () =>
+{
+    const { benchKey } = logic();
+    assert.deepEqual(benchKey(press(' '), true), {});
+    assert.deepEqual(benchKey(press(' ', { repeat: true }), true), {});
+    assert.equal(benchKey(press(' '), false).act, 'toggle');
+    assert.equal(benchKey(press('r'), true).act, 'randomize');
+});
+test('keys on the timeline: Ctrl+D or Cmd+D copies; arrows go on while held, the rest act once', () =>
+{
+    const { benchTimelineKey } = logic(), on = (key, more) => benchTimelineKey({ key, ...more });
+    for (const mod of ['ctrlKey', 'metaKey'])
+    {
+        assert.equal(on('d', { [mod]: true }).act, 'copy', mod);
+        // (held: still ours, or the browser makes a bookmark)
+        assert.deepEqual(on('d', { [mod]: true, repeat: true }), { ours: true }, mod);
+        // (Cmd+Left is the browser's Back)
+        assert.deepEqual(on('ArrowLeft', { [mod]: true }), {}, mod);
+    }
+    for (const repeat of [false, true])
+    {
+        assert.deepEqual(on('ArrowLeft', { repeat }), { ours: true, act: 'pick', step: -1 });
+        assert.deepEqual(on('ArrowRight', { repeat, shiftKey: true }), { ours: true, act: 'move', step: 1 });
+    }
+    for (const [key, act] of [['Delete', 'delete'], ['Backspace', 'delete'], ['Enter', 'play']])
+        assert.equal(on(key).act, act), assert.deepEqual(on(key, { repeat: true }), { ours: true }, key + ' held');
+    assert.deepEqual(on('d'), {});
+    assert.deepEqual(on(' '), {});
+});
+
 // four sections, of 16, 32, 16 and 8 beats
 const beats = [16, 32, 16, 8], ordered = ids => ids.map(i => beats[i]);
 test('a place in a song: with its section when that is moved, and back again with an undo', () =>

@@ -1,10 +1,35 @@
 'use strict';
 
 ///////////////////////////////////////////////////////////////////////////////
-// bench-logic.js - what the bench decides without its page: where a place in a song goes when its sections move
+// bench-logic.js - what the bench decides without its page: what a key press does, and where a place in a song goes when its sections move
 //
 // Called from: src/bench/bench.js, tests/review-bench.test.js.
 ///////////////////////////////////////////////////////////////////////////////
+
+// a key pressed anywhere but in a field: { act: 'undo', 'redo', 'toggle', 'randomize' or 'mutate', ours: the browser must not have it too }, each only if so.
+// onButton: the keyboard is on a button, and Space is its own. (Ctrl, or Cmd as on a Mac. A key held down acts once, but for undo and redo, which step on)
+function benchKey({ key, code, ctrlKey, metaKey, shiftKey, altKey, repeat }, onButton = false)
+{
+    key = key.toLowerCase();
+    if (altKey)
+        return {};
+    if (ctrlKey || metaKey)
+        return key == 'z' ? { ours: true, act: shiftKey ? 'redo' : 'undo' } : key == 'y' ? { ours: true, act: 'redo' } : {};
+    if (code == 'Space')
+        return onButton ? {} : repeat ? { ours: true } : { ours: true, act: 'toggle' };
+    const act = !repeat && { r: 'randomize', m: 'mutate' }[key];
+    return act ? { act } : {};
+}
+
+// a key pressed on the timeline, the same way: act: 'pick' or 'move' (step: which way), 'copy', 'delete' or 'play'. (Held, the arrows go on)
+function benchTimelineKey({ key, ctrlKey, metaKey, shiftKey, altKey, repeat })
+{
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[key], mod = ctrlKey || metaKey;
+    if (step)
+        return mod || altKey ? {} : { ours: true, act: shiftKey ? 'move' : 'pick', step };
+    const act = mod && key.toLowerCase() == 'd' ? 'copy' : { Delete: 'delete', Backspace: 'delete', Enter: 'play' }[key];
+    return !act ? {} : repeat ? { ours: true } : { ours: true, act };
+}
 
 // a place in a song (in beats) once its sections are in another order. from, to: how long each is, in beats, in the order it had and in the one it has now;
 // ids: for each section of the new order, which one of the old it is; back: from the new order to the old (an undo). A section taken out: the place stays.
@@ -28,4 +53,4 @@ function benchShift({ beat, shifted, playing, was, next, ids, back })
 }
 
 if (typeof module == 'object')
-    module.exports = { benchPlaceMoved, benchShift };
+    module.exports = { benchKey, benchTimelineKey, benchPlaceMoved, benchShift };
