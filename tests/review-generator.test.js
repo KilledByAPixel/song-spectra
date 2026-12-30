@@ -2,7 +2,7 @@
 // The code review of 2026-12-30, the generator's part: what a dial, a switch or a small change does to a song.
 const test = require('node:test'), assert = require('node:assert');
 const { loadAll, seeded } = require('./load.js');
-const P = loadAll(['generate', 'reroll', 'repin', 'setEuclid', 'setFilter', 'setArrange', 'arrangeEdit', 'arrangeOf', 'rearrange', 'mutate', 'songMaxSeconds', 'musicStyles', 'musicScales', 'studioLibrary', 'studioFight', 'studioResolve', 'studioBar', 'studioMod', 'songValidate', 'songLayout', 'arrangeLast']);
+const P = loadAll(['generate', 'reroll', 'repin', 'setEuclid', 'setFilter', 'setArrange', 'arrangeEdit', 'arrangeOf', 'rearrange', 'mutate', 'randomizeInstrument', 'setVolume', 'newMovement', 'songMaxSeconds', 'musicStyles', 'musicScales', 'studioLibrary', 'studioFight', 'studioResolve', 'studioBar', 'studioMod', 'songValidate', 'songLayout', 'arrangeLast']);
 
 const notesOf = (song, inst) => P.songLayout(P.songValidate(song)).notes.filter(n => n.inst == inst);
 const songs = (style, count, from, pinned = {}) => [...Array(count).keys()].map(k => P.generate(style, pinned, seeded(from + k)));
@@ -203,4 +203,53 @@ test('a scale set by hand leaves a choice of chords', () =>
     for (const [style, lib] of Object.entries(P.studioLibrary))
         for (const mode of new Set(lib.loops.map(l => l.mode)))
             assert(lib.loops.filter(l => l.mode == mode).length > 1, `${style}: one loop in ${mode}`);
+});
+
+test('a tune that is switched off is never the next one: not on a reroll, not in another scale', () =>
+{
+    let n = 0;
+    for (const style of ['synthwave', 'jazzhop'])
+    {
+        const lib = P.studioLibrary[style], off = id => lib.hooks.find(h => h.id == id).strategy == 'groove';
+        assert.strictEqual(lib.grooveShare, 0);
+        const tune = song => P.studioResolve(lib, song.edit.draws).hook.id;
+        for (let song of songs(style, 40, 1300))
+        {
+            for (const scale of ['minor', 'dorian', 'major'])
+                assert(!off(tune(P.repin(song, { scale }))), `${style}: ${scale}`);
+            for (let k = 0; k < 5; ++k)
+            {
+                const next = P.reroll(song, 'melody', seeded(50*n + k));
+                assert(!off(tune(next)), `${style}: ${tune(song)} gave ${tune(next)}`);
+                // (now and then no other tune goes with the rest of the song: then its arp is new)
+                assert.notDeepStrictEqual([tune(next), next.edit.draws.sArp], [tune(song), song.edit.draws.sArp]);
+                song = next, ++n;
+            }
+        }
+    }
+});
+
+test('a song whose own settings are damaged is told so in plain words', () =>
+{
+    let song = P.setEuclid(P.generate('lofi', {}, seeded(5)), 'bass', [5, 16, 0]);
+    song = P.setArrange(song, P.arrangeEdit(P.arrangeOf(song), 'copy', 2));
+    const verbs = { reroll: s => P.reroll(s, 'bass', seeded(3)), rearrange: s => P.rearrange(s, seeded(3)), mutate: s => P.mutate(s, seeded(3)), repin: s => P.repin(s, { bpm: 80 }),
+        knobs: s => P.randomizeInstrument(s, 5, seeded(3)), euclid: s => P.setEuclid(s, 'bass', [3, 16, 0]), volume: s => P.setVolume(s, 5, 1), filter: s => P.setFilter(s, 5, { offset: .1 }),
+        movement: s => P.newMovement(s, seeded(3)), arrange: s => P.setArrange(s, P.arrangeEdit(P.arrangeOf(s), 'copy', 1)) };
+    const harm = [e => delete e.pinned, e => e.pinned = null, e => e.draws = 'zz', e => delete e.draws.bpm, e => e.draws.key = .5, e => e.draws.swing = null, e => delete e.draws.knobs, e => e.draws.knobs = 7,
+        e => e.draws.vols = 'zz', e => e.draws.euclid = 1, e => e.draws.filter = [], e => e.draws.own = 'zz', e => delete e.draws.arrange.order, e => e.draws.arrange.order = [null], e => e.draws.arrange.order[0] = 'zz', e => e.draws.arrange.loop = -1];
+    for (const [name, verb] of Object.entries(verbs))
+    {
+        verb(JSON.parse(JSON.stringify(song)));
+        for (const hurt of harm)
+        {
+            const bad = JSON.parse(JSON.stringify(song));
+            hurt(bad.edit);
+            assert.throws(() => verb(bad), /not made here|damaged/, name + ': ' + hurt);
+        }
+    }
+    // (an arrangement of sections the song has not got is let go, as one made for another form is)
+    const far = JSON.parse(JSON.stringify(song));
+    far.edit.draws.arrange.order[1] = 99;
+    assert.strictEqual(P.reroll(far, 'bass', seeded(3)).edit.draws.arrange, undefined);
 });

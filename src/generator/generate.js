@@ -57,7 +57,7 @@ const arrangeOf = song => ({ order: song.order.slice(), loop: song.loop, loopEnd
 function musicArranged(song)
 {
     const draws = song.edit.draws, a = draws.arrange;
-    if (!a || a.of != arrangeSections(song))
+    if (!a || a.of != arrangeSections(song) || !a.order.every(k => song.sections[k]))
         return delete draws.arrange, song;
     // (at a tempo too slow for all of it: without the last of its copies, or where it has none left the section before the last, so it still ends on its
     // ending. The whole of it stays in the draws, and a faster tempo brings it back)
@@ -74,6 +74,7 @@ function musicArranged(song)
 // a song arranged so (null: as it was made). Throws, with a plain message, what would not fit
 function setArrange(song, arrange)
 {
+    musicStyleOf(song);
     // (nothing is built again: the sections are there, and only when they play changes. As made: each once, the first before the loop, the last after it)
     arrange && arrangeFits(song, arrange);
     const next = musicClone(song), last = next.sections.length - 1;
@@ -245,7 +246,18 @@ function musicStyleOf(song)
     const edit = song && song.edit, style = edit && musicStyleNamed(edit.style);
     if (!style || !edit.draws || !edit.draws.studio)
         throw new Error('this song was not made here: make a new one to use the generator');
+    if (!musicWhole(edit))
+        throw new Error('what this song was made from is damaged: it still plays, but only a new one can be changed');
     return style;
+}
+// (a song file may be hand-edited or cut short: what the verbs read and write is there, and of the kind they expect. A layer's name that is not one is
+// no harm: another stands in, studio.js studioResolve)
+function musicWhole({ draws, pinned })
+{
+    const row = x => !!x && typeof x == 'object' && !Array.isArray(x), whole = x => Number.isInteger(x) && x >= 0, a = draws.arrange;
+    return row(draws) && row(pinned) && row(draws.knobs) && ['vols', 'euclid', 'filter', 'own'].every(k => draws[k] == undefined || row(draws[k])) &&
+        ['bpm', 'swing', 'variationSeed'].every(k => Number.isFinite(draws[k])) && Number.isInteger(draws.key) &&
+        (a == undefined || row(a) && Array.isArray(a.order) && a.order.length > 0 && [...a.order, a.loop, a.loopEnd].every(whole));
 }
 
 // a new song in a style

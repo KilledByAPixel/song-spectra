@@ -305,6 +305,8 @@ const studioLoops = (lib, scale) =>
     return near.length ? near : lib.loops;
 };
 const studioHooks = (lib, loop) => lib.hooks.filter(h => h.loops.includes(loop.id));
+// (grooveShare: 0, a library's: the songs with a rhythm for a tune are switched off, wherever there is a tune to have instead)
+const studioOn = (lib, hooks) => { const f = lib.grooveShare === 0 ? hooks.filter(h => h.strategy != 'groove') : hooks; return f.length ? f : hooks; };
 // a loop's top line: semitones above the key, a chord each
 const studioTops = (text, scale) => text ? text.trim().split(/\s+/).map(x => { const m = /^([1-7])([#b]?)$/.exec(x); if (!m) throw new Error('studio: a top line is degrees 1-7, # or b: "' + x + '"'); return scale[m[1] - 1] + (m[2] == '#' ? 1 : m[2] ? -1 : 0); }) : [];
 // two layers a library says fight each other
@@ -341,8 +343,9 @@ function studioResolve(lib, d)
         return kept(list, id) || pick(ok.length ? ok : list, id);
     };
     const had = { pocket: kept(pockets, d.sPocket), bass: kept(basses, d.sBass), comp: kept(comps, d.sComp), intro: kept(lib.intros, d.sIntro) };
-    const hook = stand(studioHooks(lib, loop), d.sHook, [had.intro, had.pocket, had.bass, had.comp], h => !h.basses || !had.bass || h.basses.includes(had.bass.id));
-    const swapped = !kept(studioHooks(lib, loop), d.sHook), named = hook.basses && (swapped || !had.bass) ? lib.basses.filter(x => hook.basses.includes(x.id)) : basses;
+    // (what stands in is never a tune that is switched off, though one asked for by name plays)
+    const tunes = studioHooks(lib, loop), hook = stand(kept(tunes, d.sHook) ? tunes : studioOn(lib, tunes), d.sHook, [had.intro, had.pocket, had.bass, had.comp], h => !h.basses || !had.bass || h.basses.includes(had.bass.id));
+    const swapped = !kept(tunes, d.sHook), named = hook.basses && (swapped || !had.bass) ? lib.basses.filter(x => hook.basses.includes(x.id)) : basses;
     const bass = stand(named, d.sBass, [hook, had.pocket, had.comp]), pocket = stand(pockets, d.sPocket, [hook, bass, had.comp, had.intro]), comp = stand(comps, d.sComp, [hook, bass, pocket, had.intro]);
     return { loop, hook, pocket, bass, comp, arp: kept(swapped && hook.arps ? lib.arps.filter(a => hook.arps.includes(a.id)) : fit(lib.arps), d.sArp) || pick(hook.arps ? lib.arps.filter(a => hook.arps.includes(a.id)) : fit(lib.arps), d.sArp), intro: stand(lib.intros, d.sIntro, [hook, pocket, comp]), form: pick(lib.forms, d.sForm),
         breakdown: pick(lib.breaks, d.sBreak), palette: lib.palettes.find(p => p.name == d.palette) || lib.palettes[0] };
@@ -373,7 +376,7 @@ function studioParts(key)
     const airy = (list, d) => { const f = list.filter(h => !h.arps || !d || !d.sIntro || h.arps.some(a => !studioFight(lib(), a, d.sIntro))); return f.length ? f : list; };
     const hooks = (rng, d) =>
     {
-        const all = airy(beside(d && d.sLoop ? studioHooks(lib(), loopOf(d)) : lib().hooks, d, ['sIntro', 'sBreak', 'sPocket', 'sBass', 'sComp']), d), ok = d && d.sBass ? all.filter(h => !h.basses || h.basses.includes(d.sBass)) : all;
+        const tunes = studioOn(lib(), d && d.sLoop ? studioHooks(lib(), loopOf(d)) : lib().hooks), all = airy(beside(tunes, d, ['sIntro', 'sBreak', 'sPocket', 'sBass', 'sComp']), d), ok = d && d.sBass ? all.filter(h => !h.basses || h.basses.includes(d.sBass)) : all;
         // (a song with no tune is the rarer kind)
         const list = ok.length ? ok : all, groove = rng() < (lib().grooveShare ?? .15), kind = list.filter(h => (h.strategy == 'groove') == groove);
         return kind.length > (kind.some(h => h.id == (d && d.sHook)) ? 1 : 0) ? kind : list;
