@@ -1,8 +1,7 @@
 'use strict';
 
-// The mix profiler (tools/judge/mix-profile.js): first that it catches faults
-// injected into a synthetic reference, then that its harshness measure agrees
-// with the user's own instrument ratings (renders/instruments, if rendered).
+// The mix profiler (tools/judge/mix-profile.js): it catches faults injected into
+// a synthetic reference, reads known loudness levels, and reads back a WAV file.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -12,7 +11,6 @@ const path = require('path');
 const MP = require('../tools/judge/mix-profile.js');
 
 const SR = 44100, SECONDS = 8, N = SR*SECONDS;
-const ROOT = path.join(__dirname, '..');
 
 // a seeded random, so every run hears the same noise
 function rng(seed)
@@ -148,24 +146,4 @@ test('a WAV round-trips through the reader', () =>
     assert.strictEqual(w.sampleRate, SR);
     assert.strictEqual(w.channels.length, 2);
     assert.ok(Math.abs(w.channels[1][37] - s[37]) < 1e-4);
-});
-
-const INDEX = path.join(ROOT, 'renders', 'instruments', 'index.html');
-
-test('harshness agrees with the user\'s instrument ratings', { skip: fs.existsSync(INDEX) ? false :
-    'renders/instruments/index.html is absent (renders/ is git-ignored): render the instrument audition first' }, ctx =>
-{
-    const cal = MP.calibrate();
-    ctx.diagnostic(`${MP.HARSH_RULE.name}: AUC ${cal.rule.auc.toFixed(3)} (${cal.harsh.length} harsh vs ` +
-        `${cal.good.length} good melodic rows), ${cal.ruleNoBass.auc.toFixed(3)} against the good rows that are not bass; ` +
-        `threshold accuracy ${cal.rule.accuracy.toFixed(2)} in-sample, ${cal.rule.looAccuracy.toFixed(2)} leave-one-out`);
-    assert.ok(cal.harsh.length >= 8, `harsh rows found: ${cal.harsh.length}`);
-    assert.ok(cal.good.length >= 15, `good melodic rows found: ${cal.good.length}`);
-    // the fixed, documented rule (MP.HARSH_RULE) must keep at least the AUC it had when it
-    // was chosen; this is a regression floor, set from the measured number, not a target
-    assert.ok(cal.rule.auc >= MP.HARSH_RULE.aucFloor,
-        `${MP.HARSH_RULE.name}: AUC ${cal.rule.auc.toFixed(3)} below the floor ${MP.HARSH_RULE.aucFloor}`);
-    // and against the melodic good rows that are not bass (the harder comparison)
-    assert.ok(cal.ruleNoBass.auc >= MP.HARSH_RULE.aucFloorNoBass,
-        `${MP.HARSH_RULE.name} vs non-bass good: AUC ${cal.ruleNoBass.auc.toFixed(3)} below ${MP.HARSH_RULE.aucFloorNoBass}`);
 });

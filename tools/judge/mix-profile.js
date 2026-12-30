@@ -5,14 +5,11 @@
 //
 // We cannot hear; this measures what a mix engineer listens for, so a change
 // meant to soften a harsh voice (or fix a muddy mix) can be checked in numbers.
-// Its harshness reading was calibrated against the user's own per-instrument
-// ratings (private notes, and dry clips in renders/instruments): see calibrate().
+// Of its measures, brilliance (the 6-12 kHz share) best told the instruments Frank
+// rated harsh by ear from the ones he rated good; tools/brilliance.js uses that.
 //
 //   node tools/judge/mix-profile.js file.wav [...]      a table, one row a file
 //   node tools/judge/mix-profile.js --windows file.wav  the same, a row per 10 s
-//   node tools/judge/mix-profile.js --calibrate         AUC of every measure vs the ratings
-//   node tools/judge/mix-profile.js --targets           rewrite tools/judge/targets.json
-//   node tools/judge/mix-profile.js --report            the markdown tables for the report
 //
 // The measures (profile() returns them all; dB unless said):
 //   bands.{sub,bass,lowmid,mid,uppermid,presence,brilliance,air}
@@ -46,7 +43,6 @@
 const fs = require('fs');
 const path = require('path');
 
-const ROOT = path.join(__dirname, '..', '..');
 const FFT_SIZE = 4096;
 
 const BANDS = [['sub', 20, 60], ['bass', 60, 150], ['lowmid', 150, 400], ['mid', 400, 1000],
@@ -372,149 +368,6 @@ function profile(channels, sampleRate, options = {})
     return out;
 }
 
-function profileFile(file, options)
-{
-    const { sampleRate, channels } = readWav(file);
-    return profile(channels, sampleRate, options);
-}
-
-///////////////////////////////////////////////////////////////////////////////
-// calibration against the user's instrument ratings
-
-const INSTRUMENTS = path.join(ROOT, 'renders', 'instruments');
-const RATINGS = path.join(ROOT, 'notes', 'overnight-9', 'instrument-ratings.md');
-const STYLE_IDS = { 'Lo-fi': 'lofi', Synthwave: 'synthwave', Techno: 'techno', DnB: 'dnb', Ambient: 'ambient',
-    Piano: 'piano', Chiptune: 'chiptune' };
-const NOT_MELODIC_ROLES = ['kick', 'snare', 'hat', 'perc', 'open hat', 'clap', 'tom', 'riser', 'bed', 'event',
-    'impact', 'downlifter'];
-const NOT_MELODIC_TYPES = ['riser', 'revswell', 'downlifter', 'impact', 'airbed', 'drone', 'crackle', 'cymbal'];
-const DRUM_ROLES = ['kick', 'snare', 'hat', 'perc', 'open hat', 'clap', 'tom'];
-const ROLE_GROUPS = { lead: 'lead/counter/second', counter: 'lead/counter/second', second: 'lead/counter/second',
-    'right hand': 'lead/counter/second', chords: 'chords/pad', pad: 'chords/pad', 'left hand': 'chords/pad',
-    bass: 'bass' };
-
-// the scalar measures, by name, read off a profile
-const MEASURES = ['sub', 'bass', 'lowmid', 'mid', 'uppermid', 'presence', 'brilliance', 'air'].map(b => [b, p => p.bands[b]])
-    .concat(['slope', 'harshPresence', 'harshBrilliance', 'mud', 'centroid', 'flatnessHF', 'crest', 'onsetSharpness',
-        'onsetRate', 'corrLow', 'corrHigh', 'sideMid'].map(m => [m, p => p[m]]))
-    // the one two-feature candidate, declared with the rest before looking at the data
-    .concat([['harshTotal', p => (p.harshPresence + p.harshBrilliance)/2]]);
-
-// The harshness rule, fixed after the calibration of 2026-12-06. The candidates were every measure in
-// MEASURES; this one separated the harsh-rated melodic rows from the good-rated ones
-// best (AUC 0.979, 9 harsh rows vs 21 good; 0.974 against the 13 good that are not bass).
-// Picking the best of 21 candidates is itself a fit: brilliance, slope, presence,
-// centroid and harshTotal all read 0.94-0.98, too close to call on 30 rows. The floors
-// are the measured AUCs rounded down a little: they guard against regressions in the
-// profiler or the renders, they are not a target anything was tuned to.
-const HARSH_RULE = {
-    name: 'brilliance', measure: p => p.bands.brilliance,
-    description: '6-12 kHz energy as a share of the whole clip (20 Hz-18 kHz), dB; higher is harsher',
-    aucFloor: 0.95, aucFloorNoBass: 0.95,
-};
-
-function readRows(dir = INSTRUMENTS)
-{
-    const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8'), start = html.indexOf('const rows = ') + 13;
-    let depth = 0, inString = false, i = start;
-    for (; i < html.length; ++i)
-    {
-        const c = html[i];
-        if (inString) { if (c == '\\') ++i; else if (c == '"') inString = false; continue; }
-        if (c == '"') inString = true;
-        else if (c == '[' || c == '{') ++depth;
-        else if ((c == ']' || c == '}') && --depth == 0) break;
-    }
-    return JSON.parse(html.slice(start, i + 1));
-}
-
-function readRatings(file = RATINGS)
-{
-    const ratings = {};
-    let rating = null;
-    for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/))
-    {
-        const head = line.match(/^## (bad|okay|good)\b/);
-        if (head) { rating = head[1]; continue; }
-        if (line.startsWith('## ')) { rating = null; continue; }
-        const m = rating && line.match(/^- ([^/]+?) \/ ([^/]+?) \/ ([^:]+?)(?::\s*(.*))?$/);
-        if (m && STYLE_IDS[m[1]])
-            ratings[`${STYLE_IDS[m[1]]}/${m[2]}/${m[3]}`] = { rating, note: m[4] || '' };
-    }
-    return ratings;
-}
-
-const isMelodic = row => !NOT_MELODIC_ROLES.includes(row.role) && !NOT_MELODIC_TYPES.includes(row.type);
-const roleGroup = row => DRUM_ROLES.includes(row.role) ? (NOT_MELODIC_TYPES.includes(row.type) ? null : 'drums')
-    : isMelodic(row) ? ROLE_GROUPS[row.role] || null : null;
-
-const profileCache = {};
-function dryProfiles(row, dir = INSTRUMENTS)
-{
-    return row.files.filter(f => f.label == 'A' || f.label == 'B').map(f =>
-        profileCache[path.join(dir, f.file)] ||= profileFile(path.join(dir, f.file)));
-}
-
-// a measure averaged over a row's dry clips (null if any clip has none)
-function rowValue(row, read, dir)
-{
-    const values = dryProfiles(row, dir).map(read);
-    return values.some(v => v == null || !isFinite(v)) ? null : values.reduce((a, v) => a + v, 0)/values.length;
-}
-
-// P(a harsh row reads higher than a good row), ties half
-function auc(harsh, good)
-{
-    let s = 0, n = 0;
-    for (const h of harsh) for (const g of good) { s += h > g ? 1 : h == g ? 0.5 : 0; ++n; }
-    return n ? s/n : null;
-}
-
-// the best single threshold's accuracy in-sample, and leave-one-out (threshold and direction
-// chosen without the held-out row)
-function thresholdAccuracy(harsh, good)
-{
-    const best = (H, G) =>
-    {
-        const values = [...H, ...G].sort((a, b) => a - b), cuts = [-Infinity];
-        for (let i = 0; i + 1 < values.length; ++i) cuts.push((values[i] + values[i + 1])/2);
-        let top = { correct: -1 };
-        for (const cut of cuts) for (const dir of [1, -1])
-        {
-            const correct = H.filter(v => dir*(v - cut) > 0).length + G.filter(v => dir*(v - cut) <= 0).length;
-            if (correct > top.correct) top = { correct, cut, dir };
-        }
-        return top;
-    };
-    const all = best(harsh, good);
-    let loo = 0;
-    harsh.forEach((v, i) => { const t = best(harsh.filter((_, j) => j != i), good); loo += t.dir*(v - t.cut) > 0; });
-    good.forEach((v, i) => { const t = best(harsh, good.filter((_, j) => j != i)); loo += t.dir*(v - t.cut) <= 0; });
-    const n = harsh.length + good.length;
-    return { accuracy: all.correct/n, threshold: all.cut, direction: all.dir, looAccuracy: loo/n };
-}
-
-function calibrate(dir = INSTRUMENTS, ratingsFile = RATINGS)
-{
-    const rows = readRows(dir), ratings = readRatings(ratingsFile), melodic = rows.filter(isMelodic);
-    const harsh = melodic.filter(r => ratings[r.id] && ratings[r.id].rating == 'bad' && /harsh/i.test(ratings[r.id].note));
-    const good = melodic.filter(r => ratings[r.id] && ratings[r.id].rating == 'good');
-    const goodNoBass = good.filter(r => r.role != 'bass');
-    const score = (read, H = harsh, G = good) =>
-    {
-        const h = H.map(r => rowValue(r, read, dir)).filter(v => v != null),
-            g = G.map(r => rowValue(r, read, dir)).filter(v => v != null), a = auc(h, g);
-        return { auc: a, separation: Math.max(a, 1 - a), higherIsHarsh: a >= 0.5, n: [h.length, g.length],
-            ...thresholdAccuracy(h, g) };
-    };
-    const measures = {};
-    for (const [name, read] of MEASURES)
-        measures[name] = { all: score(read), noBass: score(read, harsh, goodNoBass) };
-    const ranked = Object.entries(measures).sort((a, b) => b[1].all.separation - a[1].all.separation);
-    return { harsh: harsh.map(r => r.id), good: good.map(r => r.id), measures, ranked: ranked.map(e => e[0]),
-        rule: measures[HARSH_RULE.name].all, ruleNoBass: measures[HARSH_RULE.name].noBass, rows, ratings, melodic };
-}
-
 function percentile(sorted, q)
 {
     if (!sorted.length) return null;
@@ -522,44 +375,10 @@ function percentile(sorted, q)
     return sorted[lo] + (sorted[hi] - sorted[lo])*(at - lo);
 }
 
-const TARGET_MEASURES = ['sub', 'bass', 'lowmid', 'mid', 'uppermid', 'presence', 'brilliance', 'air', 'slope',
-    'harshPresence', 'harshBrilliance', 'harshTotal', 'mud', 'centroid', 'flatnessHF', 'crest', 'onsetSharpness',
-    'corrHigh', 'sideMid'];
-
-function buildTargets(dir = INSTRUMENTS, ratingsFile = RATINGS)
+function profileFile(file, options)
 {
-    const rows = readRows(dir), ratings = readRatings(ratingsFile), read = Object.fromEntries(MEASURES);
-    const targets = { _note: 'p10-p90 of each measure (tools/judge/mix-profile.js) over the dry A and B clips of ' +
-        'the rows the user rated good in notes/overnight-9/instrument-ratings.md (renders/instruments, ' +
-        'clips loudness-matched to RMS ~0.12, no reverb or master). A fixed voice should land inside its role ' +
-        'group\'s range. Bands, slope, harshness and mud in dB (slope dB/octave), centroid Hz, onsetSharpness dB/ms. ' +
-        'The whole drums group spans kick to hat and is too wide to steer by; use drums/kick, drums/snare, ' +
-        'drums/hat (the roles of those names) for a drum voice. Groups of 5-8 rows are thin: read them as rough. ' +
-        'Harshness: brilliance (6-12 kHz share) is the measure that best matched the user\'s harsh ratings (AUC 0.98). ' +
-        'Regenerate: node tools/judge/mix-profile.js --targets' };
-    const groups = {};
-    const add = (group, row) =>
-    {
-        (groups[group] ||= { rows: [], profiles: [] }).rows.push(row.id);
-        groups[group].profiles.push(...dryProfiles(row, dir));
-    };
-    for (const row of rows)
-    {
-        const group = roleGroup(row);
-        if (!group || !ratings[row.id] || ratings[row.id].rating != 'good') continue;
-        add(group, row);
-        if (group == 'drums' && ['kick', 'snare', 'hat'].includes(row.role)) add(`drums/${row.role}`, row);
-    }
-    for (const [group, { rows: ids, profiles }] of Object.entries(groups))
-    {
-        const t = targets[group] = { _rows: ids.length, _clips: profiles.length };
-        for (const m of TARGET_MEASURES)
-        {
-            const v = profiles.map(read[m]).filter(x => x != null && isFinite(x)).sort((a, b) => a - b);
-            if (v.length) t[m] = [percentile(v, 0.1), percentile(v, 0.9)].map(x => Math.round(x*100)/100);
-        }
-    }
-    return targets;
+    const { sampleRate, channels } = readWav(file);
+    return profile(channels, sampleRate, options);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -579,49 +398,11 @@ function table(rows)
     return [cols, ...lines].map(l => l.map((v, i) => i ? v.padStart(width[i]) : v.padEnd(width[i])).join('  ')).join('\n');
 }
 
-function report()
-{
-    const cal = calibrate(), out = [];
-    out.push(`harsh rows (${cal.harsh.length}): ${cal.harsh.join(', ')}`, `good melodic rows: ${cal.good.length}`, '');
-    out.push('| measure | AUC vs good | harsher reads | threshold acc (in-sample / LOO) | AUC vs good, no bass |',
-        '|---|---|---|---|---|');
-    for (const name of cal.ranked)
-    {
-        const { all, noBass } = cal.measures[name];
-        out.push(`| ${name} | ${all.separation.toFixed(3)} | ${all.higherIsHarsh ? 'higher' : 'lower'} | ` +
-            `${all.accuracy.toFixed(2)} / ${all.looAccuracy.toFixed(2)} | ${noBass.separation.toFixed(3)} ` +
-            `(${noBass.higherIsHarsh ? 'higher' : 'lower'}) |`);
-    }
-    const rule = HARSH_RULE.measure, rated = cal.melodic.map(r => ({ row: r, rating: cal.ratings[r.id] }));
-    const value = r => rowValue(r, rule);
-    out.push('', `top 10 harshest melodic rows by ${HARSH_RULE.name}:`, '', `| row | ${HARSH_RULE.name} | rating | note |`, '|---|---|---|---|');
-    for (const { row, rating } of rated.slice().sort((a, b) => value(b.row) - value(a.row)).slice(0, 10))
-        out.push(`| ${row.id} | ${fmt(value(row))} | ${rating ? rating.rating : 'unrated'} | ${rating ? rating.note : ''} |`);
-    out.push('', `| row | rating | hPres | hBril | ${HARSH_RULE.name} | centroid | slope | flatHF |`, '|---|---|---|---|---|---|---|---|');
-    for (const { row, rating } of rated.slice().sort((a, b) => a.row.id < b.row.id ? -1 : 1))
-        out.push(`| ${row.id} | ${rating ? rating.rating + (/harsh/i.test(rating.note) ? ' (harsh)' : '') : 'unrated'} | ` +
-            `${fmt(rowValue(row, p => p.harshPresence))} | ${fmt(rowValue(row, p => p.harshBrilliance))} | ${fmt(value(row))} | ` +
-            `${fmt(rowValue(row, p => p.centroid), 0)} | ${fmt(rowValue(row, p => p.slope), 2)} | ` +
-            `${fmt(rowValue(row, p => p.flatnessHF))} |`);
-    return out.join('\n');
-}
-
 function main(args)
 {
-    if (args.includes('--calibrate') || args.includes('--report'))
-        return console.log(report());
-    if (args.includes('--targets'))
-    {
-        const file = path.join(__dirname, 'targets.json');
-        // a measure to a line
-        const json = JSON.stringify(buildTargets(), null, 2).replace(/\[\s+([^\]]*?)\s+\]/g,
-            (_, inner) => `[${inner.replace(/\s+/g, ' ')}]`);
-        fs.writeFileSync(file, json + '\n');
-        return console.log(`wrote ${path.relative(ROOT, file)}`);
-    }
     const windows = args.includes('--windows'), files = args.filter(a => !a.startsWith('--'));
     if (!files.length)
-        return console.log('usage: node tools/judge/mix-profile.js [--windows] file.wav [...] | --calibrate | --targets');
+        return console.log('usage: node tools/judge/mix-profile.js [--windows] file.wav [...]');
     const rows = [];
     for (const file of files)
     {
@@ -635,5 +416,4 @@ function main(args)
 if (require.main === module)
     main(process.argv.slice(2));
 
-module.exports = { profile, profileFile, readWav, calibrate, buildTargets, readRows, readRatings, auc,
-    HARSH_RULE, MEASURES, BANDS };
+module.exports = { profile, profileFile, readWav, BANDS };
