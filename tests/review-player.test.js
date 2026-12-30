@@ -138,3 +138,12 @@ test('two bakes at once, sharing the caches, count what they keep once', () =>
         assert.strictEqual(o.stems.size_, held(o.stems, x => x.track.length), 'tracks, stopped at ' + at);
     }
 });
+
+test('every pack a song may name is in the repository', () =>
+{
+    const have = fs.readdirSync(packs).map(f => f.replace('.mgpk', '').replace('piano-upright', 'upright'));
+    assert.deepStrictEqual([...P.musicApprovedPacks].sort(), have.sort());
+    // (a piano naming one that is not plays the piano's own, not a synthesized voice)
+    const [piano] = S.songValidate({ v: 1, instruments: [{ type: 'piano', voiceRev: 2, pack: 'upright-nr1' }], patterns: [{ inst: 0 }], sections: [{ patterns: [0] }] }).instruments;
+    assert.strictEqual(piano.pack, undefined);
+});
