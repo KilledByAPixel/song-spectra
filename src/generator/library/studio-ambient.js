@@ -59,7 +59,7 @@ studioLibrary.ambient =
           break: ['VImaj7', 'VII6', 'i7', 'v7'], breakTop: '5 5 5 5',
           last: ['VImaj9', 'VImaj9', 'iv7', 'iv11', 'i7', 'i11', 'VII6', 'VII6'], lastTop: '7 7 6 7 5 5 7 7' },
         // it falls from the major side of the key to the minor one, and the break goes back up
-        { id: 'amb-l5', mode: 'minor', feel: ['night', 'deep', 'l5'], home: 'IIIadd9', keys: [-4, -3, -2, -1, 0], chords: ['VImaj9', 'VI6', 'IIImaj7', 'IIImaj9', 'iv7', 'iv7', 'i11', 'i7'], top: '7 6 7 7 6 6 5 5', verse2Top: '7 6 5 4 3 3 4 5',
+        { id: 'amb-l5', mode: 'minor', feel: ['night', 'deep', 'l5'], home: 'IIIadd9', keys: [-4, -3, -2, -1, 0], chords: ['VImaj9', 'VI6', 'IIImaj7', 'IIImaj9', 'iv7', 'iv7', 'i11', 'i7'], top: '7 6 7 7 6 6 5 5', verse2Top: '7 6 5 5 3 3 4 5',
           chorus: ['iv7', 'iv7', 'VII6', 'VII6', 'VImaj9', 'VImaj9', 'i11', 'i7'], chorusTop: '3 3 5 5 7 7 7 7',
           break: ['iv7', 'iv7', 'VII9sus4', 'VII9'], breakTop: '6 6 1 1',
           last: ['iv7', 'iv11', 'IIImaj7', 'IIImaj9', 'VImaj7', 'VImaj9', 'III6', 'III6'], lastTop: '6 6 7 7 5 7 5 5', climbTop: '6 6 7 7 1 1 1 3' },
@@ -73,9 +73,9 @@ studioLibrary.ambient =
           break: ['ii7', 'IVmaj7', 'vi7', 'V9sus4'], breakTop: '4 3 3 4',
           last: ['IVmaj7', 'IVmaj7', 'iii7', 'iii11', 'vi7', 'vi11', 'I6', 'Imaj9'], lastTop: '3 3 5 5 3 2 6 5', climbTop: '3 3 5 5 5 5 6 7' },
         // no third at all, then two warm chords and the minor fifth; the break holds one note while a dark chord opens under it
-        { id: 'amb-l8', mode: 'minor', feel: ['deep', 'glass', 'l8'], keys: [-6, -5, -4, -3, -2], chords: ['Isus2', 'Isus4', 'III6', 'IIImaj9', 'VImaj7', 'VImaj9', 'v7', 'v7'], top: '2 4 3 2 3 3 4 4', verse2Top: '2 1 7 7 1 7 4 4',
+        { id: 'amb-l8', mode: 'minor', feel: ['deep', 'glass', 'l8'], keys: [-6, -5, -4, -3, -2], chords: ['Isus2', 'Isus4', 'III6', 'IIImaj9', 'VImaj7', 'VImaj9', 'v7', 'v7'], top: '2 4 3 2 3 3 4 4', verse2Top: '2 1 7 7 1 1 7 7',
           break: ['iv7', 'iv7', 'bIImaj7', 'bIImaj7'], breakTop: '1 1 1 1',
-          last: ['VImaj7', 'VImaj9', 'III6', 'IIImaj9', 'i7', 'i11', 'v7', 'v11'], lastTop: '1 7 1 2 3 3 2 2', climbTop: '5 7 7 2 3 3 4 4' },
+          last: ['VImaj7', 'VImaj9', 'III6', 'IIImaj9', 'i7', 'i11', 'v7', 'v11'], lastTop: '1 1 7 7 3 3 2 2', climbTop: '5 7 7 2 3 3 4 4' },
         // one still note, the fifth, over four roots that share no key but that; a later verse moves its top about under it; the middle is plain daylight, and moves faster
         { id: 'amb-l9', mode: 'major', feel: ['dawn', 'night', 'l9'], keys: [-2, -1, 0, 1, 2], chords: ['Imaj9', 'I6', 'bIIImaj7', 'bIIImaj9', 'IVmaj9', 'IVmaj9', 'bVImaj7', 'bVImaj9'], top: '5 5 5 5 5 5 5 5', verse2Top: '5 3 2 4 5 5 3b 3b',
           break: ['iii7', 'iii7', 'vi7', 'ii11'], breakTop: '5 5 5 5',
