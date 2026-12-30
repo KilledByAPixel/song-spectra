@@ -6,7 +6,6 @@
 studioLibrary.dnb =
 {
     bpm: [168, 175], swing: [0, .05],
-    keys: { minor: [-5, 1, 2, 3, 5], dorian: [-1, 0, 1, 3, 5], major: [-3, -2, 1, 2, 3] }, // (a loop has its own: those where the pads can hold its top line)
     registers: { chords: [-8, 10, 1, 60], arp: [-7, 19], bass: [-29, -6], lead: [7, 22, 14], second: [-1, 17] },
     home: { minor: 'i7', major: 'Iadd9' }, inPlace: true, peakName: 'drop', verseCutoff: .78, replies: true, clearReplies: true, grooveShare: .06, bassClear: true,
     verseSoon: true, finalArp: .7, finalAnswers: true, buildSays: true, // (a build after the first drop says the tune's opening in shrinking pieces)
@@ -612,7 +611,7 @@ studioLibrary.dnb =
           turn:   { kick: '..X.......X.....', snare: '.o..X..o.o....Xo' },
           fill:   { kick: 'X.x.......x.....', snare: '....X..o.oxoX.XX', hat: 'x.x.x.x.x.......' },
           fill2:  { kick: 'X.x...x.........', snare: '....X..oXo.oX.xX', hat: 'x.x.x.x.........' },
-          break:  { hat: 'o...x...o...x...', snare: '.......o.o.....o', perc: '..o...o...o...o.' },
+          break:  { hat: 'o...x...o...x...', perc: '..o...o...o...o.' },
           build:  { kick: 'X.x.............|X.x.............|X.x.......X.....|X.x.......X.....|X.x.......X.....|X.x.......X.....|X.x.............|X...............',
                     snare: '.......o.o......|.......o.o.....o|....x..o.o......|....x..o.o..x...|x...x..ox...x..o|x.x.x..ox.x.x..o|x.x.x.x.xoxoxoxo|x.x.x.x.xoxxxxXX',
                     hat: 'o.o.o.o.o.o.o.o.|o.o.o.o.o.o.o.o.|o.o.o.o.o.o.o.o.|o.o.o.o.o.o.o.o.|x.o.x.o.x.o.x.o.|x.o.x.o.x.o.x.o.|x.x.x.x.x.x.x.x.|x.x.x.x.x.x.x.x.' } },
@@ -647,7 +646,7 @@ studioLibrary.dnb =
           turn:   { kick: 'X.....X.........', snare: '....X..o.oo.X.xX', hat: 'x.x.x.x.x.......' },
           fill:   { kick: 'X.....X.........', snare: '....X..o.o....XX', hat: 'x.x.x.x.........' },
           fill2:  { kick: 'X.....X...X.....', snare: '....X..X.oX.oXoX', hat: 'x.x.x...........' },
-          break:  { hat: 'o.o.o.o.o.o.o.o.', snare: '.......o.......o' },
+          break:  { hat: 'o.o.o.o.o.o.o.o.' },
           build:  { kick: 'X.........X.....|X...............|X.........X.....|X.....X...X.....|X.....X...X.....|X.....X.........|X...............|X...............',
                     snare: '............x...|............x...|....x.......x...|....x.......x.oo|....x.......x...|x...x...x...x...|x.x.x.x.x.x.xxxx|x.x.x.x.xxxxXXXX',
                     hat: 'o.o.o.o.o.o.o.o.|o.o.o.o.o.o.o.o.|o.o.o.o.o.o.o.o.|o.o.o.o.o.o.o.o.|x.o.x.o.x.o.x.o.|x.o.x.o.x.o.x.o.|x.x.x.x.x.x.x.x.|x.x.x.x.x.x.x.x.' } },
@@ -948,17 +947,17 @@ studioLibrary.dnb =
         // the chords from under a filter, the hats with them, the drums at the third bar
         { id: 'dnb-i1', mark: true, enter: { chords: 0, hat: 0, perc: 0, bass: 1, kick: 2, snare: 2 }, chords: 'verse', bass: 'hold', open: ['chords'], from: .45 },
         // the drums at once, dry; the bass at the third bar. The verse brings the chords, and the voice with them
-        { id: 'dnb-i2', enter: { kick: 0, snare: 0, hat: 0, perc: 0, bass: 2 }, drums: 'verse', bass: 'verse', soon: true },
+        { id: 'dnb-i2', enter: { kick: 0, snare: 0, hat: 0, perc: 0, bass: 2 }, drums: 'verse', bass: 'verse' },
         // the bass riff over the hats, then the drums drop in under it
-        { id: 'dnb-i3', mark: true, enter: { bass: 0, hat: 0, kick: 2, snare: 2, chords: 2 }, bass: 'chorus', chords: 'verse', open: ['chords'], from: .4, soon: true },
+        { id: 'dnb-i3', mark: true, enter: { bass: 0, hat: 0, kick: 2, snare: 2, chords: 2 }, bass: 'chorus', chords: 'verse', open: ['chords'], from: .4 },
         // the small figure and one held chord, then the shaker and the break
         { id: 'dnb-i4', enter: { arp: 0, chords: 0, perc: 1, hat: 2, kick: 2, snare: 2 }, chords: 'hold', open: ['chords', 'arp'], from: .5 },
         // the tune at once over held chords
         { id: 'dnb-i5', mark: true, enter: { lead: 0, chords: 0, hat: 2, kick: 2, snare: 3 }, chords: 'hold', open: ['chords'], from: .55 },
         // the kick, the snare, a shaker and the small figure, dry; the chords and the hats two bars on
-        { id: 'dnb-i6', enter: { kick: 0, snare: 0, perc: 0, arp: 0, hat: 2, chords: 2 }, chords: 'chorus', open: ['chords'], from: .5, soon: true },
+        { id: 'dnb-i6', enter: { kick: 0, snare: 0, perc: 0, arp: 0, hat: 2, chords: 2 }, chords: 'chorus', open: ['chords'], from: .5 },
         // in at full stride: the drop's own kick and snare with the bass line on the first beat; the hats a bar on, the chords at the third
-        { id: 'dnb-i7', enter: { kick: 0, snare: 0, bass: 0, hat: 1, perc: 2, chords: 2 }, drums: 'chorus', bass: 'verse', chords: 'verse', open: ['chords'], from: .45, soon: true },
+        { id: 'dnb-i7', enter: { kick: 0, snare: 0, bass: 0, hat: 1, perc: 2, chords: 2 }, drums: 'chorus', bass: 'verse', chords: 'verse', open: ['chords'], from: .45 },
         // the tune over the kick, the snare and a held chord a bar, then the hats; no floor until the third bar, where the bass lands under it together
         { id: 'dnb-i8', enter: { lead: 0, snare: 0, kick: 0, chords: 0, hat: 1, bass: 2 }, drums: 'verse', bass: 'verse', chords: 'hold', open: ['chords'], from: .55 },
     ],

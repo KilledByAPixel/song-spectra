@@ -6,10 +6,9 @@
 studioLibrary.jazzhop =
 {
     bpm: [85, 98], swing: [.1, .17],
-    keys: { major: [-2, -1, 0, 1], minor: [-3, -2, -1, 0], dorian: [-2, -1, 0, 1] },
     registers: { chords: [-6, 11, 1], arp: [5, 21], bass: [-29, -9], lead: [8, 24, 15], second: [1, 17] },
     // (the bass is never cut before a chorus: the drums stop, the hand lifts, and it walks in alone, or with the reply)
-    home: { minor: 'i7', major: 'Imaj9' }, touch: .1, peakName: 'chorus', verseCutoff: .88, pull: { bass: 16, chords: 8, arp: 16 },
+    home: { minor: 'i7', major: 'Imaj9' }, touch: .1, peakName: 'chorus', verseCutoff: .88,
     finalBare: 2, bareSung: true, inPlace: true, verseSoon: true, finalArp: .7, finalAnswers: true, replies: true, verseSoft: .9, grooveShare: 0,
     // (an opening on the tune wants a tune, and one that has not just been a chorus)
     avoid: [['held', 'jaz-k4'], ['jaz-k2', 'jaz-a5'], /* (a break that gives the reply the floor wants one that says more than two notes a bar) */ ['jaz-b1a', 'jaz-c3'], ['jaz-i4', 'hookfirst'], ['jaz-i4', 'jaz-h3b'], ['jaz-i4', 'jaz-h3g'], ['jaz-i4', 'jaz-h5g'], ['jaz-i4', 'jaz-h7g'], ['jaz-i4', 'jaz-h8a'], ['jaz-i4', 'jaz-h4a'],
@@ -582,7 +581,7 @@ studioLibrary.jazzhop =
           again:  { kick: 'X.....x...x.....|X.......x.x...x.', snare: '....X..o.o..X...|....X....o..X..o' } },
         // three, three and two under a hat that never stops
         { id: 'jaz-p2', feel: ['blue', 'stroll'],
-          intro:  { hat: 'x.o.x.o.x.o.x.o.', perc: '....o.......o...', kick: 'X..x..x.........', snare: '............x...' },
+          intro:  { hat: 'x.o.x.o.x.o.x.o.', perc: '....o.......o...', kick: 'X..x..x.........' },
           verse:  { kick: 'X..x..x...x.....|X..x......x.....', snare: '....X.......X...|....X.......X..o', hat: 'x.x.o.x.x.x.o.x.', perc: '..o...o...o...o.' },
           verse2: { kick: 'X..x......x.....|X..x..x...x..x..', snare: '....X.......X..o|....X..o....X...', hat: 'x.x.o.xox.x.o.x.', perc: '..o...x...o...x.' },
           chorus: { kick: 'X..x..x...x.....|X..x..x...x..x..', snare: '....X..o....X...|....X....o..X..o', hat: 'x.xoo.x.x.xoo.x.', perc: '..x...x...x...x.' },
@@ -592,11 +591,11 @@ studioLibrary.jazzhop =
           turn:   { kick: 'X..x..x.........', snare: '....X..o....X.xo', hat: 'x.x.o.x.x.......' },
           count:  { hat: 'x.x.o.x.x.x.o.x.|x...x...........', kick: 'X...............|X...............', snare: '................|....x..x..x.Xoxx' },
           stop:   { kick: 'X...............', hat: 'x...x...x...x...' },
-          break:  { hat: 'x.o.x.o.x.o.x.o.', perc: '....o.......o...', kick: 'x..x..x.........' },
+          break:  { hat: 'x.o.x.o.x.o.x.o.', perc: '....o.......o...' },
           again:  { kick: 'X..x......x..x..|X..x..x...x.....', snare: '....X....o..X...|....X..o....X.o.' } },
         // the ride: ding, ding-a-ding, and the kick keeps out of the way
         { id: 'jaz-p3', feel: ['late', 'stroll'],
-          intro:  { hat: 'x...x..ox...x..o', perc: '....x.......x...', kick: 'X...............', snare: '............o...' },
+          intro:  { hat: 'x...x..ox...x..o', perc: '....x.......x...', kick: 'X...............' },
           verse:  { kick: 'X.........x.....|X.....x.........', snare: '....X.......X...|....X.......X.o.', hat: 'x...x..ox...x..o', perc: '..o...o...o...o.' },
           verse2: { kick: 'X.....x.........|X.........x...x.', snare: '....X.......X.o.|....X..o....X...', hat: 'x...x..ox...x.oo', perc: 'o.x...x...x...x.' },
           chorus: { kick: 'X.........x.....|X.....x...x.....', snare: '....X..o....X...|....X..o.o..X...', hat: 'X...x..oX...x..o', perc: 'o.x.o.x.o.x.o.x.' },
@@ -624,7 +623,7 @@ studioLibrary.jazzhop =
           again:  { kick: 'X.x...x...x.....|X.x.......x...x.', snare: '....X..o....X...|....X....o..X..o' } },
         // the pair before four, lazy hats
         { id: 'jaz-p5', feel: ['late', 'blue', 'bright'],
-          intro:  { hat: '..x...x...x...x.', perc: 'o.......o.......', kick: 'X.........xx....', snare: '............x...' },
+          intro:  { hat: '..x...x...x...x.', perc: 'o.......o.......', kick: 'X.........xx....' },
           verse:  { kick: 'X.........xx....|X.....x...x.....', snare: '....X.......X...|....X.....o.X...', hat: 'x.x...x.x.x...x.', perc: 'o...o...o...o...' },
           verse2: { kick: 'X.....x...x.....|X.........xx....', snare: '....X.....o.X...|....X.......X..o', hat: 'x.xo..x.x.xo..x.', perc: 'o...o.x.o...o.x.' },
           chorus: { kick: 'X.........xx....|X.....x...xx....', snare: '....X..o....X...|....X.....o.X..o', hat: 'x.x.o.x.x.x.o.xo', perc: 'o.x.o...o.x.o...' },
@@ -638,7 +637,7 @@ studioLibrary.jazzhop =
           again:  { kick: 'X.....x...xx....|X.........xx....', snare: '....X.....o.X...|....X..o....X.o.' } },
         // a trio's drummer: the kick feathered on all four under the walk, the ride broken, and the snare, brushed on two, says its word off the beat
         { id: 'jaz-p6', feel: ['late', 'bright'],
-          intro:  { hat: 'x...x..ox..ox...', perc: '....x.......x...', kick: 'X...o...o...o...', snare: '......o.....x...' },
+          intro:  { hat: 'x...x..ox..ox...', perc: '....x.......x...', kick: 'X...o...o...o...' },
           verse:  { kick: 'X...o...o...o...|X...o...o...o.x.', snare: '....o.x.....X...|....o.....x.X...', hat: 'x...x..ox..ox...|x..ox...x...x..o', perc: '....o.......o...' },
           verse2: { kick: 'X...o...x...o...|X...o.x.o...o...', snare: '....o.....x.X..o|....o.x..o..X...', hat: 'x..ox...x...x..o|x...x..ox..ox.o.', perc: '....x..o....x...' },
           chorus: { kick: 'X...o...x...o.x.|X...o.x.x...o.x.', snare: '....X.x.....X...|....X.....x.X..o', hat: 'X...x..oX..ox..o|X..ox..oX...x.oo', perc: 'o...x...o...x...' },
@@ -648,12 +647,12 @@ studioLibrary.jazzhop =
           turn:   { kick: 'X...o...x.......', snare: '....X.x..o.xX...', hat: 'X..ox...x...x...' },
           count:  { hat: 'x...x..ox..ox...|x...x...........', kick: 'X...............|X...............', snare: '................|....o.x...x..oxX' },
           stop:   { kick: 'X...............', hat: 'x...x...x...x...' },
-          break:  { hat: 'x...x..ox..ox...', perc: '....o.......o...', kick: 'x...o...o...o...' },
+          break:  { hat: 'x...x..ox..ox...', perc: '....o.......o...' },
           again:  { kick: 'X...o.x.x...o...|X...o...x...o.x.', snare: '....X.....x.X..o|....X.x..o..X...' } },
         // the verse nods in half time, its snare on three and a stick late in the bar; the chorus says the same short-long with the kick on
         // three, and two and four come in round it
         { id: 'jaz-p7', feel: ['late', 'blue'],
-          intro:  { hat: 'x.o.o.x.x.o.o.x.', perc: '....o.......o...', kick: 'X.............x.', snare: '........x.......' },
+          intro:  { hat: 'x.o.o.x.x.o.o.x.', perc: '....o.......o...', kick: 'X.............x.' },
           verse:  { kick: 'X.....x.........|X.....x.......x.', snare: '........X.....x.|........X.......', hat: 'x.o.o.x.x.o.o.x.', perc: '....o.......o...' },
           verse2: { kick: 'X.....x.......x.|X.....x...x.....', snare: '........X..o....|........X.....x.', hat: 'x.oxo.x.x.oxo.x.', perc: '....x..o....x..o' },
           chorus: { kick: 'X.....x.X.......|X.....x.X.....x.', snare: '....X.......X..o|....X..o....X...', hat: 'X.o.x.x.X.o.x.xo', perc: 'o.x...x.o.x...x.' },
@@ -663,11 +662,11 @@ studioLibrary.jazzhop =
           turn:   { kick: 'X.....x.X.......', snare: '....X.....o.X.xo', hat: 'X.o.x.x.X.......' },
           count:  { hat: 'x.o.o.x.x.o.o.x.|x...x...........', kick: 'X...............|X...............', snare: '................|....x.x...xoxoX.' },
           stop:   { kick: 'X...............', hat: 'x...x...x...x...' },
-          break:  { hat: 'x.o.o.x.x.o.o.x.', perc: '....o.......o...', kick: 'x.....x.........' },
+          break:  { hat: 'x.o.o.x.x.o.o.x.', perc: '....o.......o...' },
           again:  { kick: 'X.....x.X.....x.|X.....x.X.x.....', snare: '....X....o..X...|....X..o....X.o.' } },
         // every second one is the bass's alone, with a kick either side of it; drags into the snare. The last chorus has the kick on every one
         { id: 'jaz-p8', feel: ['blue', 'bright'],
-          intro:  { hat: 'x.o.x.xox.o.x.o.', perc: '......o.......o.', kick: 'X.........x...x.|..x.......x.....', snare: '............x...' },
+          intro:  { hat: 'x.o.x.xox.o.x.o.', perc: '......o.......o.', kick: 'X.........x...x.|..x.......x.....' },
           verse:  { kick: 'X.........x...x.|..x.......x.....', snare: '....X.......X...|....X......oX...', hat: 'x.o.x.xox.o.x.o.', perc: '......o.......o.' },
           verse2: { kick: 'X.....x.......x.|..x...x.........', snare: '....X....o..X...|....X......oX..o', hat: 'x.oox.xox.oox.o.', perc: '..o...x...o...x.' },
           chorus: { kick: 'X.....x...x...x.|..x.....x.x.....', snare: '....X..o....X...|....X....o.oX..o', hat: 'X.o.x.xoX.o.x.xo', perc: '..x...x...x...x.' },
@@ -677,7 +676,7 @@ studioLibrary.jazzhop =
           turn:   { kick: 'X.....x.........', snare: '....X...oox.X...', hat: 'X.o.x.xox.......' },
           count:  { hat: 'x.o.x.xox.o.x.o.|x...x...........', kick: 'X...............|X...............', snare: '................|....x...oox.ooxX' },
           stop:   { kick: 'X...............', hat: 'x...x...x...x...' },
-          break:  { hat: 'x.o.x.xox.o.x.o.', perc: '......o.......o.', kick: 'x.........x.....' },
+          break:  { hat: 'x.o.x.xox.o.x.o.', perc: '......o.......o.' },
           again:  { kick: 'X.....x.x.....x.|..x...x...x...x.', snare: '....X....o..X...|....X..o...oX..o' } },
     ],
 

@@ -11,7 +11,6 @@ studioLibrary.chiptune =
     registers: { chords: [-5, 12, 3], arp: [-5, 19], bass: [-28, -5], lead: [2, 26, 16], second: [-2, 22] },
     // (the arp is the harmony here: it runs in sixteenths under a chorus, and thins under a verse)
     home: { minor: 'i', major: 'I' }, touch: .07, peakName: 'chorus', verseCutoff: .85, openChords: true, arpUnder: 6, verseSoon: true, verseArp: true, verseSoft: .9, finalBare: 2, grooveShare: 0, inPlace: true,
-    pull: { bass: 8, chords: 8, arp: 12 },
     // (an opening on the tune, and then the tune)
     avoid: [['chi-i3', 'title'], ['chi-i3', 'arcade'], ['chi-i6', 'title'], ['chi-i6', 'arcade'],
         // (a kick and a bass a sixteenth apart, and off-beat stabs against the prowler's holes)
@@ -568,7 +567,7 @@ studioLibrary.chiptune =
           fill:   { kick: 'X.......X.......', snare: 'X.xxX.xxX.xxXxXX', hat: 'x.o.x.o.........' },
           fill2:  { kick: 'X.......X.......', snare: '....X...x.xxX.X.', hat: 'x.o.x.o.........' },
           turn:   { snare: '....X.......XxxX' },
-          break:  { kick: 'X............... | X............... | X............... | ................', snare: 'o...o.ooo...o.oo', hat: 'o...o...o...o...', perc: '............x...' } },
+          break:  { kick: 'X............... | X............... | X............... | ................', hat: 'o...o...o...o...', perc: '............x...' } },
         // four on the floor and an open hat between
         { id: 'chi-p2', feel: ['race', 'sky'],
           intro:  { kick: 'X...X...X...X...', snare: '............X.X.', hat: '..x...x...x...x.' },

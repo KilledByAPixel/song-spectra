@@ -19,7 +19,6 @@ const pianoHands = { with: 'bass chords arp lead', play: 'chorus', enter: { lead
 studioLibrary.piano =
 {
     bpm: [58, 116], swing: 0,
-    keys: { major: [0, 1, 2, 3, 4], minor: [-2, -1, 0, 1], dorian: [-2, -1, 0, 1, 2] },
     // (the bass is a hand, not a bass: its figures reach two octaves and a half over the lane's floor and are kept whole. The hands
     // share no key: where they did, a new tune moved a chord off a key and the left hand took it, so a melody reroll moved the bass)
     registers: { chords: [2, 14, 6, 16], arp: [6, 26], bass: [-29, 1], lead: [7, 25, 16], second: [3, 19] },

@@ -7,7 +7,7 @@ studioLibrary.lofi =
     bpm: [74, 84], swing: [.06, .1],
     keys: { major: [-5, -4, -3, -2], minor: [-6, -5, -4, -3], dorian: [-5, -4, -3, -2] },
     registers: { chords: [-8, 10, 0], arp: [3, 20], bass: [-29, -9], lead: [7, 21, 13], second: [0, 14] },
-    home: { minor: 'i7', major: 'Imaj7' }, touch: .1, grooveShare: .1, peakName: 'chorus', verseCutoff: .85, pull: { bass: 8, chords: 14, arp: 12 }, finalBare: 2, inPlace: true, endings: ['hold', 'run', 'beat'], verseSoon: true, finalArp: .7, finalAnswers: true, verseArp: true, verseSoft: .9, clearReplies: true,
+    home: { minor: 'i7', major: 'Imaj7' }, touch: .1, grooveShare: .1, peakName: 'chorus', verseCutoff: .85, finalBare: 2, inPlace: true, endings: ['hold', 'run', 'beat'], verseSoon: true, finalArp: .7, finalAnswers: true, verseArp: true, verseSoft: .9, clearReplies: true,
     // (the basses, stabs and kicks here miss each other by a sixteenth)
     // (the first two lines: chords a sixteenth beside the tune all through a chorus, never with it: at this pace that is a stumble)
     avoid: [['lof-h5b', 'lof-c1'], ['lof-h5b', 'lof-c2'], ['lof-h8c', 'lof-c5'], ['lof-h8d', 'lof-c5'], ['lof-h8d', 'lof-c8'], ['lof-h1b', 'lof-c7'], ['lof-h1b', 'lof-c8'], ['lof-h12a', 'lof-c2'], ['lof-h12b', 'lof-c2'],
@@ -562,7 +562,7 @@ studioLibrary.lofi =
     pockets: [
         // the plain nod: the second kick late, and one more on the way to three
         { id: 'lof-p1', feel: ['easy', 'tender'],
-          intro:  { perc: 'x...........o...|......o.........', hat: '..o...o...o...o.', kick: 'X.........x.....', snare: '....x.......x...' },
+          intro:  { perc: 'x...........o...|......o.........', hat: '..o...o...o...o.', kick: 'X.........x.....' },
           verse:  { kick: 'X.........x.....|X......x..x.....', snare: '....X.......X...', hat: 'x.o.x.o.x.o.x...', perc: 'x...........o...|......o.........' },
           verse2: { kick: 'X......o..x.....|X......x..x.....|X......o..x.....|X..o...x..x.....', snare: '....X.......X...|....X.......X...|....X.......X...|....X.......X..o', hat: 'x.oox.o.x.oox.o.', perc: '..........o.....|......o.........' },
           chorus: { kick: 'X......o..x.....|X..o..x...x.....', snare: '....X.......X...|....X....o..X..o', hat: 'x.o.x.oox.o.x.o.', perc: 'x...........o...|......o.........' },
@@ -610,7 +610,7 @@ studioLibrary.lofi =
           again:  { kick: 'X..x...x..x.....|X..x......x...o.', snare: '....X..o....X...|....X.....o.X...' } },
         // the floating bar: every second bar the one is left to the bass
         { id: 'lof-p5', feel: ['easy', 'late'],
-          intro:  { perc: '..o.........o...', hat: 'x...x...x...x.o.', kick: 'X..........x....', snare: '....x...........' },
+          intro:  { perc: '..o.........o...', hat: 'x...x...x...x.o.', kick: 'X..........x....' },
           verse:  { kick: 'X..........x....|x.........x.....', snare: '....X.......X...', hat: 'x...x...x...x.o.', perc: '..o.........o...' },
           verse2: { kick: 'X......x..x.....|x.....x...x.....', snare: '....X.......X...|....X.......X...|....X.......X...|....X.....o.X...', hat: 'x.o.x...x.o.x.o.', perc: '..o.........o...|..o...o.........' },
           chorus: { kick: 'X......x..x.....|x.....x...x...o.', snare: '....X.......X...|....X.....o.X...', hat: 'x.o.x...x.o.x.oo', perc: '..o.........o...' },
@@ -622,7 +622,7 @@ studioLibrary.lofi =
           again:  { kick: 'X......x..x...o.|..x...x...x...o.', snare: '....X.....o.X...|....X.......X..o' } },
         // hats only on the offbeats, the kick close together round three
         { id: 'lof-p6', feel: ['tender', 'easy'],
-          intro:  { perc: '........x.......', hat: '..x...x...x...x.', kick: 'X.......x.......', snare: '............o...' },
+          intro:  { perc: '........x.......', hat: '..x...x...x...x.', kick: 'X.......x.......' },
           verse:  { kick: 'X.......x.x.....|X......xx.......', snare: '....X.......X...', hat: '..x...x...x...x.', perc: '........x.......|....o...........' },
           verse2: { kick: 'X.......x.x.....|X.....o.x.......', snare: '....X.......X...|....X.......X.o.', hat: '..x..ox...x...x.', perc: '........x.......|....o.........o.' },
           chorus: { kick: 'X.......x.x.....|X......xx.....o.', snare: '....X.......X...|....X.......X.o.', hat: '..x..ox...x..ox.', perc: '........x.......|....o...........' },

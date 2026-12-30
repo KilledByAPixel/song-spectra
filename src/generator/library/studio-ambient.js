@@ -15,7 +15,6 @@ const ambientStride = '1! - - - - - - - 3 - - - - - - - | 5 - - - - - - - 3 - - 
 studioLibrary.ambient =
 {
     bpm: [62, 82], swing: 0,
-    keys: { major: [-5, -4, -3, -2, -1, 0, 1, 2, 3], minor: [-6, -5, -4, -3, -2, -1, 0, 1, 2], dorian: [-5, -4, -3, -2, -1, 0, 1, 2] },
     registers: { chords: [-8, 10, 1, 60], wide: [-8, 14, 4, 60, -6], high: [-8, 16, 3, 30, 1.5, true], arp: [-1, 22], bass: [-29, -9], lead: [7, 21, 14] },
     home: { minor: 'i7', major: 'Iadd9' }, touch: .1, peakName: 'chorus', fade: true, endings: ['fade', 'hold', 'run'], tie: true, arpRuns: true, inPlace: true, secondHeld: true, pull: null, arpUnder: 2, verseArp: true, callBack: true, grooveShare: 0,
     gains: { intro: [.86, .86], break: [.82, .88] },
