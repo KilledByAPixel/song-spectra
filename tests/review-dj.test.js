@@ -306,3 +306,31 @@ test('a phone call: the sound comes back by itself, or at the next touch, but no
     s.change('running'), await s.settle();
     assert.equal(s.context.state, 'suspended', 'a pause outlasts it');
 });
+
+test('in one style, no song has the chords or the tune of the songs just before it', () =>
+{
+    for (const style of ['techno', 'piano', 'synthwave'])
+    {
+        const s = stage({ styles: [style], generate: true, rng: seeded(11) }), played = [];
+        s.dj.start();
+        while (played.length < 40)
+        {
+            s.loads.forEach(m => m.ready || m.whole());
+            s.dj.state.now ? s.dj.skip() : 0;
+            s.pass(.2);
+            const { now } = s.dj.state;
+            now && played.at(-1) != now.song && played.push(now.song);
+        }
+        const again = key => played.filter((x, i) => i && x.edit.draws[key] !== undefined && x.edit.draws[key] === played[i - 1].edit.draws[key]).length;
+        assert.deepEqual([again('sLoop'), again('sHook')], [0, 0], style + ': chords, tunes heard twice running');
+    }
+});
+
+test('a song drawn ahead counts as heard only while it is still to come', () =>
+{
+    const s = started({ styles: ['techno'] }), { now, next, later } = s.dj.state, ids = list => list.map(e => e.song.edit.draws.id);
+    assert.deepEqual(later.at(-1).song.heard.map(d => d.id), ids([now, next, later[0]]));
+    // (one let go, as when its style is switched off)
+    s.dj.drop(later.shift()), s.dj.fill();
+    assert.deepEqual(s.dj.state.later.at(-1).song.heard.map(d => d.id), ids([now, next, s.dj.state.later[0]]));
+});

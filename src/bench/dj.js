@@ -35,9 +35,11 @@ const laterCount = 2;
 const leaving = []; // songs fading out: each stops when the audio clock passes its stopAt
 const trails = []; // songs stopped whose last notes are still scrolling off the screen
 // the choices of each style's last twelve songs that played, so its next one brings another tune and another opening
-// (generateFresh; handOver adds to it: a song that was drawn but never started does not count)
+// (generateFresh; handOver adds to it). The songs drawn ahead come before the next one too, so they count as long as they are
+// still to come: one let go never does
 const heardDraws = {};
-const freshSong = style => generateFresh(style, {}, heardDraws[style] || []);
+const freshSong = style => generateFresh(style, {}, [...heardDraws[style] || [],
+    ...[next, ...later].filter(e => e && e.style == style && e.song && !e.dropped).map(e => e.song.edit.draws)]);
 
 // a part's colour by its instrument type
 const typeHue = { kick: 0, snare: 28, clap: 35, hat: 52, shaker: 60, cymbal: 70, crackle: 80, tom: 15, perc: 90,
