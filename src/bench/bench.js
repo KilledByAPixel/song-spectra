@@ -890,7 +890,7 @@ function auditionStop()
     ++audition.token;
     audition.source && (audition.source.onended = null, audition.source.stop(), audition.source.disconnect());
     audition.source = null;
-    document.querySelectorAll('[data-audition].on').forEach(b => b.classList.remove('on'));
+    document.querySelectorAll('[data-audition].on, [data-modplay].on').forEach(b => b.classList.remove('on'));
 }
 
 // the instrument's notes: [pitch in semitones from A3, seconds from the start, length in seconds, velocity]

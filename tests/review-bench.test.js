@@ -124,6 +124,34 @@ test('Undo after the moved song has taken over: it goes back with its section', 
     assert.equal(benchShift({ beat: 20, shifted: 24, playing: a, was: b, next: song(b.order) }), 24);
 });
 
+test("a module's sounds can be heard again and again", () =>
+{
+    const button = data =>
+    {
+        const on = new Set;
+        return { data, classList: { add: c => on.add(c), remove: c => on.delete(c), contains: c => on.has(c) } };
+    };
+    const play = button('data-modplay'), row = button('data-audition'), started = [], node = () => ({ connect() {}, disconnect() {}, start() { started.push(this); }, stop() {}, playbackRate: {}, gain: { setValueAtTime() {}, linearRampToValueAtTime() {} } });
+    const { ownHear, auditionStop } = bench(['auditionStop', 'ownHear'], {
+        audition: { token: 0, source: null },
+        ownModule: { sounds: [{ zones: [{ data: new Int16Array(100).fill(9000), rate: 8000 }] }] },
+        context: { currentTime: 0, resume() {}, createBuffer: () => ({ sampleRate: 8000, copyToChannel() {} }), createBufferSource: node, createGain: node }, master: {},
+        // (what a selector finds: the buttons it names that are lit)
+        document: { querySelectorAll: s => [play, row].filter(b => s.includes(`[${b.data}].on`) && b.classList.contains('on')) },
+    });
+    const lit = () => play.classList.contains('on');
+    ownHear(0, play);
+    assert(lit() && started.length == 1);
+    started[0].onended();
+    assert(!lit(), 'its light goes out with the sound');
+    ownHear(0, play);
+    assert(lit() && started.length == 2, 'pressed again, it is heard again');
+    ownHear(0, play);
+    assert(!lit() && started.length == 2, 'pressed while it sounds, it stops');
+    ownHear(0, play), row.classList.add('on'), auditionStop();
+    assert(!lit() && !row.classList.contains('on'));
+});
+
 // a page's own scripts, in the order it loads them
 const scripts = page => [...read(page).matchAll(/<script src="?([^">\s]+)/g)].map(m => m[1]);
 test('dj.html loads the built player, the built generator and then every DJ file, each once', () =>
