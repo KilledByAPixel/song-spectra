@@ -748,15 +748,15 @@ studioLibrary.techno =
 
     intros: [
         // the kick, the stab closed right down, then hats and bass
-        { id: 'tec-i1', enter: { kick: 0, chords: 0, hat: 0, bass: 4, perc: 6 }, chords: 'chorus', bass: 'verse', open: ['chords'], from: .3 },
+        { id: 'tec-i1', enter: { kick: 0, chords: 0, hat: 1, bass: 2, perc: 3 }, chords: 'chorus', bass: 'verse', open: ['chords'], from: .3 },
         // the bass figure alone with the tick, then the floor under it
-        { id: 'tec-i2', mark: true, enter: { bass: 0, hat: 0, kick: 2, perc: 4, chords: 2 }, bass: 'chorus', chords: 'verse', open: ['bass'], from: .5 },
-        // hats and stabs with no floor under them, until the fifth bar
-        { id: 'tec-i5', mark: true, enter: { chords: 0, hat: 0, perc: 2, kick: 4, bass: 4 }, chords: 'chorus', bass: 'verse', drums: 'verse', open: ['chords'], from: .35 },
+        { id: 'tec-i2', mark: true, enter: { bass: 0, hat: 0, kick: 2, chords: 2, perc: 3 }, bass: 'chorus', chords: 'verse', open: ['bass'], from: .5 },
+        // hats and stabs with no floor under them, until the third bar
+        { id: 'tec-i5', mark: true, enter: { chords: 0, hat: 0, perc: 1, kick: 2, bass: 2 }, chords: 'chorus', bass: 'verse', drums: 'verse', open: ['chords'], from: .35 },
         // part of the riff, far away and coming nearer (lead: the line of the hook it says; the verse after it says the next)
-        { id: 'tec-i3', mark: true, lead: 'verse', enter: { lead: 0, kick: 0, hat: 2, bass: 4, perc: 6 }, bass: 'verse', open: ['lead'], from: .3 },
-        // the second riff and the drums
-        { id: 'tec-i4', mark: true, enter: { arp: 0, hat: 0, perc: 2, kick: 4, bass: 4 }, bass: 'verse', open: ['arp'], from: .4 },
+        { id: 'tec-i3', mark: true, lead: 'verse', enter: { lead: 0, kick: 0, hat: 1, bass: 2, perc: 3 }, bass: 'verse', open: ['lead'], from: .3 },
+        // the second riff and the tick, the kick under it halfway, and the bass a bar later
+        { id: 'tec-i4', mark: true, enter: { arp: 0, hat: 0, perc: 1, kick: 2, bass: 3 }, bass: 'verse', open: ['arp'], from: .4 },
         // (three that begin with what none of those do: no pitch, no stroke, no floor)
         // the tops of the kit alone, clap and all, and in the third bar the floor and the bass together
         { id: 'tec-i6', enter: { snare: 0, hat: 0, perc: 0, kick: 2, bass: 2, arp: 3 }, drums: 'chorus', bass: 'verse' },
@@ -880,7 +880,7 @@ studioLibrary.techno =
             ['groove', 8, { with: 'kick snare hat perc bass lead chords', enter: { perc: 2, snare: 4, chords: 4 }, filter: { lead: [.4, .9], chords: [.4, .8] } }],
             ['drop', 8, { with: 'kick snare hat perc bass lead chords arp', play: 'chorus', filter: { arp: [.5, .7] } }],
             ['break', 4, { with: 'bass hat perc arp fill', play: 'chorus', filter: { bass: [1, .6], arp: [.7, .5] } }],
-            ['drop', 8, { with: 'kick snare hat perc bass lead chords arp', play: 'chorus', over: 'last', tune: 'last', filter: { arp: [.7, .8] } }],
+            ['drop', 8, { with: 'kick snare hat perc bass lead chords arp', play: 'chorus', over: 'last', filter: { arp: [.7, .8] } }],
             ['groove', 4, { with: 'kick snare hat perc bass lead chords arp', enter: { arp: 2 }, filter: { lead: [.9, .4], chords: [1, .5], arp: [.6, .8] } }],
             ['break', 8],
             ['drop', 8, { with: 'kick snare hat perc bass lead chords arp', play: 'chorus', over: 'last', filter: { arp: [.8, 1] } }],

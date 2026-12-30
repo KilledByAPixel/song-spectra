@@ -778,10 +778,10 @@ studioLibrary.lofi =
 
     intros: [
         { id: 'lof-i1', mark: true, enter: { chords: 0, perc: 0, hat: 0, bass: 1 }, chords: 'verse', open: ['chords'], from: .6 },              // the hand alone, then the bass under it
-        { id: 'lof-i2', mark: true, enter: { chords: 0, bass: 0, perc: 0, hat: 2, kick: 2 }, chords: 'chorus', bass: 'verse' },          // chords and bass, no snare
+        { id: 'lof-i2', mark: true, enter: { chords: 0, bass: 0, perc: 0, hat: 1, kick: 1 }, chords: 'chorus', bass: 'verse' },          // chords and bass, then the kick and the hat, no snare
         { id: 'lof-i3', enter: { kick: 0, snare: 0, hat: 0, perc: 0, chords: 1, bass: 1 }, drums: 'verse', chords: 'hold', bass: 'hold' }, // a bar of drums
-        { id: 'lof-i4', mark: true, enter: { chords: 0, arp: 0, perc: 1, bass: 2 }, chords: 'hold', bass: 'verse', open: ['chords'], from: .5 }, // held chords and the kalimba
-        { id: 'lof-i5', mark: true, enter: { lead: 0, chords: 0, perc: 0, hat: 2 }, chords: 'hold' },                                     // the tune at once, over held chords
+        { id: 'lof-i4', mark: true, enter: { chords: 0, arp: 0, perc: 1, bass: 1 }, chords: 'hold', bass: 'verse', open: ['chords'], from: .5 }, // held chords and the kalimba, then the bass
+        { id: 'lof-i5', mark: true, enter: { lead: 0, chords: 0, perc: 0, hat: 1 }, chords: 'hold' },                                     // the tune at once, over held chords; the hat in the second bar
         { id: 'lof-i6', enter: { kick: 0, bass: 0, hat: 1, snare: 1 }, drums: 'verse', bass: 'verse' },                      // the bass and the kick by themselves, and in the second bar the snare and the hat; the hand waits for the verse
         { id: 'lof-i7', enter: { lead: 0, kick: 0, snare: 0, hat: 0, bass: 0, chords: 0 }, lead: 'verse', drums: 'verse', bass: 'hold', chords: 'hold' }, // the verse's words hummed over the beat and one held chord a bar; the bass waits, and the verse then says its other words
         { id: 'lof-i8', enter: { arp: 0, bass: 0, kick: 0, hat: 0, chords: 0, snare: 1 }, bass: 'hold', chords: 'verse', drums: 'verse' }, // the thumb piano high over one low note and a soft kick, the hand between them; the snare comes in with the second bar

@@ -53,3 +53,48 @@ test('Space puts both hands of a piano in the same room, and leaves a band\'s lo
                 assert.strictEqual(P.repin(song, { space }).instruments[i].reverb, song.instruments[i].reverb);
     }
 });
+
+// a part's onsets in a section of the order, as [step from the section's start, pitch from the key]
+const partIn = (song, position, inst) =>
+{
+    const v = P.songValidate(song), l = P.songLayout(v), from = l.sections.slice(0, position).reduce((n, x) => n + v.sections[x.section].bars*l.barSteps, 0);
+    return l.notes.filter(n => n.inst == inst && n.position == position).map(n => [n.step - from, Math.round(n.pitch - v.key)]);
+};
+
+test('Techno keeps the tune\'s last words and its lifts for the last drop', () =>
+{
+    const lib = P.studioLibrary.techno;
+    for (const f of lib.forms)
+        for (const [kind, , own] of f.sections)
+            kind == 'final' || own && assert.ok(own.play != 'lift' && !['last', 'second'].includes(own.tune), f.id + ': a ' + kind + ' says the last drop\'s words');
+    for (const hook of lib.hooks.filter(h => h.last && h.strategy != 'groove').slice(0, 8))
+    {
+        const made = P.generate('techno', {}, seeded(9)), draws = { ...made.edit.draws, sLoop: hook.loops[0], sHook: hook.id, sForm: 'halves', scale: lib.loops.find(l => l.id == hook.loops[0]).mode };
+        const song = P.musicStyles.techno.build(draws, {}), drops = song.sections.map((s, i) => s.name == 'drop' ? i : -1).filter(i => i >= 0), tunes = drops.map(i => JSON.stringify(partIn(song, i, 5)));
+        assert.ok(tunes.slice(0, -1).every(x => x != tunes[tunes.length - 1]), hook.id + ': the last drop\'s tune was heard before it');
+    }
+});
+
+test('every part an opening of Techno or Lo-fi names comes in before the opening ends', () =>
+{
+    const slots = { kick: 0, snare: 1, hat: 2, perc: 3, bass: 4, lead: 5, chords: 6, arp: 7 };
+    for (const style of ['techno', 'lofi'])
+    {
+        const lib = P.studioLibrary[style], forms = lib.forms.filter(f => f.sections[0][0] == 'intro' && !f.sections[0][2]);
+        for (const intro of lib.intros)
+            for (const form of forms.filter(f => !lib.avoid.some(p => p.includes(f.id) && p.includes(intro.id))))
+            {
+                const bars = form.sections[0][1];
+                for (const [part, bar] of Object.entries(intro.enter))
+                    assert.ok(bar < bars, `${intro.id} in ${form.id}: its ${part} waits for bar ${bar + 1} of ${bars}`);
+            }
+        // (and they are heard to, but where the opening's last bar is a way into a chorus, which may take them out again)
+        for (const song of songs(style, 30, 1500))
+        {
+            const d = song.edit.draws, form = lib.forms.find(f => f.id == d.sForm), intro = lib.intros.find(i => i.id == d.sIntro);
+            if (forms.includes(form) && !/chorus|drop/.test(form.sections[1][0]))
+                for (const part of ['kick', 'bass'])
+                    intro.enter[part] === undefined || lib.pockets.find(p => p.id == d.sPocket).verse[part] === undefined && part == 'kick' || assert.ok(partIn(song, 0, slots[part]).length, `${style} ${d.sIntro}: no ${part}`);
+        }
+    }
+});
