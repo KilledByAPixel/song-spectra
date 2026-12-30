@@ -608,7 +608,7 @@ studioLibrary.lofi =
           fill2:  { kick: 'X..x............', snare: '....X..o....x..o', hat: 'o.x.o.x.........' },
           turn:   { kick: 'X..x......x.....', snare: '....X..o....X...', hat: 'o.x.o.x.o.x.....' },
           again:  { kick: 'X..x...x..x.....|X..x......x...o.', snare: '....X..o....X...|....X.....o.X...' } },
-        // the floating bar: every second bar the one is left to the bass
+        // the floating bar: every second bar the kick only touches the one, and in a middle chorus it leaves it to the bass
         { id: 'lof-p5', feel: ['easy', 'late'],
           intro:  { perc: '..o.........o...', hat: 'x...x...x...x.o.', kick: 'X..........x....' },
           verse:  { kick: 'X..........x....|x.........x.....', snare: '....X.......X...', hat: 'x...x...x...x.o.', perc: '..o.........o...' },
@@ -783,7 +783,7 @@ studioLibrary.lofi =
         { id: 'lof-i4', mark: true, enter: { chords: 0, arp: 0, perc: 1, bass: 1 }, chords: 'hold', bass: 'verse', open: ['chords'], from: .5 }, // held chords and the kalimba, then the bass
         { id: 'lof-i5', mark: true, enter: { lead: 0, chords: 0, perc: 0, hat: 1 }, chords: 'hold' },                                     // the tune at once, over held chords; the hat in the second bar
         { id: 'lof-i6', enter: { kick: 0, bass: 0, hat: 1, snare: 1 }, drums: 'verse', bass: 'verse' },                      // the bass and the kick by themselves, and in the second bar the snare and the hat; the hand waits for the verse
-        { id: 'lof-i7', enter: { lead: 0, kick: 0, snare: 0, hat: 0, bass: 0, chords: 0 }, lead: 'verse', drums: 'verse', bass: 'hold', chords: 'hold' }, // the verse's words hummed over the beat and one held chord a bar; the bass waits, and the verse then says its other words
+        { id: 'lof-i7', enter: { lead: 0, kick: 0, snare: 0, hat: 0, bass: 0, chords: 0 }, lead: 'verse', drums: 'verse', bass: 'hold', chords: 'hold' }, // the verse's words hummed over the beat, one held chord and one held low note a bar, and the verse then says its other words
         { id: 'lof-i8', enter: { arp: 0, bass: 0, kick: 0, hat: 0, chords: 0, snare: 1 }, bass: 'hold', chords: 'verse', drums: 'verse' }, // the thumb piano high over one low note and a soft kick, the hand between them; the snare comes in with the second bar
     ],
 

@@ -6,16 +6,19 @@
 // A style (styles.js) is in musicStyles (tables.js) as
 //   { name, parts: { part: (rng, draws) => choices, ..., form }, partInstruments: { part: [indices] },
 //     rows: [[name, [indices], colour]] and palettes (for the bench), euclidRows (rows a Euclid
-//     dial may set), voices (musicVoiceCap), draw(pinned, rng), settle(draws), build(draws, pinned) }
+//     dial may set), voices (musicVoiceCap), draw(pinned, rng), settle(draws),
+//     freshen(draws, heard, rng), build(draws, pinned) }
 // draw makes the choices, a plain object; a part function makes the choices of one part
 // only; build turns choices into a song. Every verb here draws some choices again and
-// builds again, and returns a new song: the song it was given is never changed.
+// builds again, and returns a new song: the song it was given is never changed. (freshen
+// swaps what the last songs have just played: generateFresh. setArrange alone builds nothing.)
 //
 // The choices ride in the song as song.edit = {style, pinned, draws}, which the player
 // ignores. A song without them (hand-written, or from elsewhere) plays, but the verbs
 // cannot work on it.
 //
-// pinned: settings the person has fixed: {bpm, key, scale (a name from musicScales)}.
+// pinned: settings the person has fixed, any of {bpm, key, scale (a name from musicScales),
+//     move (how much the sound moves, studio-moves.js), space, swing (musicFeel): 0, 1 or 2}.
 // rng: a function returning 0 up to 1 (Math.random in the tool, a seeded one in tests).
 //
 // Called from: the bench, and games that want endless new music.
@@ -147,7 +150,7 @@ function musicOwn(song, own)
 
 // THE PERSON'S OWN SPACE AND SWING (overnight 24; pinned.space and pinned.swing: 0, 1 or 2, none as the song was made).
 // space: how much of every part but the kick and the bass goes to the echo and the reverb: dry (a fifth), as made, roomy (a part sent little goes up more
-// than one that swims already, so that every style gets about as much more room: tools/studio/space-wet.js).
+// than one that swims already, so that every style gets about as much more room, by measurement).
 // swing: straight; light, as the song was made where it was made to swing; heavy. (In steps, as song.swing: every second step comes so much later)
 const musicSpaces = [x => x*.2, x => x, x => 1 - (1 - x)**2.7], musicSwings = made => [0, made >= .04 ? made : .12, Math.min(.3, Math.max(.22, made + .1))];
 function musicFeel(song, { space, swing })

@@ -33,7 +33,7 @@
 //
 // ONE MOVING LINE AT A TIME: in a bar where the lead sounds the arp plays its thin pattern; it
 // runs only where the lead rests. Where the second voice plays, the arp rests altogether
-// (generate.js musicVoiceCap allows one extra line a section).
+// (generate.js musicVoiceCap allows one extra line a section), but in the last chorus of a style that asks for both (finalArp).
 //
 // THE CHOICES ride in the draws as plain keys (sLoop, sHook, ...) with studio: 1, so every verb
 // of generate.js works on them. A choice that no longer fits (a new key's scale moved the song to
@@ -545,7 +545,7 @@ function studioInstruments(d, palette)
             return { type: 'none', vol: 0 };
         // (peak: the bass keeps the ring of its filter, which is part of its sound; the others have none unless the set says so)
         const { level, ...rest } = s, inst = { ...(i == 4 ? { peak: 1 } : {}), ...musicClone(rest), knobs: (d.knobs && d.knobs[i]) || s.knobs.slice(), voiceRev: d.voiceRev || 2 };
-        (level ?? 1) != 1 && (inst.trim = level); // (each sound's own level, set by ear and meter: tools/studio/levels.js)
+        (level ?? 1) != 1 && (inst.trim = level); // (each sound's own level, set by ear and meter)
         // (a closed hat cuts an open one's ring short, as on a real kit)
         inst.type == 'ahat' && (inst.chokeGroup = 1);
         return inst;

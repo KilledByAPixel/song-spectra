@@ -578,7 +578,8 @@ studioLibrary.dnb =
                 + '. . . . . . . . . . . . . . . . | . . . . . . . . . . 6 - 4 - - - | . . . . . . . . . . . . . . . . | . . . . 6 - - - - - - - - - - -' },
     ],
 
-    // two and four are the snare's (steps 5 and 13; only dnb-p7's verses are in half time); round them, ghosts, and a kick that is never the same two bars running.
+    // two and four are the snare's (steps 5 and 13; only dnb-p7's verses are in half time), though a drop's fourth bar may throw its last one a step or two early or late;
+    // round them, ghosts, and a kick that is seldom the same two bars running.
     // fills: a roll or a cut, no toms
     pockets: [
         // the two-step: a kick on the one and one before four, and in every other bar a third that trips into it
@@ -741,7 +742,7 @@ studioLibrary.dnb =
           again:  '1! - - . . . 1 - 1 . 5 - - . 1 . | . . 1 - . . 1^! - 7 . 5 - - . . . | 1! - - . . . 1 - 1 . 5 - - . 1 . | . . . . 5 - 7 - . . 1^! - 5 - 3 -',
           third:  '1! - - . . . 1 - - . 1 - . . 5 - | 1^! - . . 7 - . . 5 - 7 - . . 1 - | 1! - - . . . 1 - - . 1 - . . 5 - | . . 1^! - . . 7 - 5 - . . 3 - 1 -',
           lift:   '1! - - . . . 1 - - - . . 1^! - 7 - | . . 5 - 5 - . . 1 - - - - - . . | 1! - - . . . 1 - - - . . 1^! - 7 - | . . 5 - 7 - . . 1^! - 7 - 5 - - .' },
-        // deep and slow: a long root and two notes that turn it round, then a bar with nothing on the one
+        // deep and slow: a long root and two notes that turn it round, then a bar that comes in after the one (the first verse and the last drop touch it)
         { id: 'dnb-b3', feel: ['dream', 'roller'],
           verse:  '1! - - - - - - - . . 5 - - . . . | 1 - - - - . . . . . 3 - 1 - - .',
           verse2: '1! - - - - - - - . . 3 - 5 - - . | . . 1 - - - - - . . 5 - 1 - - .',

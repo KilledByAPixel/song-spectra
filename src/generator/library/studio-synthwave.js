@@ -769,7 +769,7 @@ studioLibrary.synthwave =
           chorus: '1! . 1 . . 1^! . 1 . . 1 . 7 . 5 . | 1! . 1 . . 1^! . 1 . . 1 1 . . 1^ . | 1! . 1 . . 1^! . 1 . . 1 . 1^ . 5 . | 1! . 1 . . 1^! . 1 . 1 . 1 3 . 5 .',
           lift:   '1! . 1 . 1 1^! . 1 . 1 1 . 7 . 5 . | 1! . 1 . 1 1^! . 1 . 1 1 . 7 . 5 . | 1! . 1 . 1 1^! . 1 . 1 1 . 1^ . 5 . | 1! . 1 . 1 1^! . 1 . 1 1^ . 7 . 5 3',
           again: '1! . 1 . . 1^! . 1 . . 1 . 7 . 5 . | 1! . 1 . . 1^! . 7 . . 5 . 7 . 1^ . | 1! . 1 . . 1^! . 1 . . 1 . 5 . 7 . | 1! . 1 . . 1^! . 5 . . 3 . 5 . 1^ .' },
-        // off the beat: the kick has one, the bass has everything after it
+        // off the beat: it says the one with the kick, and then keeps to what comes after each beat
         { id: 'syn-b6', feel: ['bright', 'drive', 'dream'],
           verse:  '1! . . . . . 1 . . . 1 . . . 1^ . | 1! . . . . . 1 . . . 1 . . 1 1^ .',
           verse2: '1! . . . 1^ . 1 . . . 1 . 1^ . . . | 1! . . . 1^ . 1 . . . 1 . 5 . 1^ . | 1! . . . 1^ . 1 . . . 1 . 1^ . . . | 1! . . . 1^ . 1 . . . 5 . . 3 5 .',
@@ -868,7 +868,7 @@ studioLibrary.synthwave =
         { id: 'syn-i6', enter: { lead: 0, bass: 0, hat: 1, kick: 2, snare: 2, chords: 2 }, drums: 'verse', bass: 'verse', chords: 'verse' },
         // the whole kit and the chorus's chords at once, wide open, over one held low note a bar; the arp drops in at the third bar
         { id: 'syn-i7', enter: { kick: 0, snare: 0, hat: 0, perc: 0, chords: 0, bass: 0, arp: 2 }, drums: 'verse2', chords: 'chorus', bass: 'hold' },
-        // the chorus's backbeat, clap and hats under one held chord; the kick and the arp in the second bar, the bass riff in the third
+        // the chorus's backbeat, clap and hats under one held chord; the kick and the bass riff in the second bar, the arp in the third
         { id: 'syn-i8', enter: { chords: 0, snare: 0, hat: 0, perc: 0, kick: 1, arp: 2, bass: 1 }, drums: 'chorus', bass: 'chorus', chords: 'hold' },
     ],
 

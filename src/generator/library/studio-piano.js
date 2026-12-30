@@ -3,7 +3,7 @@
 // Piano's layers (run 17; the format is in studio.js). One pianist, two hands, no drums: the bass is the left hand's rolling
 // line, the chords are the inner notes between the hands, the lead is the tune, the arp a word or two in the holes the tune
 // leaves, and the second voice is the right hand's own, kept for the last chorus. The verse is spoken low and the chorus sung
-// a third to a fifth higher; the break is a few notes over one held bass; the last chorus stands on other chords.
+// higher, mostly a third to a fifth; the break is a bridge of the tune's own over a barer left hand; the last chorus stands on other chords.
 //
 // The feels: song is a ballad, rain rolls in eighths, night is slow with rich chords, walk has a light step. A loop has its own
 // tempos (bpm), so the tempo belongs to the feel. Every tune is written on the notes its chords allow, over the loop and over

@@ -1,13 +1,13 @@
 'use strict';
 
 // Jazz-hop's layers (run 17; the format is in studio.js). A crisp dry boom-bap, an upright bass that walks from chord to
-// chord, ii-V harmony, and a tune that asks for two bars and is answered: by its own second phrase, or by the piano or
-// kalimba in the gap it leaves.
+// chord, ii-V harmony, and a tune that asks for two bars and is answered: by its own second phrase, or by the piano, the
+// vibes or the marimba in the gap it leaves.
 studioLibrary.jazzhop =
 {
     bpm: [85, 98], swing: [.1, .17],
     registers: { chords: [-6, 11, 1], arp: [5, 21], bass: [-29, -9], lead: [8, 24, 15], second: [1, 17] },
-    // (the bass is never cut before a chorus: the drums stop, the hand lifts, and it walks in alone, or with the reply)
+    // (the bass walks into a chorus: the hand lifts and leaves it alone, or with the reply. Only the way called one stops it with the rest)
     home: { minor: 'i7', major: 'Imaj9' }, touch: .1, peakName: 'chorus', verseCutoff: .88,
     finalBare: 2, bareSung: true, inPlace: true, verseSoon: true, finalArp: .7, finalAnswers: true, replies: true, verseSoft: .9, grooveShare: 0,
     // (an opening on the tune wants a tune, and one that has not just been a chorus)

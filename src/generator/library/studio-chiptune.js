@@ -7,7 +7,7 @@ studioLibrary.chiptune =
 {
     bpm: [122, 162],
     keys: { major: [-2, 0, 1, 2, 3, 5], minor: [-2, 0, 1, 2, 3, 5], dorian: [-2, 0, 1, 2, 3, 5] }, // (0 is A)
-    // (the lead's middle is D5: a console lead sits higher, and was heard as harsh there)
+    // (the lead's middle is C#5: a console lead sits higher, and was heard as harsh there)
     registers: { chords: [-5, 12, 3], arp: [-5, 19], bass: [-28, -5], lead: [2, 26, 16], second: [-2, 22] },
     // (the arp is the harmony here: it runs in sixteenths under a chorus, and thins under a verse)
     home: { minor: 'i', major: 'I' }, touch: .07, peakName: 'chorus', verseCutoff: .85, openChords: true, arpUnder: 6, verseSoon: true, verseArp: true, verseSoft: .9, finalBare: 2, grooveShare: 0, inPlace: true,

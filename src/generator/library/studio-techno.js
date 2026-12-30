@@ -369,7 +369,7 @@ studioLibrary.techno =
           second: '. . . . . . . . . . . . . . . . | 1! . 3 . . 4 - - . . . . . . . . | . . . . . . . . . . . . . . . . | 2! . 4 . . 5 - - . . . . . . . . |'
                 + '. . . . . . . . . . . . . . . . | 4! . 5 . . 7 - - . . . . . . . . | . . . . . . . . . . . . . . . . | 6! . 1^ . . . . . . . . . . . . .' },
 
-        // ---- major (their arps are the two that keep to the chord: no fourth, no seventh)
+        // ---- major (each names the arps that go with it: most of them keep to the chord, with no fourth and no seventh)
         { id: 'tec-h25', loops: ['tec-l9', 'tec-l10'], arps: ['tec-a1', 'tec-a4', 'tec-a7'], strategy: 'cell', about: 'the major third, twice, in no hurry, and home: all of it off the beat, with the second as the way back in',
           verse: '. . 3! . . . 3 . . . . . . . . . | . . 3! . . . 3 . . 1 . . . . . . | . . 3! . . . 3 . . . . . . . . . | . . 5! . . . 3 . . 2 . . . . . . |'
                 + '. . 3! . . . 3 . . . . . . . . . | . . 3! . . . 3 . . 1 . . . . . . | . . 2! . . . 2 . . . . . . . . . | . . 2! . . . 1 . . 5_ . . . . . .',
@@ -428,7 +428,7 @@ studioLibrary.techno =
           second: '. . 1! . . 3 . . . . . . . . . . | . . 5! . . 3 . . . . . . . . . . | . . 1! . . 3 . . . . . . . . . . | . . 5! . . 2 . . . . . . . . . .' },
     ],
 
-    // the perc row is an open hat in most palettes and a tuned drum in some: no closed hat is written on its steps, which would cut it
+    // the perc row is an open hat in most palettes and a tuned drum in some. The next closed hat cuts an open one; one on its own step is struck with it and cuts nothing
     // (every pocket over the plain floor has something hard on the offbeats; `turn` is a drop's last bar before a quieter section)
     pockets: [
         // the plain floor: open hats on the offs, closed ones running round them

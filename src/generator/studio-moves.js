@@ -9,7 +9,7 @@
 //
 // How deep an opening goes is said by where a part's filter STARTS (0 to 1, player/effects.js effectFilterHz: .1 some 120 Hz,
 // .3 some 370 Hz), since the sounds' own filters differ. The tune carries most of a band's brightness: where it stays
-// open nobody hears the band open (tools/studio/depth.js), so it starts low too, and is open by the middle of the section.
+// open nobody hears the band open (measured), so it starts low too, and is open by the middle of the section.
 //
 // HOW MUCH (overnight 23): the person's own setting, pinned.move: 0 still, 1 as the style moves (also when there is none), 2
 // dramatic. The draw is the same at every amount: each choice is made with the style's own numbers first, and only then is what

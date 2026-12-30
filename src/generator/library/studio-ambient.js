@@ -2,7 +2,7 @@
 
 // Ambient's layers (run 17; the format is in studio.js). Slow events, one at a time, on lines of different lengths: a chord lasts
 // two bars, a bell figure three, so they keep meeting in new places. The tune is a phrase of a few long notes that comes
-// back. The parts join one by one to a single peak about two thirds in, and leave. No pullbacks, no drop, and an end that fades.
+// back. The parts join one by one to a single peak about two thirds in, and leave. No fills and no drop, and an end with no last stroke: it fades, is held, or runs down.
 //
 // Three melodic lines at most sound in a section (the style's own limit, styles.js lines: 3), so the bell figure and the bass
 // take turns under the tune: where the tune, the pads and the bass are together, it is the pads that move.
@@ -35,11 +35,11 @@ studioLibrary.ambient =
     ],
 
     // the feels: dawn is major and open, glass is bells and open fourths or a raised one, deep is minor and low, night is tender.
-    // top: what the top of the pads holds, the same for both bars of a chord (verse2Top: in a later verse, so its pads stand another way). The break's chords are the middle's one real turning;
-    // the peak's second half (last) puts the tune over other roots. climbTop: a top for the peak that only goes up (l4 has none: its tune lives where the climb would)
-    // A chord stays two bars on its root, and in its second bar one or two inner voices move while the rest hold (tie): in the first
-    // half of a song they mostly sigh (Imaj9 to I6), in the middle a chord opens late (IV9sus4 to IV9), in the peak they rise into
-    // the ninth. One pair in four stands still, or every bar would nod
+    // top: what the top of the pads holds, mostly the same for both bars of a chord (verse2Top: in a later verse, so its pads stand another way). The break's chords are the middle's one real turning;
+    // the peak's second half (last) puts the tune over other roots. climbTop: a top for the peak that never goes down (l4 and l10 have none: their tunes live where the climb would)
+    // A chord stays two bars on its root, or nearly always, and in its second bar one or two inner voices move while the rest hold (tie): in the
+    // first half of a song they sigh (Imaj9 to I6) about as often as they open, in the middle a chord may open late (IV9sus4 to IV9), in the peak
+    // they mostly rise into the ninth. One pair in four stands still, or every bar would nod
     loops: [
         // the top climbs to the fifth and leans on the flat seventh's light; the break waits on the second and the third, and the fifth is kept for the end
         { id: 'amb-l1', mode: 'major', feel: ['dawn', 'l1'], keys: [0, 1, 2, 3], chords: ['Imaj9', 'I6', 'IVmaj9', 'IVmaj9', 'vi11', 'vi7', 'bVIImaj7', 'bVIImaj9'], top: '2 1 5 5 5 5 4 4', verse2Top: '5 5 6 5 3 3 4 4',
@@ -96,7 +96,7 @@ studioLibrary.ambient =
     // verse2: the call with one thing changed, a turn or a step filled in, so that its return is not a copy; and an answer of its own.
     // last: the call over other roots, an answer that reaches further than it has, and then the song's highest words.
     // echo: what another voice says in the gaps of the first verse, late, soft and from further down, as if across water.
-    // farewell: two bars over the loop's second root, the call once more, turned so that home is the next step: the last thing the tune says in four forms (tide, drift, ember, two-rooms).
+    // farewell: two bars over the loop's second root, the call once more, turned so that home is the next step: the last thing the tune says in seven forms (tide, horizon, aurora, drift, ember, two-rooms, hollow).
     // again: the middle's words, four bars over the break's own chords: the call's rhythm on other notes, or its notes over other roots)
     hooks: [
         // ---- Imaj9 | IVmaj9 | vi11 | bVIImaj7: the top climbs into the flat seventh
@@ -1009,15 +1009,11 @@ studioLibrary.ambient =
     ],
 
     // (a section names who plays: at most three lines. play: 'chorus' in an opening keeps the tune's first words for its first verse.
-    // The tune is there by the eighth bar and never away for much longer than that: in the middle it says its first phrase
-    // once more, over the chords it was written on, with the last chorus's chords (over: 'last') as the way back to them)
-    // In every middle it has words of its own (tune: 'again') over the break's chords, and after the peak it comes back changed: with
-    // the figure answering it, with a second voice under it, or said by another voice)
-    // (a section names who plays: at most three lines. play: 'chorus' in an opening keeps the tune's first words for its first verse.
-    // The tune is there by the fifth bar or soon after. In every middle it has words of its own (tune: 'again') over the break's chords. The last chorus
-    // pays off in one of four ways: the pads stand wide and high (wide: tide over one held note a chord, undertow, ember with no floor for its first two bars, hollow);
-    // the bass walks right through it (stride: rise, lantern, horizon); the top of the pads climbs from its first bar to its last (climb: aurora, mirror, two-rooms, drift);
-    // or the other voice, not the floor, joins the tune (shore). Twelve plans, and only one of them has two choruses together)
+    // The tune is there by the fifth bar or soon after. In nearly every middle it has words of its own (tune: 'again') over the break's chords, and after the peak it
+    // comes back changed: with the figure answering it, with a second voice under it, or said by another voice. The last chorus
+    // pays off in one of three ways: the pads stand wide and high (wide: tide over one held note a chord, undertow, ember with no floor for its first two bars, hollow);
+    // the bass walks right through it (stride: rise, lantern, horizon, shore); or the top of the pads climbs from its first bar to its last (climb: aurora, mirror, two-rooms, drift).
+    // Twelve plans, and only one of them has two choruses together)
     forms: [
         // the parts join one by one: pads, a few drops of bell, a floor, the tune; between the two choruses the floor goes and the figure gathers; then they leave
         { id: 'rise', sections: [

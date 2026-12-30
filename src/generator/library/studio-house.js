@@ -14,7 +14,7 @@ studioLibrary.house =
 
     // the feels: warm and deep are the classic room, dark the late one, bright the terrace, float the held and airy.
     // top: the riff the stabs sing, a chord a note
-    // (chorus: three loops that stood still have drops on chords of their own, from the sixth or the third; the last one comes home)
+    // (chorus: four loops that stood still have drops on chords of their own, from the sixth, the third or the fourth; the last drop comes home)
     loops: [
         { id: 'hou-l1', mode: 'dorian', feel: ['warm', 'deep'], chords: ['i7', 'i11', 'IV9', 'IV9'], top: '5 7 6 5', verse2Top: '3 4 5 3',
           chorus: ['IIImaj9', 'IV9', 'i7', 'i11', 'IIImaj9', 'IV9', 'i7', 'IV9'], chorusTop: '4 5 5 4 5 6 7 6',
@@ -591,7 +591,7 @@ studioLibrary.house =
                 + '. . . . . . . . . . . . . . . . | 7_ - - - 2 . 5_ - . . . . . . . . | . . . . . . . . . . . . . . . . | 6_ - - - 1 . 6_ - . . . . . . . .' },
     ],
 
-    // (an open hat, the perc row, is let ring to the closed hat after it: none is written on its own step)
+    // (an open hat, the perc row, rings to the next closed hat, which cuts it; one on its own step is struck with it and cuts nothing)
     // eight rooms: six over a kick on all four, told apart by where the open hat sits, what the closed hats count and how the kick
     // leads round, and two whose verses have another kick (p7, p8), so that the floor comes with the drop
     pockets: [
