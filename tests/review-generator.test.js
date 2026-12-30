@@ -253,3 +253,17 @@ test('a song whose own settings are damaged is told so in plain words', () =>
     far.edit.draws.arrange.order[1] = 99;
     assert.strictEqual(P.reroll(far, 'bass', seeded(3)).edit.draws.arrange, undefined);
 });
+
+test('no two tunes of a style say the same line', () =>
+{
+    for (const [style, lib] of Object.entries(P.studioLibrary))
+    {
+        const said = new Map;
+        for (const h of lib.hooks)
+            for (const [k, text] of Object.entries(h).filter(([k, x]) => typeof x == 'string' && x.includes('. .')))
+            {
+                const line = text.replace(/\s/g, '');
+                assert(!said.has(line) || said.get(line) == h.id, `${style}: ${h.id} ${k} is ${said.get(line)}'s`), said.set(line, h.id);
+            }
+    }
+});
