@@ -363,7 +363,7 @@ function bakeHeard(kind = 'keep', notes = JSON.stringify({ ...heard, edit: undef
             takeOver();
             baking = 0;
             mixed = { mix: m.mix, silence: m.silence, notes };
-            status((note ? note + ' · ' : '') + `baked in ${((performance.now() - bakeStarted)/1e3).toFixed(1)} s`);
+            status((note ? note + ' · ' : '') + `baked in ${((performance.now() - bakeStarted)/1e3).toFixed(1)} s` + (m.dropped ? ` · too much for one bake: ${m.dropped} notes left out` : ''));
             showFacts();
         }});
     baking = m;
