@@ -141,8 +141,8 @@ function songValidate(input)
         // beat (lo-fi's late snare); applied by layout.js
         if (typeof x.lag == 'number' && isFinite(x.lag) && x.lag)
             instrument.lag = number(x.lag, -40, 40, 0);
-        // overnight 3: a held note slides from the one it follows (bake.js, a voice that glides)
-        if (typeof x.glide == 'number' && x.glide > 0)
+        // overnight 3: a held note slides from the one it follows (bake.js; only on a voice that can, its type's glides)
+        if (typeof x.glide == 'number' && x.glide > 0 && (instrumentType(instrument.type) || {}).glides)
             instrument.glide = number(x.glide, 0, 1, 0);
         // overnight 3: a gated reverb on this instrument alone (effects.js effectGateSteps)
         if (typeof x.gate == 'number' && x.gate > 0)

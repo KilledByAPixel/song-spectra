@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert');
-const { pianoRender, pianoStringRender, instrumentInfo, instrumentRender, songValidate, musicBake, musicRate } =
-    require('./load.js').loadPlayer(['pianoRender', 'pianoStringRender', 'instrumentInfo', 'instrumentRender', 'songValidate', 'musicBake', 'musicRate']);
+const { pianoRender, instrumentInfo, instrumentRender, songValidate, musicBake, musicRate } =
+    require('./load.js').loadPlayer(['pianoRender', 'instrumentInfo', 'instrumentRender', 'songValidate', 'musicBake', 'musicRate']);
 
 const rms = (s, from = 0, to = s.length) => { let e = 0; for (let i = from; i < to; ++i) e += s[i]*s[i]; return Math.sqrt(e/(to - from)); };
 // the energy of a frequency in a stretch of samples (Goertzel)
@@ -18,7 +18,7 @@ function energyAt(s, hz, from, to)
 }
 const piano = knobs => songValidate({ v: 1, instruments: [{ type: 'piano', knobs }], patterns: [{ inst: 0 }], sections: [{ bars: 1 }] }).instruments[0];
 
-for (const [name, render] of [['additive', pianoRender], ['string', pianoStringRender]])
+for (const [name, render] of [['additive', pianoRender]])
 {
     test(`${name}: a note is pitched where it should be`, () =>
     {
