@@ -10,3 +10,4 @@ tools/.cache/
 .claude/worktrees/
 .claude/*.lock
 .claude/settings.local.json
+local/
