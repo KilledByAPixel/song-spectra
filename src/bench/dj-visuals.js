@@ -17,13 +17,12 @@
 //     since the last frame), sounding: [the same, for notes now sounding], chordChanged,
 //     chordHue (the hue of the chord now, from the pitch classes sounding just after its change:
 //     the layout's chordChanges are times only), energy (0..1, the section's, smoothed), entry,
-//     filter: { x, ring: the control (dj-filter.js); lp, hp: how far the highs are closed and the bass is cut, 0..1, smoothed. lp is the hand's or the
-//     song's own big build's, whichever is more } }
+//     filter: { x, ring: the control (dj-filter.js); lp, hp: how far the hand has closed the highs and cut the bass, 0..1, smoothed } }
 //   energy: the playing section's busyness against the song's others (notes a second and parts
 //   playing, from music.layout.sections and the notes), so a chorus or a drop is near 1.
 //
-// The filter shows in every visual (overnight 24, djLook): as the highs close the picture dims and blurs, and its light comes back as they open; as the
-// bass goes it thins out, hard and pale, and the kick's light goes with it.
+// The filter played by hand shows in every visual (djLook): as the highs close the picture dims and blurs, and its light comes back as they open; as the
+// bass goes it thins out, hard and pale, and the kick's light goes with it. A song's own sweeps and builds do not: blur nobody asked for looks like a fault.
 //
 // Auto visual (djAutoNext) takes the visuals that suit the song's style first (suits: [style...]), and still goes through them all before one comes again.
 //
@@ -283,17 +282,6 @@ function djFollow(entry, struck, sounding, gain)
     return { changed, energy, info, t };
 }
 
-// how far a song's own big build has closed its sound at a sample time, 0..1: its kick's filter, which nothing else moves (studio-moves.js studioBigBuild)
-function djBuild(entry, t)
-{
-    const layout = entry.layout, s = layout.sections.find(s => t >= s.start && t < s.end), auto = s && (entry.song.sections[s.section].auto || []).find(a => a.inst == 0 && a.param == 'cutoff');
-    if (!auto)
-        return 0;
-    const bar = (layout.stepAt(t) - layout.stepAt(s.start))/layout.barSteps, p = auto.points, j = p.findIndex(q => q[0] > bar), own = entry.song.instruments[0].cutoff ?? 1,
-        v = j < 0 ? p[p.length - 1][1] : !j ? p[0][1] : p[j - 1][1] + (p[j][1] - p[j - 1][1])*(bar - p[j - 1][0])/(p[j][0] - p[j - 1][0]);
-    return Math.max(0, Math.min(1, (own - v)/(own*.8)));
-}
-
 // the hue of the chord just begun: from the lowest pitched note sounding just after the change
 // (by its pitch class round the circle of fifths, so a change by a fifth is a small turn)
 function djChordHue(info, t, base)
@@ -329,7 +317,7 @@ function djState()
     analyser.getByteTimeDomainData(djWave);
 
     const struck = [], sounding = [];
-    let changed = false, energy = .35, entryNow = now, built = 0;
+    let changed = false, energy = .35, entryNow = now;
     if (now)
     {
         if (djS.entry != now)
@@ -338,7 +326,6 @@ function djState()
         if (followed)
         {
             energy = followed.energy;
-            built = djBuild(now, followed.t);
             if (followed.changed)
             {
                 changed = true;
@@ -361,7 +348,7 @@ function djState()
         bass += freq[i];
     // (the control's own middle is off: dj-filter.js's djFilterDead)
     const x = typeof djF == 'undefined' ? 0 : djF.x, u = Math.max(0, Math.abs(x) - .025)/.975, soon = 1 - Math.exp(-dt*14);
-    djS.lp += (Math.max(x < 0 ? u : 0, built) - djS.lp)*soon;
+    djS.lp += ((x < 0 ? u : 0) - djS.lp)*soon;
     djS.hp += ((x > 0 ? u : 0) - djS.hp)*soon;
     paused && (djS.kick = 0);
 
