@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Song Spectra Records</title>
+<meta name=description content="A record collection by bands that don't exist: 54 albums, their covers and their songs all made by code, in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://killedbyapixel.github.io/song-spectra/records.html">
+<meta property="og:site_name" content="Song Spectra">
+<meta property="og:title" content="Song Spectra Records: albums by bands that don't exist">
+<meta property="og:description" content="54 albums by made-up bands. Code makes the covers and the songs, in your browser. Finish an album and the band's next one arrives.">
+<meta property="og:image" content="https://killedbyapixel.github.io/song-spectra/preview-records.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Rows of record sleeves by made-up bands, each with its own cover art">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Song Spectra Records: albums by bands that don't exist">
+<meta name="twitter:description" content="54 albums by made-up bands. Code makes the covers and the songs, in your browser. Finish an album and the band's next one arrives.">
+<meta name="twitter:image" content="https://killedbyapixel.github.io/song-spectra/preview-records.png">
+<link rel=icon href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2305040a'/%3E%3Ccircle cx='8' cy='8' r='6' fill='%23221d33'/%3E%3Ccircle cx='8' cy='8' r='2.6' fill='%23b48cff'/%3E%3Ccircle cx='8' cy='8' r='.7' fill='%2305040a'/%3E%3C/svg%3E">
+<link rel=stylesheet href=src/records/records.css>
+</head>
+<body>
+<header>
+    <h1><a href="#" id=home>Song Spectra <span>Records</span></a></h1>
+    <nav id=genres aria-label="Genres"></nav>
+    <p class=links><a href="index.html">Make a song</a> <a href="dj.html">DJ mode</a></p>
+</header>
+<main>
+    <div id=wall></div>
+    <section id=album hidden aria-live=off></section>
+</main>
+<footer id=about>
+    <p>Every band here is made up, and so is every album. The covers and the songs are made by code in your browser, always the same ones for everyone. AI helped write that code; none runs when a record plays.
+    The songs are free to use for anything (<a href="OUTPUT.md" target=_blank rel=noopener>CC0</a>).</p>
+    <p>Song Spectra by Frank Force · <a href="LICENSE" target=_blank rel=noopener>AGPL-3.0</a> · <a href="https://github.com/KilledByAPixel/song-spectra" target=_blank rel=noopener>GitHub</a> · <a href="src/records/fonts/LICENSES.txt" target=_blank rel=noopener>fonts</a></p>
+</footer>
+<div id=player hidden role=region aria-label="Player">
+    <button id=thumb aria-label="Show the album playing"><canvas width=112 height=112></canvas></button>
+    <div class=what><b id=song></b><span id=by></span></div>
+    <div class=buttons>
+        <button id=previous aria-label="Previous song" title="Previous (P)"><svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM20 5v14l-10-7z"/></svg></button>
+        <button id=play aria-label="Pause" title="Play or pause (Space)"><svg viewBox="0 0 24 24"><path class=go d="M7 4l13 8-13 8z"/><path class=stop d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+        <button id=next aria-label="Next song" title="Next (N)"><svg viewBox="0 0 24 24"><path d="M15.5 5H18v14h-2.5zM4 5l10 7-10 7z"/></svg></button>
+    </div>
+    <div class=where><span id=time>0:00</span><input id=seek type=range min=0 max=100 step=1 value=0 aria-label="Place in the song"><span id=length>0:00</span></div>
+    <label class=volume><svg viewBox="0 0 24 24" aria-hidden=true><path d="M3 9v6h4l6 5V4L7 9zM16 8a5 5 0 0 1 0 8M18.5 5a9 9 0 0 1 0 14" /></svg><input id=volume type=range min=0 max=100 step=1 aria-label="Volume"></label>
+</div>
+<div id=said role=status></div>
+<script src=player.js></script>
+<script src=generator.js></script>
+<script src=src/records/fonts.js></script>
+<script src=src/records/covers.js></script>
+<script src=src/records/covers-more.js></script>
+<script src=src/records/bands.js></script>
+<script src=src/records/flow.js></script>
+<script src=src/records/collection.js></script>
+<script src=src/records/next.js></script>
+<script src=src/records/kept.js></script>
+<script src=src/records/play.js></script>
+<script src=src/records/shelf.js></script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+/* records.css - Song Spectra Records: a wall painted in each genre's own colour, oak ledges, and the sleeves standing on them */
+:root{--text:#f4efe6;--dim:rgba(244,239,230,.66);--line:rgba(244,239,230,.2);--oak:#c39a63;--oak2:#8d6637;--hue:260;--accent:#f2c14e;--bar:0px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:#17151b;color:var(--text);font:15px/1.45 "Cover grotesk",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;padding-bottom:var(--bar)}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+a{color:inherit;text-underline-offset:3px;text-decoration-color:var(--line)}a:hover{text-decoration-color:currentColor}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:2px}
+[hidden]{display:none!important}
+
+header{position:sticky;top:0;z-index:5;background:rgba(20,18,24,.94);display:flex;align-items:center;gap:8px 28px;padding:10px 28px;min-height:58px}
+h1{font:400 20px/1 "Cover heavy",sans-serif;margin:0;white-space:nowrap}h1 a{text-decoration:none}h1 span{color:var(--accent)}
+nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:24px}
+nav a{padding:7px 11px;text-decoration:none;color:var(--dim);white-space:nowrap;border-radius:4px;outline-offset:-3px!important}
+nav a:hover{color:var(--text)}nav a[aria-current]{color:#17151b;background:var(--text)}
+.links{margin:0;display:flex;gap:18px;white-space:nowrap;color:var(--dim);font-size:14px}
+
+main{flex:1;overflow-x:clip;display:flex;flex-direction:column}
+#wall{flex:1;display:flex;flex-direction:column}
+.shelf{background:linear-gradient(180deg,rgba(255,255,255,.07),transparent 34%,rgba(0,0,0,.2)),hsl(var(--hue) var(--sat,30%) var(--lit,22%));padding:30px max(28px,calc(50vw - 820px)) 40px}
+.shelf h2{font:400 clamp(26px,3vw,42px)/1 "Cover heavy",sans-serif;margin:0 0 22px;letter-spacing:-.01em}
+.shelf h3{font-size:15px;font-weight:600;margin:28px 0 14px;color:var(--dim)}
+.row{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,1fr);gap:0 clamp(14px,1.9vw,32px);perspective:1500px}
+.row li{display:flex;flex-direction:column;position:relative;min-width:0}
+/* the ledge runs under the whole row: each piece reaches half way over the gap to the next */
+.row li::before{content:"";position:absolute;left:calc(-.5*clamp(14px,1.9vw,32px) - .5px);right:calc(-.5*clamp(14px,1.9vw,32px) - .5px);clip-path:inset(0 0 -40px);top:var(--at,0);height:13px;background:linear-gradient(180deg,#dcb983,var(--oak) 22%,var(--oak2));box-shadow:0 10px 16px rgba(0,0,0,.34)}
+.row li{--at:calc(var(--side,200px) - 1px)}
+.sleeve{display:block;width:100%;aspect-ratio:1;position:relative;transform-style:preserve-3d;transform-origin:50% 100%;outline-offset:6px;z-index:1;
+  transform:rotateX(7deg) rotateY(var(--turn,0deg));transition:transform .28s cubic-bezier(.2,.8,.3,1)}
+.sleeve canvas,.sleeve .bare{position:absolute;inset:0;width:100%;height:100%;display:block;backface-visibility:hidden;border-radius:1px}
+.sleeve .bare{box-shadow:0 0 26px rgba(0,0,0,.42);display:flex;flex-direction:column;justify-content:flex-end;padding:9%;font-size:13px;line-height:1.2;overflow:hidden}
+.sleeve canvas{opacity:0;transition:opacity .4s}.sleeve canvas.drawn{opacity:1}
+.sleeve::before,.sleeve::after{content:"";position:absolute;top:0;bottom:0;width:9px;background:var(--edge,#ddd)}
+.sleeve::before{left:0;transform-origin:0 50%;transform:rotateY(90deg);filter:brightness(.72)}
+.sleeve::after{right:0;transform-origin:100% 50%;transform:rotateY(-90deg);filter:brightness(.86)}
+.row li:hover .sleeve,.sleeve:focus-visible{transform:translateZ(74px) translateY(-7px) rotateX(0) rotateY(var(--point,0deg))}
+.row li:hover{z-index:2}
+.name{padding:24px 0 26px;line-height:1.3;font-size:14px;min-width:0}
+.name b{display:block;font-weight:600;overflow-wrap:break-word}.name span{color:var(--dim)}
+.playing .name b::before{content:"▶ ";font-size:.8em}
+.one .row{grid-template-columns:repeat(3,1fr);width:min(100%,calc((100vh - 270px)*1.36));margin:0 auto}.one h2{text-align:center}
+.one{flex:1}
+.empty{max-width:44ch;color:var(--dim);font-size:17px}
+
+/* an album */
+#album{flex:1;padding:22px max(28px,calc(50vw - 700px)) 44px;background:linear-gradient(180deg,rgba(255,255,255,.05),transparent 40%,rgba(0,0,0,.25)),var(--room,#222)}
+#back{color:var(--dim);padding:8px 0;margin-bottom:10px}#back:hover{color:var(--text)}
+.open{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);grid-template-rows:auto 1fr;grid-template-areas:"object info" "below info";gap:0 clamp(28px,4vw,64px);align-items:start}
+.info{grid-area:info}.below{grid-area:below}
+.object{grid-area:object;position:relative;aspect-ratio:1.42;perspective:1600px}
+.object .cover{position:absolute;left:0;top:0;height:100%;aspect-ratio:1;z-index:2;background:var(--edge);box-shadow:0 18px 38px rgba(0,0,0,.4),3px 0 0 rgba(0,0,0,.25);transform-origin:50% 50%}
+.object .cover canvas{width:100%;height:100%;display:block}
+.object .record{position:absolute;top:1.5%;height:97%;aspect-ratio:1;right:0;border-radius:50%;z-index:1;transform:translateX(-41.5%) rotate(0);animation:out .7s .25s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes out{to{transform:translateX(0)}}
+.record canvas{width:100%;height:100%;display:block;border-radius:50%;animation:spin 1.8s linear infinite;animation-play-state:paused}
+.record.on canvas{animation-play-state:running}
+@keyframes spin{to{transform:rotate(1turn)}}
+.record::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 25deg,transparent 0 8%,rgba(255,255,255,.17) 13%,transparent 19% 50%,transparent 58%,rgba(255,255,255,.13) 63%,transparent 69%);-webkit-mask:radial-gradient(circle,transparent 18%,#000 18.5%);mask:radial-gradient(circle,transparent 18%,#000 18.5%)}
+.info h2:focus{outline:none}
+.info h2{font:400 clamp(28px,3.4vw,50px)/1.03 "Cover heavy",sans-serif;letter-spacing:-.015em;margin:0 0 8px;text-wrap:balance}
+.info .band{font-size:19px;margin:0}.info .facts{color:var(--dim);margin:4px 0 20px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 22px}
+.acts button{padding:10px 18px;border-radius:5px;border:1.5px solid var(--line)}.acts button:hover{border-color:var(--text)}
+.acts .main{background:var(--text);color:#17151b;border-color:var(--text);font-weight:600}.acts .main:hover{background:#fff}
+.acts [aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.side{font-size:13px;font-weight:600;color:var(--dim);margin:16px 0 4px}
+.songs{list-style:none;margin:0;padding:0}
+.songs button{display:grid;grid-template-columns:26px minmax(0,1fr) 18px 42px 66px;gap:0 10px;width:100%;padding:8px 8px;align-items:baseline;border-radius:4px;font-variant-numeric:tabular-nums;border-top:1px solid var(--line);outline-offset:-3px}
+.songs button:hover{background:rgba(255,255,255,.08)}
+.songs i{font-style:normal;color:var(--dim);font-size:14px}.songs i.r{text-align:right}
+.songs [aria-current]{background:rgba(255,255,255,.12);font-weight:600}
+.songs .mark{color:var(--accent);text-align:center}
+.unlock{margin:34px 0 0;max-width:min(52ch,70%)}.unlock p{margin:0}.unlock progress{display:block;width:100%;height:6px;margin:0 0 8px;appearance:none;border:0;background:var(--line);border-radius:3px;overflow:hidden}
+.unlock progress::-webkit-progress-bar{background:transparent}.unlock progress::-webkit-progress-value{background:var(--accent)}.unlock progress::-moz-progress-bar{background:var(--accent)}
+.also{margin-top:34px}.also h3{font-size:15px;margin:0 0 14px}
+.also ul{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:20px}.also li{width:138px}.also .name{padding:10px 0 0}
+.also .sleeve{transform:none;box-shadow:0 8px 16px rgba(0,0,0,.35)}.also .sleeve::before,.also .sleeve::after{display:none}.also li:hover .sleeve,.also .sleeve:focus-visible{transform:translateY(-4px)}
+/* a record that has come, still in its brown paper */
+.wrapped .paper{position:absolute;inset:0;z-index:2;background:linear-gradient(90deg,transparent 48.2%,rgba(255,255,255,.75) 48.2% 49.4%,transparent 49.4%),linear-gradient(0deg,transparent 38.2%,rgba(255,255,255,.75) 38.2% 39.4%,transparent 39.4%),linear-gradient(135deg,#b98a57,#a87a49 45%,#b58553 46%,#9d703f);display:block}
+.wrapped .paper::after{content:"New record";position:absolute;right:9%;top:11%;background:#fbf5e6;color:#33251a;font-size:12px;font-weight:600;padding:5px 8px;transform:rotate(4deg)}
+.torn .paper{animation:tear .6s ease-in forwards}@keyframes tear{to{transform:translate(12%,70%) rotate(14deg);opacity:0}}
+
+/* the player */
+#player{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#100e13;display:grid;grid-template-columns:56px minmax(120px,1.1fr) auto minmax(180px,2fr) 150px;gap:0 20px;align-items:center;padding:10px 28px calc(10px + env(safe-area-inset-bottom))}
+#thumb canvas{width:56px;height:56px;display:block}
+.what{min-width:0;line-height:1.3}.what b,.what span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.what b{font-weight:600}.what span{color:var(--dim);font-size:14px}
+.buttons{display:flex;gap:6px;align-items:center}.buttons button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}.buttons button:hover{background:rgba(255,255,255,.1)}
+svg{width:22px;height:22px;fill:currentColor}
+#play{background:var(--text);color:#100e13}#play:hover{background:#fff}#play .go{display:none}.paused #play .go{display:inline}.paused #play .stop{display:none}
+.waiting #play{animation:wait 1s ease-in-out infinite alternate}@keyframes wait{to{opacity:.45}}
+.where{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}.where input{flex:1;min-width:0}
+input[type=range]{accent-color:var(--accent);margin:0;height:24px;cursor:pointer}
+.volume{display:flex;gap:8px;align-items:center;color:var(--dim)}.volume input{width:100%;min-width:0}.volume path{stroke:currentColor;stroke-width:0;fill:currentColor}
+#said{position:fixed;left:50%;bottom:calc(var(--bar) + 18px);transform:translate(-50%,20px);background:var(--accent);color:#1b1408;font-weight:600;padding:11px 18px;border-radius:5px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:7;max-width:min(90vw,560px)}
+#said.up{opacity:1;transform:translate(-50%,0)}#said button{text-decoration:underline;margin-left:10px;pointer-events:auto}
+footer{padding:26px max(28px,calc(50vw - 820px)) 34px;color:var(--dim);font-size:14px;background:#17151b}footer p{margin:0 0 8px;max-width:86ch}
+
+@media (max-width:1020px){.row{grid-template-columns:repeat(3,1fr)}header{flex-wrap:wrap;padding:10px 20px 6px}nav{order:3;flex-basis:100%}.links{margin-left:auto}
+  #player{grid-template-columns:56px minmax(0,1fr) auto;padding:10px 20px calc(10px + env(safe-area-inset-bottom))}.where{grid-column:1/-1;grid-row:2}.volume{display:none}}
+@media (max-width:820px){.open{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"object" "info" "below";gap:24px 0}.unlock{margin:0;max-width:none}.object{max-width:560px;width:100%}}
+@media (max-width:620px){.row,.one .row{grid-template-columns:repeat(2,1fr);width:100%}.shelf{padding:22px 18px 18px}#album{padding:10px 18px 34px}header{padding:10px 18px 4px;position:static}html{scroll-padding-top:0}.name{padding:20px 0 20px}
+  .songs button{grid-template-columns:22px minmax(0,1fr) 16px 38px;padding:10px 4px}.songs .key{display:none}#player{padding:8px 14px calc(8px + env(safe-area-inset-bottom));gap:0 12px;grid-template-columns:48px minmax(0,1fr) auto}#thumb canvas{width:48px;height:48px}.buttons{gap:0}.links{gap:10px;font-size:13px}header{gap:4px 10px}h1{font-size:16px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.sleeve,.row li:hover .sleeve,.sleeve:focus-visible{transform:none;transition:none}.object .record{animation:none;transform:none}.record.on canvas,.waiting #play{animation-play-state:paused}.torn .paper{animation:gone .3s forwards}@keyframes gone{to{opacity:0}}
+  .row li:hover .sleeve{outline:3px solid var(--text);outline-offset:3px}}

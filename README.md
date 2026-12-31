@@ -4,7 +4,9 @@ A free, open-source music generator: pick a style, generate a song, tweak it, ex
 **Every song you make is yours**, free to use for anything (see below).
 
 **[Make a song in your browser](https://killedbyapixel.github.io/song-spectra/)**, or let
-**[DJ mode](https://killedbyapixel.github.io/song-spectra/dj.html)** play one after another. Nothing to install.
+**[DJ mode](https://killedbyapixel.github.io/song-spectra/dj.html)** play one after another, or browse
+**[Song Spectra Records](https://killedbyapixel.github.io/song-spectra/records.html)**, albums by bands that don't exist.
+Nothing to install.
 
 - Pick a style, press Randomize until you like it, tweak if you want.
 - Move, copy or delete its sections on the timeline, and set where it loops.
@@ -66,6 +68,13 @@ packs that way, so every sound is synthesized.
   across the picture to play a filter over the music: left closes the highs, right takes the bass
   out, up and down sets how much it rings.
 
+- **Song Spectra Records** (`records.html`): a record collection by 45 made-up bands, six albums in each style, with
+  covers drawn by code. It is the same collection for everyone. Hear every song of an album through and the band's
+  next one arrives, and so on without end; what you have heard and your favorites are kept in your browser.
+  If a later version of the generator
+  changes how songs are made, an album keeps its band, cover and titles, but its songs may change. Any likeness to a real
+  band is by accident: the names were looked up, and changed where one turned up.
+
 ## Someday: music in games
 
 The songs are built to play live from their small song files, not from WAVs, so one day a game
@@ -84,6 +93,7 @@ for now, export a WAV. `player.js` and `generator.js` are the early pieces of it
 | `player.js`, `generator.js` | Built from `src/` by `node build.js`; commit them after changing `src/` |
 | `packs/` | The CC0 sample packs (piano, mallets, kit, bass) |
 | `dj.html` | DJ mode |
+| `src/records/`, `records.html` | Song Spectra Records: the bands, the songs of their albums (`collection.js`, made by `node tools/records/collection.js` after a change to the generator), the covers, and their fonts |
 | `songs/` | A song file the tests load |
 | `tests/`, `tools/` | The tests, and the measuring and render tools used to build and check the generator |
 | `docs/SOURCES.md` | Where every sample pack comes from, and its licence |
@@ -113,6 +123,9 @@ The sample packs are CC0 or public domain from their own authors ([docs/SOURCES.
 **Sample credits** (not required by CC0, but thanks): the VSCO-2 Community Edition and the
 VCSL by Versilian Studios (Sam Gossner), and the upright piano by Simon Dalzell (Ivy Audio).
 Details per pack in [docs/SOURCES.md](docs/SOURCES.md).
+
+**The fonts on the record covers** are free ones by their own authors, under the SIL Open Font License or Apache 2.0:
+[src/records/fonts/LICENSES.txt](src/records/fonts/LICENSES.txt).
 
 **ZzFXM** is by Keith Clark and Frank Force, and **ZzFX** by Frank Force, both under the MIT licence,
 which is in `src/zzfxm-player.js`.
