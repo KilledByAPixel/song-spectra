@@ -351,7 +351,7 @@ recordOn('song', () =>
     document.documentElement.style.setProperty('--bar', e ? $('player').offsetHeight + 'px' : '0px');
     if (e)
     {
-        $('song').textContent = e.album.tracks[e.k], $('by').textContent = `${e.album.band}, ${e.album.title}`;
+        $('song').textContent = e.album.tracks[e.k];
         $('length').textContent = minutes(e.seconds || 0), $('seek').max = Math.floor(e.seconds || 1);
         coverReady && $('thumb').firstChild.getContext('2d').drawImage(coverOf(e.album), 0, 0, 112, 112);
         mediaSay(e);
@@ -362,6 +362,7 @@ function state()
 {
     const e = recordEntry, on = !!e && !recordPaused, mine = e && opened && e.album.id == opened.id;
     $('player').classList.toggle('paused', !on), $('player').classList.toggle('waiting', recordWaiting());
+    e && ($('by').textContent = recordWaiting() ? recordTime() > 1 ? 'Still making this part…' : 'Making the song…' : `${e.album.band}, ${e.album.title}`);
     $('play').setAttribute('aria-label', on ? 'Pause' : 'Play');
     document.querySelector('.record')?.classList.toggle('on', !!mine && on);
     $('playalbum') && ($('playalbum').textContent = mine ? on ? 'Pause' : 'Play' : 'Play album');
@@ -370,16 +371,25 @@ function state()
 recordOn('state', state);
 recordOn('failed', whole => say(whole ? 'These songs could not be made here: this device may be short of memory.' : 'That song could not be made, so on to the next one.'));
 let dragging = false;
+// the bar: played, there to play, being made (past what is there, nothing is played: a jump ahead leaves the bar showing how far the making is)
+function reach()
+{
+    const { ready, doing } = recordReach(), s = $('seek');
+    for (const [name, v] of [['--at', Math.min(ready, s.value/(s.max || 1))], ['--ready', ready], ['--doing', doing]])
+        s.style.setProperty(name, v.toFixed(4));
+    s.title = ready < 1 ? 'The bright part can play now. The rest is still being made.' : '';
+}
 function clockHand()
 {
     const t = recordTime();
     $('time').textContent = minutes(t);
     dragging || ($('seek').value = t);
+    reach();
     $('seek').setAttribute('aria-valuetext', minutes(t));
     comingUp();
 }
 setInterval(() => recordEntry && !document.hidden && clockHand(), 250);
-$('seek').oninput = () => (dragging = true, $('time').textContent = minutes(+$('seek').value));
+$('seek').oninput = () => (dragging = true, reach(), $('time').textContent = minutes(+$('seek').value));
 $('seek').onchange = () => (dragging = false, recordSeek(+$('seek').value));
 $('volume').value = 100*recordKept.volume;
 $('volume').oninput = () => recordVolume($('volume').value/100);

@@ -91,6 +91,10 @@ svg{width:22px;height:22px;fill:currentColor}
 .waiting #play{animation:wait 1s ease-in-out infinite alternate}@keyframes wait{to{opacity:.45}}
 .where{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}.where input{flex:1;min-width:0}
 input[type=range]{accent-color:var(--accent);margin:0;height:24px;cursor:pointer}
+/* (the thumb's middle goes from 7px to 7px before the end) */
+#seek{appearance:none;background:none;--px:7px + (100% - 14px);--track:linear-gradient(90deg,var(--accent) calc(var(--px)*var(--at,0)),transparent 0),linear-gradient(90deg,#a9a3ad calc(var(--px)*var(--ready,0)),transparent 0),linear-gradient(90deg,#5d5763 calc(var(--px)*var(--doing,0)),transparent 0),linear-gradient(#2f2b35,#2f2b35)}
+#seek::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--track)}#seek::-moz-range-track{height:6px;border-radius:3px;background:var(--track)}
+#seek::-webkit-slider-thumb{appearance:none;width:14px;height:14px;margin-top:-4px;border-radius:50%;background:var(--accent)}#seek::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--accent)}
 .volume{display:flex;gap:8px;align-items:center;color:var(--dim)}.volume input{width:100%;min-width:0}.volume path{stroke:currentColor;stroke-width:0;fill:currentColor}
 #said{position:fixed;left:50%;bottom:calc(var(--bar) + 18px);transform:translate(-50%,20px);background:var(--accent);color:#1b1408;font-weight:600;padding:11px 18px;border-radius:5px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:7;max-width:min(90vw,560px)}
 #said.up{opacity:1;transform:translate(-50%,0)}#said button{text-decoration:underline;margin-left:10px;pointer-events:auto}
