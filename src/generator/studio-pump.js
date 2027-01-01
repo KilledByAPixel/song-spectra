@@ -75,6 +75,8 @@ function studioPump(pump, amount, { sections, instruments, patterns, trace, mast
             out.push(...p.notes.filter(n => at + n[0] < b*B).map(n => [at + n[0] - from*B, n[1], n[2] + ring, n[3], n[4] || 0, p.inst == 4 && !n[4] && studioMod(n[1] - s.chords[Math.floor((at + n[0])/B)], scale.length) == 0 ? Math.floor((at + n[0])/B) - from : -1]));
         return out.filter(n => n[0] < (to - from)*B && n[0] + n[2] > 0);
     });
+    // (and what the section before leaves ringing over its first beat)
+    const over = (k, from) => !k || from ? [] : around(sections[k - 1], 0, sections[k - 1].bars).map(n => [n[0] - sections[k - 1].bars*B, ...n.slice(1, 5), -1]).filter(n => n[0] + n[2] > 0);
     const hold = (q, others) =>
     {
         const p = patterns[q], end = (p.bars || 1)*B, struck = [...new Set(p.notes.map(n => n[0]))].sort((a, b) => a - b).map(t => p.notes.filter(n => n[0] == t)), kept = [];
@@ -113,7 +115,7 @@ function studioPump(pump, amount, { sections, instruments, patterns, trace, mast
             const [q, ...span] = Array.isArray(e) ? e : [e];
             if (patterns[q].inst != 6)
                 continue;
-            const pad = hold(q, around(s, span[0] || 0, span[1] ?? s.bars));
+            const pad = hold(q, [...around(s, span[0] || 0, span[1] ?? s.bars), ...over(k, span[0])]);
             pad < 0 || s.patterns.push(span.length ? [pad, ...span] : pad);
         }
         // (where the chords' filter moves, the pad's moves with it)

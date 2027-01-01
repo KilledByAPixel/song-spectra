@@ -2,7 +2,7 @@
 // A song that pumps (src/generator/studio-pump.js; effects.js effectSidechainSteps with back; master.roomPump)
 const test = require('node:test'), assert = require('assert'), { loadAll, seeded } = require('./load.js');
 const g = loadAll(['studioLibrary', 'studioPumps', 'musicStyles', 'generate', 'generateFresh', 'reroll', 'rearrange', 'mutate', 'repin', 'newMovement', 'setVolume', 'setFilter', 'musicBuild', 'musicPumpLit', 'songValidate', 'songLayout', 'musicBake', 'musicRate']);
-const can = Object.keys(g.studioPumps), R = g.musicRate, each = (style, n, f) => { for (let seed = 1; seed <= n; ++seed) f(g.generate(style, {}, seeded(271000 + seed)), style + ' ' + seed); };
+const can = Object.keys(g.studioPumps), R = g.musicRate, each = (style, n, f, more = []) => { for (const seed of [...Array(n).keys()].map(k => k + 1).concat(more)) f(g.generate(style, {}, seeded(271000 + seed)), style + ' ' + seed); };
 const inst = (song, e) => song.patterns[Array.isArray(e) ? e[0] : e].inst, peaks = /chorus|drop/;
 
 test('some songs pump by themselves in House, Techno and Synthwave, none elsewhere, and a piano cannot', () =>
@@ -46,7 +46,8 @@ for (const style of can)
     });
 }
 // (the pad's pattern once lost the chords' "fixed", so the player moved its notes a second time and it held another chord: every check of what is written passed)
-for (const style of ['house', 'techno', 'synthwave'])
+// (Lo-fi's 38: a chord struck just before its chorus rang on into the pad's first one)
+for (const style of can)
     test(`${style}: as it sounds, the pad is in the chords and holds nothing a semitone, seventh or ninth against another part`, () => each(style, 8, (made, who) =>
     {
         const v = g.songValidate(g.repin(made, { pump: 1 })), l = g.songLayout(v), ss = l.stepSamples, rings = ['pluck', 'bell', 'piano', 'mpiano', 'keys', 'vibes', 'marimba', 'kalimba', 'fmpiano'];
@@ -62,7 +63,7 @@ for (const style of ['house', 'techno', 'synthwave'])
                 y != x && [1, 11].includes(Math.abs(x.p - y.p)%12) && !(y.i == 4 && (x.p - y.p)%12 == 11) && Math.min(x.b, y.b) - Math.max(x.a, y.a) > 2 && (rubbing += Math.min(x.b, y.b) - Math.max(x.a, y.a));
         }
         assert(rubbing <= steps*.02, `${who}: ${rubbing} of ${steps} steps rub`);
-    }));
+    }, style == 'lofi' ? [38] : []));
 test('a chorus with its chords in two patterns pumps, each with a pad of its own', () =>
 {
     const lib = g.studioLibrary.house, was = lib.forms; let two = 0;
