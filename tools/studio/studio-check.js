@@ -203,6 +203,8 @@ module.exports.pairs = pairs, module.exports.print = print, module.exports.judge
 if (require.main == module)
 {
     const style = process.argv[2], lib = P.studioLibrary[style], draws = +arg('draws', 90), from = +arg('from', 1001);
+    if (!lib)
+        console.error(`usage: node tools/studio/studio-check.js STYLE [--draws 90] [--from 1001] [--quiet] | STYLE --print HOOK [--with key=id,...] | STYLE --pairs\nstyles: ${Object.keys(P.studioLibrary).join(', ')}`), process.exit(1);
     if (process.argv.includes('--pairs'))
     {
         module.exports.pairs(style);

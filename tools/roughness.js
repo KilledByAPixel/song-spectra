@@ -151,7 +151,9 @@ if (require.main === module)
     const root = path.resolve(opt('--root') || path.join(__dirname, '..')), [s0, s1] = (opt('--seeds') || '1001-1010').split('-').map(Number);
     const styles = args.filter((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--'));
     const { loadAll, seeded } = require(path.join(root, 'tests/load.js'));
-    const P = loadAll(['generate', 'songValidate', 'songLayout', 'musicBake', 'musicRate']);
+    const P = loadAll(['generate', 'songValidate', 'songLayout', 'musicBake', 'musicRate', 'musicStyles']);
+    if (!styles.length || styles.some(s => !P.musicStyles[s]))
+        console.error(`usage: node tools/roughness.js [--root DIR] style ... [--seeds 1001-1010]\nstyles: ${Object.keys(P.musicStyles).join(', ')}`), process.exit(1);
     const out = {};
     for (const style of styles)
     {

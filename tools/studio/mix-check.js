@@ -64,6 +64,8 @@ module.exports = { measure, stems, heard, Q };
 if (require.main == module)
 {
     const style = process.argv[2], from = +arg('from', 1001), lib = Q.studioLibrary[style], pal = process.argv.includes('--palettes'), wav = arg('wav');
+    if (!lib)
+        console.error(`usage: node tools/studio/mix-check.js STYLE [--draws N | --palettes] [--from SEED] [--wav DIR]\nstyles: ${Object.keys(Q.studioLibrary).join(', ')}`), process.exit(1);
     const jobs = pal ? lib.palettes.map(p => ({ palette: p.name })) : [...Array(+arg('draws', 6)).keys()].map(k => k);
     const all = [];
     let bad = 0;

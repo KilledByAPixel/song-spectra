@@ -58,7 +58,10 @@ const { measureF0 } = require('../tests/pitch.js');
 const { player, db } = B;
 const root = path.join(__dirname, '..'), source = path.join(__dirname, '.cache', 'vsco2-orch'),
     out = path.join(__dirname, '.cache', 'samples-o10'), rate = 22050, peakCap = .6, maxBytes = 1 << 20;
-const files = JSON.parse(fs.readFileSync(path.join(source, 'files.json'), 'utf8'));
+const listFile = path.join(source, 'files.json');
+if (!fs.existsSync(listFile))
+    console.error('no samples yet: run node tools/fetch-sources.js vsco2-orch first'), process.exit(1);
+const files = JSON.parse(fs.readFileSync(listFile, 'utf8'));
 const shaOf = p => { const f = files.files.find(f => f.path == p); if (!f) throw new Error(p + ': not fetched'); return f.sha256; };
 const noteNames = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
 const keyOf = note => { const m = /^([A-G]#?)(\d)$/.exec(note); return 12*(+m[2] + 2) + noteNames[m[1]]; }; // (VSCO's contrabass: E0 = MIDI 28)

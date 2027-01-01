@@ -1,6 +1,6 @@
 'use strict';
 // The levels of the sound sets' new rows (the voices of waves.js): each part baked alone, and its trim moved so it sits at its style's target.
-//   node tools/voices/levels.js STYLE [--write]      (targets: overnight 16's tools/o16/levels.js)
+//   node tools/voices/levels.js STYLE [--write]      (the targets, in dB, are below: a style with none has no levels to set)
 const fs = require('fs'), path = require('path');
 const { songWith, P } = require('../studio/studio-check.js'), { heard, stems } = require('../studio/mix-check.js');
 const targets = {
@@ -17,6 +17,8 @@ const targets = {
     // (chiptune: the tune in front, the triangle under it, the arpeggio a shimmer; its hats and drums small)
     chiptune: { kick: -18, snare: -22, hat: -37, perc: -28, bass: -18.5, lead: -21, chords: -27.5, arp: -27.5, second: -26.5 },
 };
+if (!targets[process.argv[2]])
+    console.error(`usage: node tools/voices/levels.js STYLE [--write]\nstyles: ${Object.keys(targets).join(', ')}`), process.exit(1);
 const style = process.argv[2], write = process.argv.includes('--write'), lib = P.studioLibrary[style], file = path.join(__dirname, `../../src/generator/library/studio-${style}.js`);
 let text = fs.readFileSync(file, 'utf8');
 const mine = ['fatbass', 'fatlead', 'horns', 'sax', 'growlbass', 'acidbass', 'rubberbass', 'filterpluck', 'warmpoly', 'trumpet', 'clarinet', 'altosax', 'flugelhorn', 'cello', 'fingerbass', 'hollowbass', 'softlead', 'dubstab', 'polybrass', 'stringer'];

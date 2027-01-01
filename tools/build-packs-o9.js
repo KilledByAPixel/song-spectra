@@ -269,7 +269,7 @@ function main()
 {
     const listFile = path.join(source, 'files.json');
     if (!fs.existsSync(listFile))
-        throw new Error('no samples yet: run node tools/fetch-vcsl-o9.js first');
+        console.error('no samples yet: run node tools/fetch-vcsl-o9.js first'), process.exit(1);
     files = JSON.parse(fs.readFileSync(listFile, 'utf8'));
     const names = process.argv.slice(2).filter(a => !a.startsWith('--'));
     fs.mkdirSync(path.join(out, 'packs'), { recursive: true });
