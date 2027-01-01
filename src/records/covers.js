@@ -11,6 +11,8 @@
 //
 // Everything is drawn on a square of 1000 units. A kind draws the picture, then the names are set where the letters say, in the palette's colour that
 // stands out most from what is under them, then paper grain and wear go over all of it.
+//
+// A cover is the same at every size: whatever is chosen by looking at the picture drawn so far is chosen on one of coverJudged pixels (coverInk; the attractor).
 ///////////////////////////////////////////////////////////////////////////////
 
 // dark to light; accent: a colour for one strong thing
@@ -339,13 +341,18 @@ function coverText(g, text, x, y, width, size, font, { ink, weight = 400, italic
     g.restore();
     return size;
 }
-// the colour of a palette that stands out most on a part of the picture, and whether it needs a shade behind it
+// the colour of a palette that stands out most on a part of the picture, and whether it needs a shade behind it. (As found on a picture of coverJudged pixels:
+// thin lines and dots look busier at one size than at another)
+const coverJudged = 560, coverFound = new Map; // (what was found for each cover, by its choices)
 function coverInk(g, p, x, y, w, h)
 {
+    if (g.found)
+        return { ...g.found };
     const u = g.unit, d = g.getImageData(Math.max(0, x*u|0), Math.max(0, y*u|0), Math.max(1, Math.min(w, 1000 - x)*u|0), Math.max(1, Math.min(h, 1000 - y)*u|0)).data; const light = i => (.299*d[i] + .587*d[i + 1] + .114*d[i + 2])/255; let sum = 0, square = 0, n = 0, jumps = 0;
     for (let i = 0; i + 12 < d.length; i += 52) { const v = light(i); sum += v, square += v*v, ++n, jumps += Math.abs(v - light(i + 12)) > .09; }
     const mean = sum/n, rough = Math.sqrt(Math.max(0, square/n - mean*mean)), ink = mean < .5 ? p[4] : p[0], gap = Math.abs(coverLight(ink) - mean);
-    return { ink, shade: rough > .1 || gap < .5 || jumps/n > .012 ? coverFade(ink == p[4] ? p[0] : p[4], .9) : undefined, plain: rough < .13 && gap > .4 && jumps/n < .12, busy: rough > .2 };
+    g.finds = { ink, shade: rough > .1 || gap < .5 || jumps/n > .012 ? coverFade(ink == p[4] ? p[0] : p[4], .9) : undefined, plain: rough < .13 && gap > .4 && jumps/n < .12, busy: rough > .2 };
+    return { ...g.finds };
 }
 // (a bar or a panel under names that nothing would make readable)
 function coverPanel(g, p, x, y, w, h) { const found = coverInk(g, p, x, y, w, h); if (found.plain) return found; const back = found.ink == p[4] ? p[0] : p[4]; g.fillStyle = back, g.fillRect(x, y, w, h); return { ink: found.ink }; }
@@ -386,10 +393,13 @@ function coverDraw(canvas, { seed = 1, kind, palette, letters, font, band = 'Nob
     // (the choices first, each from its own source, so one given does not change the others)
     const draw = (list, given, k) => list[given] ? given : coverRandom(seed*31 + k).of(Object.keys(list));
     kind = draw(coverKinds, kind, 1), palette = draw(coverPalettes, palette, 2), letters = draw(coverLetters, letters, 3);
-    const g = canvas.getContext('2d', { willReadFrequently: true }), { ink: p, accent } = coverPalettes[palette]; g.unit = canvas.width/1000;
+    const judged = canvas.width == coverJudged, key = JSON.stringify([seed, kind, palette, letters, font, band, title]);
+    judged || coverFound.has(key) || coverDraw(coverSheet(coverJudged), { seed, kind, palette, letters, font, band, title });
+    const g = canvas.getContext('2d', { willReadFrequently: true }), { ink: p, accent } = coverPalettes[palette]; g.unit = canvas.width/1000, g.found = judged ? null : coverFound.get(key), g.finds = null;
     g.setTransform(g.unit, 0, 0, g.unit, 0, 0), g.clearRect(0, 0, 1000, 1000), g.save();
     const done = coverKinds[kind](g, coverRandom(seed*31 + 4), p, accent, { band, title, font, top: { crown: 215, corners: 125, pile: 320 }[letters] || 60 }); g.restore();
     done || (g.save(), coverLetters[letters](g, coverRandom(seed*31 + 5), p, { band, title, font }, accent), g.restore());
+    judged && coverFound.set(key, g.finds);
     coverWear(g, coverRandom(seed*31 + 6));
     return { seed, kind, palette, letters };
 }

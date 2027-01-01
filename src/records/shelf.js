@@ -51,9 +51,10 @@ function coverOf(album)
 {
     if (!coverMade.has(album.id))
     {
-        const c = document.createElement('canvas');
-        c.width = c.height = coverSize;
-        coverDraw(c, coverSettings(album));
+        // (drawn as large as its choices are made at, and shrunk if it is kept smaller: quicker than drawing it once for each)
+        const sheet = coverSheet(coverJudged), c = coverSize == coverJudged ? sheet : coverSheet(coverSize), g = c.getContext('2d');
+        coverDraw(sheet, coverSettings(album));
+        c == sheet || (g.imageSmoothingQuality = 'high', g.drawImage(sheet, 0, 0, coverSize, coverSize));
         coverMade.set(album.id, c);
     }
     return coverMade.get(album.id);
