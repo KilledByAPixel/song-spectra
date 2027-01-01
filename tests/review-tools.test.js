@@ -45,3 +45,11 @@ test('score-print.js and writing.js read a generated song', () =>
     assert.match(score.stdout, /^SCORE /, score.stderr);
     assert.match(writing.stdout, /^piano 1001\.\.1002 \{/, writing.stderr);
 });
+
+test('score-print.js calls the pad of a pumping song a pad', () =>
+{
+    const { loadAll, seeded } = require('./load.js'), { printScore } = require('../tools/score-print.js');
+    const score = printScore(loadAll(['generate']).generate('house', { pump: 1 }, seeded(1001)), { expand: 'all' });
+    assert.match(score, /^  pad {5}/m);
+    assert.doesNotMatch(score, /\bbed\b/);
+});

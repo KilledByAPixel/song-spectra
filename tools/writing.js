@@ -40,9 +40,9 @@ function roles(v)
     const style = v.edit && v.edit.style;
     if (style == 'piano' && v.instruments.length == 2) // (two hands and nothing else: a song written by hand)
         return { melody: [1], accomp: [0] };
-    // (band styles have 8 to 13 slots: 4 bass, 5 lead, 6 chords, 7 counter, 8 riser, 9 second voice, 10 bed, 11-12
+    // (band styles have 8 to 13 slots: 4 bass, 5 lead, 6 chords, 7 counter, 8 riser, 9 second voice, 10 pad, 11-12
     // events; matched by style name, and an eight-slot song of any style but Techno as before. The counter-line and the
-    // second voice may ride above the lead: a descant, not a collision; riser, bed and events are not harmony)
+    // second voice may ride above the lead: a descant, not a collision; riser, pad and events are not harmony)
     if (v.instruments.length == 8 && style && style != 'techno' || bandStyles.has(style) && v.instruments.length >= 8)
         return { melody: [5], accomp: [4, 6], counter: [7], second: v.instruments.length > 9 ? [9] : [] };
     const info = v.instruments.map(P.instrumentInfo);
