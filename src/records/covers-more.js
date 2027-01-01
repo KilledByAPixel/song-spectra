@@ -117,14 +117,15 @@ Object.assign(coverKinds,
             if (what < .3 && q > 14) for (let k = 3; k; --k) coverDisc(g, x, y, q*k/4, k%2 ? d : c); else if (what < .5 && q > 10) coverDisc(g, x, y, q*.55, ground); else if (what < .68 && q > 16) g.fillStyle = d, g.beginPath(), g.arc(x, y, q, .8, .8 + Math.PI), g.fill();
         }
     },
-    // the dust of a strange attractor: one point thrown about a million times
+    // the dust of a strange attractor: one point thrown about a million times, more on a larger one, so the dust is as thick. (Whether a shape is full enough is seen on a grid of one size, so it is the same
+    // shape at all of them)
     attractor(g, r, p, accent, { top })
     {
-        const n = coverFine(g), dark = r() < .75, y0 = (1000 + top)/2; let field, high, tries = 0;
+        const n = coverFine(g), m = coverJudged, dark = r() < .75, y0 = (1000 + top)/2; let field, high, tries = 0;
         do
         {
-            const [a, b, c, d] = [r.of([-1, 1])*r.at(1.2, 2), r.of([-1, 1])*r.at(1.2, 2), r.at(.4, 1.3)*r.of([-1, 1]), r.at(.4, 1.3)*r.of([-1, 1])], wide = 1 + Math.abs(c), tall = 1 + Math.abs(d), k = n*Math.min(.45/wide, .44*(1000 - top)/1000/tall); let x = .1, y = .1; field = new Float32Array(n*n);
-            for (let i = 0; i < 1300000; ++i) { const u = Math.sin(a*y) + c*Math.cos(a*x), v = Math.sin(b*x) + d*Math.cos(b*y); x = u, y = v, ++field[(y0/1000*n + y*k|0)*n + (n/2 + x*k|0)]; if (i == 60000) { let on = 0; for (const q of field) q && ++on; if (on < n*n*.055) { x = NaN; break; } } }
+            const [a, b, c, d] = [r.of([-1, 1])*r.at(1.2, 2), r.of([-1, 1])*r.at(1.2, 2), r.at(.4, 1.3)*r.of([-1, 1]), r.at(.4, 1.3)*r.of([-1, 1])], wide = 1 + Math.abs(c), tall = 1 + Math.abs(d), k = Math.min(.45/wide, .44*(1000 - top)/1000/tall), spot = (x, y, n) => (y0/1000*n + y*(n*k)|0)*n + (n/2 + x*(n*k)|0), seen = new Uint8Array(m*m); let x = .1, y = .1; field = new Float32Array(n*n);
+            for (let i = 0, most = 1300000*(n/m)**2; i < most; ++i) { const u = Math.sin(a*y) + c*Math.cos(a*x), v = Math.sin(b*x) + d*Math.cos(b*y); x = u, y = v, ++field[spot(x, y, n)], i > 60000 || (seen[spot(x, y, m)] = 1); if (i == 60000 && seen.reduce((a, b) => a + b, 0) < m*m*.055) { x = NaN; break; } }
             high = isNaN(x) ? 0 : 1;
         }
         while (!high && ++tries < 40);
