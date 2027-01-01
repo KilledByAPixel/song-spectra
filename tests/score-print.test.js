@@ -96,9 +96,9 @@ test('a ten-slot band song: lead, chords, bass, counter and second are labelled 
     assert.match(bar(text, 1), /\n  second\s+1 G#5:16/);
     assert.match(bar(text, 1), /\n  bass\s+1 A1:8/);
     assert.deepStrictEqual(melodyColumn(text), ['E4..A4 [E4-A4] 3/6r', 'F#4..B4 [F#4-B4] 3/4r']);
-    // the harmony is the chords and the bass only: not the lead, counter, riser, second or bed
+    // the harmony is the chords and the bass only: not the lead, counter, riser, second or pad
     assert.deepStrictEqual(harmColumn(text), ['A | A', 'D | D']);
-    assert.match(printScore(bandSong({ slots: 11 }), { expand: 'all' }), /10:bed=spad/);
+    assert.match(printScore(bandSong({ slots: 11 }), { expand: 'all' }), /10:pad=spad/);
     assert.deepStrictEqual(harmColumn(printScore(bandSong({ slots: 11 }))), ['A | A', 'D | D']);
 });
 
