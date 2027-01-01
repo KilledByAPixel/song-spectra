@@ -1226,9 +1226,9 @@ function studioBuild(t, d, pinned)
                 parts.chords.push(...comping(k.right, 0, bars, .95));
             else if (k.chords == 'stop')
                 parts.chords.push(...comping('X - . . . . . . . . . . . . . .'.replace(/ /g, ''), 0, k.opens ? turn : bars, .95), ...(k.opens ? inPlace(turn, x => comping(comp.break, x, bars, .92)) : []));
-            // (whole: the chords' own row for a break, all eight bars of it, where otherwise the verse's rhythm comes back halfway)
+            // (whole: the chords' own row for a break, all eight bars of it, where otherwise the verse's rhythm comes back halfway; or, by its name, another of their rows)
             else if (k.whole)
-                parts.chords.push(...comping(comp.break, 0, bars, .92));
+                parts.chords.push(...comping(comp[k.whole] || comp.break, 0, bars, .92));
             else k.chords == 'none' || parts.chords.push(...comping(k.chords == 'verse' && turn == bars ? comp.verse : comp.break, 0, turn, .92), ...inPlace(turn, x => comping(comp.verse, x, bars, .92)));
             // (the tune's first phrase, remembered, once: then room)
             // (lead: 'again': words written for the break's own chords, four bars, the last four of it)
