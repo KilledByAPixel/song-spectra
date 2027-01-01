@@ -20,28 +20,27 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 // start: where each part's filter starts in an opening. riff: a tune that is no singer's, which may start lower. plans: how often a song's
-// first big opening is in its verses, one long one from the first bar to the first chorus, in its intro, or in the verses with the choruses
-// breathing in their second half. wave: how deep the slow waves go; bars: their lengths. beat: how often a part's filter moves in time, half
+// first big opening is in its verses, one long one from the first bar to the first chorus, or in its intro. wave: how deep the slow waves go; bars: their lengths. beat: how often a part's filter moves in time, half
 // a bar or a bar. door: how often the band goes muffled for the bar before a chorus. phaser, pan, throws: a share of songs, a width, a height. ring: how much the chords' filter
 // sings at its edge as it opens (instrument.peak, .35: 1 dB; the tunes' never does). more: the sweeps of studioSweeps (overnight 23), below. big: the big build (overnight 24), below that
 const studioMoves =
 {
-    synthwave: { ring: .35, start: { bass: .15, lead: .3, chords: .1, arp: .1, second: .2 }, plans: { verse: 2, long: 3, intro: 3, breath: 2 }, wave: .16, bars: [2, 4, 8], beat: .25, on: ['chords'], door: .35, phaser: .35, pan: .28, throws: 2,
-        more: { chorus: { breathe: 3, answer: 3, sink: 2 }, dip: 0.7, closed: 0.1, steps: .15, fall: .35, under: .3, thin: .4, hats: true }, big: { share: .8, twice: 0, drums: 1, hold: .5 } },
-    house:     { ring: .35, start: { bass: .15, lead: .28, chords: .1, arp: .1, second: .2 }, plans: { verse: 2, long: 3, intro: 3, breath: 3 }, wave: .16, bars: [2, 4, 8], beat: .45, on: ['chords'], door: .45, phaser: .35, pan: .28, throws: 2,
-        more: { chorus: { breathe: 2, answer: 3, steps: 2, sink: 1 }, dip: 0.75, closed: 0.05, steps: .3, fall: .4, under: .35, thin: .5, hats: true }, big: { share: .85, twice: .15, drums: 1, hold: .6 } },
-    techno:    { ring: .35, start: { bass: .15, lead: .2, chords: .1, arp: .1, second: .15 }, riff: true, plans: { verse: 2, long: 3, intro: 3, breath: 3 }, wave: .18, bars: [2, 4, 8], beat: .65, on: ['lead', 'chords'], door: .4, phaser: 0, pan: .3, throws: 2,
-        more: { chorus: { breathe: 2, answer: 3, steps: 3, sink: 1 }, dip: 0.7, closed: 0, steps: .4, fall: .4, under: .35, thin: .5, hats: true }, big: { share: .9, twice: .35, drums: 1, hold: .6 } },
-    dnb:       { ring: .35, start: { bass: .15, lead: .3, chords: .1, arp: .1, second: .2 }, plans: { verse: 2, long: 2, intro: 3, breath: 3 }, wave: .16, bars: [2, 4, 8], beat: .3, on: ['chords'], door: .4, phaser: .3, pan: .3, throws: 2,
-        more: { chorus: { breathe: 2, answer: 3, steps: 2, sink: 1 }, dip: 0.7, closed: 0.05, steps: .25, fall: .35, under: .3, thin: .45, hats: true }, big: { share: .85, twice: .3, drums: 1, hold: .5 } },
+    synthwave: { ring: .35, start: { bass: .15, lead: .3, chords: .1, arp: .1, second: .2 }, plans: { verse: 3, long: 3, intro: 3 }, wave: .16, bars: [2, 4, 8], beat: .25, on: ['chords'], door: .35, phaser: .35, pan: .28, throws: 2,
+        more: { dip: 0.7, closed: 0.1, steps: .15, fall: .35, under: .3, thin: .4, hats: true }, big: { share: .8, twice: 0, drums: 1, hold: .5 } },
+    house:     { ring: .35, start: { bass: .15, lead: .28, chords: .1, arp: .1, second: .2 }, plans: { verse: 3, long: 3, intro: 3 }, wave: .16, bars: [2, 4, 8], beat: .45, on: ['chords'], door: .45, phaser: .35, pan: .28, throws: 2,
+        more: { dip: 0.75, closed: 0.05, steps: .3, fall: .4, under: .35, thin: .5, hats: true }, big: { share: .85, twice: .15, drums: 1, hold: .6 } },
+    techno:    { ring: .35, start: { bass: .15, lead: .2, chords: .1, arp: .1, second: .15 }, riff: true, plans: { verse: 3, long: 3, intro: 3 }, wave: .18, bars: [2, 4, 8], beat: .65, on: ['lead', 'chords'], door: .4, phaser: 0, pan: .3, throws: 2,
+        more: { dip: 0.7, closed: 0, steps: .4, fall: .4, under: .35, thin: .5, hats: true }, big: { share: .9, twice: .35, drums: 1, hold: .6 } },
+    dnb:       { ring: .35, start: { bass: .15, lead: .3, chords: .1, arp: .1, second: .2 }, plans: { verse: 3, long: 2, intro: 3 }, wave: .16, bars: [2, 4, 8], beat: .3, on: ['chords'], door: .4, phaser: .3, pan: .3, throws: 2,
+        more: { dip: 0.7, closed: 0.05, steps: .25, fall: .35, under: .3, thin: .45, hats: true }, big: { share: .85, twice: .3, drums: 1, hold: .5 } },
     lofi:      { start: { bass: .25, lead: .32, chords: .18, arp: .2, second: .3 }, plans: { verse: 2, long: 3, intro: 3 }, wave: .12, bars: [4, 8], beat: 0, on: [], door: .25, phaser: .35, pan: .2, throws: 1.9,
-        more: { chorus: { breathe: 2, answer: 3, sink: 3 }, dip: 0.6, closed: 0.2, steps: 0, fall: .35, under: .3, thin: 0, hats: true, long: 2 }, big: { share: .4, twice: 0, drums: .5, hold: 0, soft: true } },
+        more: { dip: 0.6, closed: 0.2, steps: 0, fall: .35, under: .3, thin: 0, hats: true, long: 2 }, big: { share: .4, twice: 0, drums: .5, hold: 0, soft: true } },
     jazzhop:   { start: { bass: .27, lead: .35, chords: .2, arp: .2, second: .32 }, plans: { verse: 2, long: 3, intro: 3 }, wave: .1, bars: [4, 8], beat: 0, on: [], door: .2, phaser: 0, pan: .2, throws: 1.9,
-        more: { chorus: { breathe: 1, answer: 3, sink: 3 }, dip: 0.5, closed: 0.25, steps: 0, fall: .3, under: .2, thin: 0, hats: true, long: 2 }, big: { share: .35, twice: 0, drums: .5, hold: 0, soft: true } },
+        more: { dip: 0.5, closed: 0.25, steps: 0, fall: .3, under: .2, thin: 0, hats: true, long: 2 }, big: { share: .35, twice: 0, drums: .5, hold: 0, soft: true } },
     ambient:   { start: { bass: .22, lead: .32, chords: .17, arp: .2, second: .3 }, plans: { verse: 2, long: 3, intro: 3 }, wave: .16, bars: [8, 16], beat: 0, on: [], door: 0, phaser: .35, pan: .35, throws: 1.9,
-        more: { chorus: { answer: 3, sink: 3 }, dip: 0.5, closed: 0.1, steps: 0, fall: .4, under: .3, thin: 0 }, big: { share: .5, twice: 0, drums: 0, hold: 0, swell: true } },
+        more: { dip: 0.5, closed: 0.1, steps: 0, fall: .4, under: .3, thin: 0 }, big: { share: .5, twice: 0, drums: 0, hold: 0, swell: true } },
     chiptune:  { start: { bass: .3, lead: .4, chords: .25, arp: .2, second: .35 }, plans: { verse: 2, long: 3, intro: 3 }, wave: .12, bars: [4, 8], beat: .25, on: ['chords'], door: .2, phaser: 0, pan: .2, throws: 1.7,
-        more: { chorus: { breathe: 2, answer: 3, steps: 1, sink: 1 }, dip: 0.55, closed: 0.15, steps: .1, fall: .25, under: .2, thin: 0, hats: true }, big: { share: .45, twice: 0, drums: 1, hold: .3 } },
+        more: { dip: 0.55, closed: 0.15, steps: .1, fall: .25, under: .2, thin: 0, hats: true }, big: { share: .45, twice: 0, drums: 1, hold: .3 } },
 };
 
 const studioMoveSlots = { bass: 4, lead: 5, chords: 6, arp: 7, second: 9 };
@@ -114,7 +113,7 @@ function studioMovement(m, seed, { sections, instruments, patterns, trace, form,
         else if (kind == 'break' || kind == 'build')
             opens.set(k, [musicPick(rng, [0, .15]), 1]);
         else
-            opens.set(k, [plan == 'verse' || plan == 'breath' ? verses++ ? .2 : k && trace[k - 1].kind == 'intro' ? .15 : 0 : verses++ ? .1 : .35, 1]);
+            opens.set(k, [plan == 'verse' ? verses++ ? .2 : k && trace[k - 1].kind == 'intro' ? .15 : 0 : verses++ ? .1 : .35, 1]);
     });
     // (dramatic: nearly closed at the start, as in the 13K game, and later verses from lower down too)
     const starts = slot => m.start[slot]*(1 - .5*more), doors = new Set;
@@ -138,20 +137,8 @@ function studioMovement(m, seed, { sections, instruments, patterns, trace, form,
             slot == 'lead' && a < .5 && put(s, i, 'vol', [[0, 1 + .3*(1 - a)], ...(wait ? [[wait, 1 + .3*(1 - a)]] : []), [early, 1], ...(early < n ? [[n, 1]] : [])]);
         }
     }
-    // (a chorus that breathes: the band under the tune closes at its middle and opens again. Never the last one)
-    const crowns = sections.map((s, k) => k).filter(k => peak(k)), last = crowns[crowns.length - 1];
-    plan == 'breath' && crowns.filter(k => k != last && sections[k].bars >= 8).forEach(k =>
-    {
-        const s = sections[k], n = s.bars, half = n/2;
-        for (const [slot, i] of all)
-            if (sounds(s, i) && (slot != 'lead' || m.riff || !sung) && slot != 'second')
-            {
-                const low = Math.min(own(i), starts(slot)), value = x => low + (own(i) - low)*x;
-                put(s, i, 'cutoff', [[0, own(i)], [half, own(i)], [half + .5, value(.15)], [half + 3, own(i)], [n, own(i)]]);
-            }
-    });
     const thin = i => instruments[i].hp || 0, builds = m.big ? studioBuilds(m.big, seed, { sections, trace, sounds, peak, live, own }, more) : [];
-    m.more && studioSweeps(m, seed, { sections, trace, all, sounds, peak, own, curves, put, live, starts, opens, doors, sung, thin, landed: new Set(builds.map(x => x.into)) }, more);
+    m.more && studioSweeps(m, seed, { sections, trace, all, sounds, peak, own, curves, put, live, starts, opens, doors, sung, thin }, more);
     builds.forEach(x => studioBigBuild(x, m, { sections, sounds, own, curves, put, live, sung, thin }, more));
     trace.builds = builds;
     // (an ending goes on as dark as the section before it was left)
@@ -175,25 +162,22 @@ function studioMovement(m, seed, { sections, instruments, patterns, trace, form,
     return plan;
 }
 
-// MORE SWEEPS (overnight 23). The openings leave most choruses without a filter moving, up to 50 s of an Ambient song, and a song's one big opening was
-// always the same trick. These come after it, from a draw of their own (what was drawn before stays), and each may be left out by its share in the style:
-//   in a chorus where nothing moves, one of: answer, the chords closing as the arp opens, and back; breathe, the band under the tune closes at its middle and
-//     opens; steps, it opens again in jumps of a bar; sink, it goes slowly down and is lifted into the last bars. All start fully open, since a chorus has to
-//     arrive, and the last one goes half as deep. A song takes another each time where it can. A verse left without one takes an answer or a sink
+// MORE SWEEPS (overnight 23). These come after the openings, from a draw of their own, and each may be left out by its share in the style.
+// A filter closes only on the way into the next section, never in the middle of one and back (Frank, 2026-12-31: a low-pass that comes "out of nowhere and then go
+// away for like no reason in the middle of just a regular part"). So a chorus stays open until its last bars, and between sections the slow waves are what moves:
 //   steps: the band opens in jumps, every bar of a short section and every other bar of a longer one, where it would have opened in a line
-//   dip: the whole band goes under for a bar at the end of a chorus's first phrase, and is back on the one (long: over so many bars, 1.5)
+//   dip: from one chorus into the next the whole band goes under for the last bar or so, and is back on the one (long: over so many bars, 1.5)
+//   climb: where it does not, chords, arp and second voice close four bars before the next chorus and open into it, in a line or in steps (closed: how far they
+//     close, 0 their start in an opening, 1 as open as their sound is)
 //   under: a break stays under water for its first half and opens in the second
 //   fall: the last bars before a break close, so filters fall as well as rise
 //   thin: the bass, and the kick with it, thins away over the last bars before a chorus and is back on the one (section.auto hp)
 //   hats: where the band goes muffled for the bar before a chorus (door), and in a dip, hats, snare and percussion go under with it, and are bright on the one
-// What the bass and the chords do is decided by the two of them alone, not by what the tune, the arp or the second voice does beside them: another tune moves nobody
-// else's filter. closed: how far the parts close, 0 their start in an opening, 1 as open as their sound is
-function studioSweeps(m, seed, { sections, trace, all, sounds, peak, own, curves, put, live, starts, opens, doors, sung, thin, landed }, more)
+function studioSweeps(m, seed, { sections, trace, all, sounds, peak, own, curves, put, live, starts, opens, doors, sung, thin }, more)
 {
-    const x = m.more, rng = musicSeeded(seed*31 + 7), crowns = sections.map((s, k) => k).filter(peak), last = crowns[crowns.length - 1], used = [];
+    const x = m.more, rng = musicSeeded(seed*31 + 7);
     const under = s => all.filter(([slot, i]) => sounds(s, i) && (slot != 'lead' || m.riff || !sung) && own(i) - Math.min(own(i), starts(slot)) > .12);
-    const at = (slot, i, open) => { const low = Math.min(own(i), starts(slot)); return low + (own(i) - low)*open; }, moving = (s, i) => curves(s, i, 'cutoff').some(a => Math.max(...a.points.map(p => p[1])) - Math.min(...a.points.map(p => p[1])) >= .06);
-    const weigh = (o, pick) => { const list = Object.entries(o).filter(e => e[1] > 0); let r = pick*list.reduce((a, e) => a + e[1], 0); return (list.find(e => (r -= e[1]) < 0) || list[0] || [])[0]; };
+    const at = (slot, i, open) => { const low = Math.min(own(i), starts(slot)); return low + (own(i) - low)*open; };
     // a staircase from one openness to another between two bars
     const stairs = (from, to, a, b, count) => Array.from({ length: count }, (_, j) => { const v = a + (b - a)*(count > 1 ? j/(count - 1) : 1), t = from + (to - from)*j/count; return [[t + (j ? .02 : 0), v], [from + (to - from)*(j + 1)/count, v]]; }).flat();
     const valueAt = (q, b) => { const j = q.findIndex(p => p[0] >= b); return j < 0 ? q[q.length - 1][1] : !j || q[j][0] == q[j - 1][0] ? q[j][1] : q[j - 1][1] + (q[j][1] - q[j - 1][1])*(b - q[j - 1][0])/(q[j][0] - q[j - 1][0]); };
@@ -201,7 +185,7 @@ function studioSweeps(m, seed, { sections, trace, all, sounds, peak, own, curves
 
     sections.forEach((s, k) =>
     {
-        const n = s.bars, kind = trace[k].kind, crown = peak(k), next = trace[k + 1] && trace[k + 1].kind, draw = [rng(), rng(), rng(), rng()], pick = rng(), parts = under(s), band = all.filter(([, i]) => (i == 4 || i == 6) && sounds(s, i)), floor = band.length ? band : all, dips = crown && draw[3] < x.dip && !landed.has(k);
+        const n = s.bars, kind = trace[k].kind, crown = peak(k), next = trace[k + 1] && trace[k + 1].kind, draw = [rng(), rng(), rng(), rng()], parts = under(s), on = crown && k + 1 < sections.length && peak(k + 1);
         if (kind == 'ending' || n < 4)
             return;
         const open = opens.get(k), door = doors.has(k);
@@ -213,66 +197,27 @@ function studioSweeps(m, seed, { sections, trace, all, sounds, peak, own, curves
             for (const [slot, i] of parts)
                 slot != 'second' && (slot != 'lead' || m.riff) && write(s, slot, i, stairs(0, n, open[0]*(1 - .6*more), 1, n > 5 && n%2 == 0 ? n/2 : n));
 
-        // a stretch where nothing moves
-        if (!x.chorus); // (one kind of sweep by itself, for a listening page)
-        else if (!floor.some(([, i]) => sounds(s, i) && moving(s, i)) && parts.length)
+        // one chorus into the next: the whole band, the tune with it, goes under and is back on the one. (The tune goes to some 500 Hz: it is still to be followed)
+        if (on && draw[3] < x.dip)
         {
-            const deep = (k == last ? 1 - (1 - x.closed)*.5 : x.closed)*(1 - .5*more), can = { ...x.chorus };
-            // (an answer takes the chords, and the arp where there is one)
-            parts.some(p => p[0] == 'chords') || (can.answer = 0);
-            dips && (can.breathe = 0);
-            n >= 8 && crown || (can.breathe = 0), n >= 8 && crown && k != last || (can.steps = 0);
-            for (const u of used.slice(-2)) Object.values(can).filter(Boolean).length > 1 && (can[u] = 0);
-            const what = weigh(can, pick);
-            band.length && used.push(what);
-            for (const [slot, i] of parts)
-            {
-                // (the bass only breathes: it holds the chorus up)
-                if (slot == 'bass' && what != 'breathe' || slot == 'second' && what == 'breathe')
-                    continue;
-                if (what == 'answer')
-                {
-                    const p = n >= 8 ? n/4 : n/2, first = slot == 'chords' ? 1 : 0;
-                    write(s, slot, i, Array.from({ length: Math.round(n/p) + 1 }, (_, j) => [j*p, (j + first)%2 ? 1 : deep]));
-                }
-                else
-                    write(s, slot, i, what == 'breathe' ? [[0, 1], [n/2, 1], [n/2 + .5, deep], [n/2 + 3, 1], [n, 1]] :
-                        what == 'steps' ? [[0, 1], [n - 4, 1], ...stairs(n - 3.98, n, deep*.6, 1, 4)] : [[0, 1], [n - 2, deep], [n - .5, 1], [n, 1]]);
-            }
-        }
-
-        // and a stretch of four bars or more left still beside one that moves: a part that stands still there sinks and is lifted out of it
-        else if (parts.length)
-        {
-            const still = Array.from({ length: n }, (_, b) => !floor.some(([, i]) => sounds(s, i) && curves(s, i, 'cutoff').some(a => Math.abs(valueAt(a.points, b) - valueAt(a.points, b + .5)) + Math.abs(valueAt(a.points, b + .5) - valueAt(a.points, b + 1)) >= .03)));
-            let from = 0, size = 0;
-            for (let b = 0, run = 0; b < n; ++b)
-                run = still[b] ? run + 1 : 0, run > size && (size = run, from = b + 1 - run);
-            const some = parts.filter(([slot, i]) => slot == 'chords' || slot != 'bass' && !moving(s, i)), to = from + size, deep = (k == last ? 1 - (1 - x.closed)*.5 : x.closed)*(1 - .5*more);
-            if (size >= 4)
-                for (const [slot, i] of some)
-                {
-                    // (a part that moves elsewhere in the section keeps what it does there)
-                    const was = (curves(s, i, 'cutoff')[0] || { points: [[0, own(i)], [n, own(i)]] }).points, a = valueAt(was, from), b = valueAt(was, to), dip = Math.min(a, b, at(slot, i, deep));
-                    put(s, i, 'cutoff', [...was.filter(p => p[0] < from), [from, a], [from + size - 1.5, dip], [to - (to == n ? .25 : 0), b], ...(to == n ? [[n, b]] : was.filter(p => p[0] > to))]);
-                }
-        }
-
-        // the whole band, the tune with it, goes under at the end of the chorus's first phrase and is back on the one (a short chorus: at its own end).
-        // The one sweep of a chorus nobody misses: under an open tune the others are a color. The tune goes to some 500 Hz: it is still to be followed
-        if (dips && (n >= 8 || next && next != 'ending' && next != 'break'))
-        {
-            const to = n >= 8 ? n/2 : n, from = to - (x.long || 1.5), light = k == last ? .5 : 0, low = (slot, i) => slot == 'lead' && sung && !m.riff ? Math.min(own(i), .35 + light*.3) : at(slot, i, slot == 'bass' ? .35 + light*.5 : light*.5);
+            const from = n - (x.long || 1.5), low = (slot, i) => slot == 'lead' && sung && !m.riff ? Math.min(own(i), .35) : at(slot, i, slot == 'bass' ? .35 : 0);
             const cut = (i, bottom, param = 'cutoff', open = own(i)) =>
             {
-                const was = (curves(s, i, param)[0] || { points: [[0, open], [n, open]] }).points, a = valueAt(was, from), b = valueAt(was, to);
-                put(s, i, param, [...was.filter(p => p[0] < from), [from, a], [to - .35, Math.min(a, bottom)], [to - .04, Math.min(a, bottom)], [to, b], ...was.filter(p => p[0] > to)]);
+                const was = (curves(s, i, param)[0] || { points: [[0, open], [n, open]] }).points, a = valueAt(was, from), b = valueAt(was, n);
+                put(s, i, param, [...was.filter(p => p[0] < from), [from, a], [n - .35, Math.min(a, bottom)], [n - .04, Math.min(a, bottom)], [n, b]]);
             };
             for (const [slot, i] of all)
                 sounds(s, i) && own(i) - low(slot, i) > .08 && cut(i, low(slot, i));
             if (x.hats)
                 for (const i of [1, 2, 3])
-                    live(i) && sounds(s, i) && cut(i, own(i)*(.6 + light*.3));
+                    live(i) && sounds(s, i) && cut(i, own(i)*.6);
+        }
+        // or the band closes round the tune and opens, a quarter still to go when the next one lands
+        else if (on)
+        {
+            const from = n - (n >= 8 ? 4 : 2), deep = x.closed*(1 - .5*more);
+            for (const [slot, i] of parts)
+                slot == 'bass' || slot == 'lead' || write(s, slot, i, [[0, 1], [from, 1], ...(draw[0] < .5 ? stairs(from + .25, n - .03, deep, .75, 4) : [[from + .25, deep], [n - .03, .75]]), [n, 1]]);
         }
 
         // into a break the filters fall
@@ -365,7 +310,7 @@ function studioBigBuild({ into, bars, hold }, m, { sections, sounds, own, curves
     // what it lands in stays open for its first half: a sweep of the chorus's own waits until then
     const chorus = sections[into], half = chorus.bars >= 8 ? chorus.bars/2 : chorus.bars;
     for (const i of [4, 5, 6, 7, 9])
-        curves(chorus, i, 'cutoff').forEach(a => a.points = [[0, own(i)], [half, own(i)], ...a.points.filter(p => p[0] > half + .5)].concat(half < chorus.bars && a.points[a.points.length - 1][0] <= half + .5 ? [[chorus.bars, own(i)]] : []));
+        curves(chorus, i, 'cutoff').forEach(a => a.points = [[0, own(i)], [half, own(i)], ...a.points.filter(p => p[0] > half + .1)].concat(half < chorus.bars && a.points[a.points.length - 1][0] <= half + .1 ? [[chorus.bars, own(i)]] : []));
     // the tune is followed under the filter; the kick and the bass stop for the last beat, or the last bar, and are back on the one
     const [s, start] = over[over.length - 1], n = s.bars;
     sung && sounds(s, 5) && put(s, 5, 'vol', [[0, start > 0 ? 1.15 : 1], ...(start > 0 ? [] : [[Math.max(.25, -start + .25), 1.2]]), [n, 1]]);
