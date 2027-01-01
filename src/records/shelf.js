@@ -24,12 +24,14 @@ const keyOf = s => musicKeyName(s.key) + (recordMinor(s.scale) ? 'm' : '');
 const paint = { synthwave: [286, 32, 23], techno: [205, 14, 19], house: [28, 42, 25], lofi: [160, 24, 23], jazzhop: [356, 38, 24], dnb: [186, 48, 19], chiptune: [232, 38, 27], ambient: [215, 24, 31], piano: [40, 10, 17] };
 
 let sayTimer;
-function say(text, button)
+// (stay: until hush)
+function say(text, button, stay)
 {
     $('said').replaceChildren(text, ...(button ? [button] : []));
     $('said').classList.add('up');
-    clearTimeout(sayTimer), sayTimer = setTimeout(() => $('said').classList.remove('up'), button ? 12000 : 5000);
+    clearTimeout(sayTimer), stay || (sayTimer = setTimeout(hush, button ? 12000 : 5000));
 }
+const hush = () => $('said').classList.remove('up');
 
 // ---- covers: drawn once each, those in sight first, one at a time ----
 
@@ -82,6 +84,8 @@ function coverNext()
 }
 
 // ---- the wall ----
+
+let byKeys = true; // (whether the page was last used by the keyboard)
 
 const favorite = id => recordKept.favorites.includes(id);
 // what stands under a sleeve: a heart behind the name of a favorite, a star behind that of an album heard from the first song to the last
@@ -254,12 +258,13 @@ function refreshAlbum()
 {
     if (!opened)
         return;
-    const total = opened.songs && opened.songs.reduce((s, x) => s + x.seconds, 0), focus = document.activeElement && document.activeElement.dataset.k;
+    const total = opened.songs && opened.songs.reduce((s, x) => s + x.seconds, 0), focus = document.activeElement && document.activeElement.dataset.k, also = sleeveAt(document.activeElement, '.also');
     document.querySelector('.facts').textContent = `${musicStyles[opened.style].name} · ${plural(opened.tracks.length, 'song')}${total ? ` · ${Math.round(total/60)} min` : ''} · ${opened.id}`;
     document.querySelector('.list').replaceChildren(...songList(opened));
     focus && document.querySelector(`[data-k="${focus}"]`)?.focus({ preventScroll: true });
     document.querySelector('.unlock').replaceChildren(...unlockLine(opened));
     document.querySelector('.also').replaceChildren(...alsoBy(opened));
+    also && focusSleeve(document.querySelector('.also'), also);
     markPlaying();
 }
 function showHeart()
@@ -290,7 +295,7 @@ function showAlbum(album, k)
     box.replaceChildren(make('button', { id: 'back', text: '← All records', onclick: goBack }), make('div', { class: 'open' },
         make('div', { class: 'object' }, make('div', { class: 'cover' }, cover), make('div', { class: 'record' }, record)),
         make('div', { class: 'info' }, make('h2', { text: album.title, tabindex: -1 }), make('p', { class: 'band', text: album.band }), make('p', { class: 'facts' }),
-            make('div', { class: 'acts' }, make('button', { class: 'main', id: 'playalbum', text: 'Play album', onclick: () => recordEntry && recordEntry.album.id == album.id ? recordPause() : start(album, Math.max(0, picked)) }), heart, link),
+            make('div', { class: 'acts' }, make('button', { class: 'main', id: 'playalbum', text: 'Play album', onclick: () => recordEntry && recordEntry.album.id == album.id ? press.play() : start(album, Math.max(0, picked)) }), heart, link),
             make('div', { class: 'list' })), make('div', { class: 'below' }, make('div', { class: 'unlock' }), make('div', { class: 'also' }))));
     showHeart(), refreshAlbum(), state();
     // the cover: as it is on the wall at once, then drawn as large as it shows
@@ -362,28 +367,46 @@ addEventListener('resize', fitLedge);
 
 // ---- the player ----
 
+// (asked: the album asked for while its songs are still being chosen; what is asked for, or done with the player, since then lets go of it)
+const making = 'Making the songs…';
+let asked = null;
 function start(album, k)
 {
-    songsOf(album).then(() => recordPlay(album, k), () => say('This record could not be made.'));
+    letGo();
+    const mine = asked = { id: album.id }, done = f => asked == mine && (letGo(), f());
+    songsOf(album).then(() => done(() => recordPlay(album, k)), () => done(() => say('This record could not be made.')));
+    album.songs || say(making, null, true);
     recordAudio(), recordSound();
-    picked = -1;
+    picked = -1, state();
 }
+function letGo()
+{
+    if (asked)
+        asked = null, $('said').textContent == making && hush(), state();
+}
+const player = f => () => (letGo(), f());
+const press = { play: player(recordPause), next: player(() => recordStepTo(1)), previous: player(() => recordStepTo(-1)) };
 function markPlaying()
 {
     const id = recordEntry && recordEntry.album.id;
     for (const li of document.querySelectorAll('li[data-id]'))
         li.classList.toggle('playing', li.dataset.id == id);
 }
+// (the page keeps free at its foot what the player takes, which changes with the window)
+const fitBar = () => document.documentElement.style.setProperty('--bar', recordEntry ? $('player').offsetHeight + 'px' : '0px');
+new ResizeObserver(fitBar).observe($('player'));
+const drawThumb = () => recordEntry && $('thumb').firstChild.getContext('2d').drawImage(coverOf(recordEntry.album), 0, 0, 112, 112);
+coversWait.push(() => recordEntry && (drawThumb(), mediaSay(recordEntry)));
 recordOn('song', () =>
 {
     const e = recordEntry;
     $('player').hidden = !e;
-    document.documentElement.style.setProperty('--bar', e ? $('player').offsetHeight + 'px' : '0px');
+    fitBar();
     if (e)
     {
         $('song').textContent = e.album.tracks[e.k];
         $('length').textContent = minutes(e.seconds || 0), $('seek').max = Math.floor(e.seconds || 1);
-        coverReady && $('thumb').firstChild.getContext('2d').drawImage(coverOf(e.album), 0, 0, 112, 112);
+        coverReady && drawThumb();
         mediaSay(e);
     }
     refreshAlbum(), markPlaying(), state(), clockHand();
@@ -395,7 +418,7 @@ function state()
     e && ($('by').textContent = recordWaiting() ? recordTime() > 1 ? 'Still making this part…' : 'Making the song…' : `${e.album.band}, ${e.album.title}`);
     $('play').setAttribute('aria-label', on ? 'Pause' : 'Play');
     document.querySelector('.record')?.classList.toggle('on', !!mine && on);
-    $('playalbum') && ($('playalbum').textContent = mine ? on ? 'Pause' : 'Play' : 'Play album');
+    $('playalbum') && ($('playalbum').textContent = asked && asked.id == opened.id ? making : mine ? on ? 'Pause' : 'Play' : 'Play album');
     'mediaSession' in navigator && (navigator.mediaSession.playbackState = !e ? 'none' : on ? 'playing' : 'paused');
 }
 recordOn('state', state);
@@ -420,11 +443,15 @@ function clockHand()
 }
 setInterval(() => recordEntry && !document.hidden && clockHand(), 250);
 $('seek').oninput = () => (dragging = true, reach(), $('time').textContent = minutes(+$('seek').value));
-$('seek').onchange = () => (dragging = false, recordSeek(+$('seek').value));
+// (let go where it was taken up, a slider says nothing of a change: so the end of the press is asked for as well)
+const drop = () => dragging && (dragging = false, recordSeek(+$('seek').value));
+$('seek').onchange = drop;
+for (const type of ['pointerup', 'pointercancel'])
+    addEventListener(type, () => setTimeout(drop));
 $('volume').value = 100*recordKept.volume;
 $('volume').oninput = () => recordVolume($('volume').value/100);
 $('volume').onchange = () => recordVolumeSet($('volume').value/100);
-$('play').onclick = recordPause, $('next').onclick = () => recordStepTo(1), $('previous').onclick = () => recordStepTo(-1);
+$('play').onclick = press.play, $('next').onclick = press.next, $('previous').onclick = press.previous;
 $('thumb').onclick = () => recordEntry && (location.hash = recordEntry.album.id);
 
 // the band's next album: its songs are chosen while the last song it takes is half over, and it comes as that one is heard
@@ -461,17 +488,23 @@ function mediaSay(e)
     try { navigator.mediaSession.metadata = new MediaMetadata({ title: e.album.tracks[e.k], artist: e.album.band, album: e.album.title, artwork: coverMade.has(e.album.id) ? [{ src: coverMade.get(e.album.id).toDataURL('image/jpeg', .85), sizes: `${coverSize}x${coverSize}`, type: 'image/jpeg' }] : [] }); } catch (x) {}
 }
 if ('mediaSession' in navigator)
-    for (const [what, f] of [['play', () => recordPaused && recordPause()], ['pause', () => recordPaused || recordPause()], ['nexttrack', () => recordStepTo(1)], ['previoustrack', () => recordStepTo(-1)], ['seekto', d => recordSeek(d.seekTime)]])
+    for (const [what, f] of [['play', () => recordPaused && press.play()], ['pause', () => recordPaused || press.play()], ['nexttrack', press.next], ['previoustrack', press.previous], ['seekto', d => recordSeek(d.seekTime)]])
         try { navigator.mediaSession.setActionHandler(what, f); } catch (e) {}
 addEventListener('keydown', e =>
 {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input'))
+    byKeys = true;
+    if (e.ctrlKey || e.metaKey || e.altKey)
         return;
-    if (e.key == ' ' && !e.target.closest('button,a') && recordEntry) e.preventDefault(), e.repeat || recordPause();
-    else if (e.key == 'Escape' && opened) goBack();
-    else if (!e.repeat && e.code == 'KeyN') recordStepTo(1);
-    else if (!e.repeat && e.code == 'KeyP') recordStepTo(-1);
+    // (a button the keyboard has come to answers Space itself; the sliders have no use for these keys)
+    if (e.key == ' ' && !e.target.closest('button') && recordEntry) e.preventDefault(), e.repeat || press.play();
+    else if (!e.repeat && e.key == 'Escape' && opened) goBack();
+    else if (!e.repeat && e.code == 'KeyN') press.next();
+    else if (!e.repeat && e.code == 'KeyP') press.previous();
 });
+// (a button or a link pressed with a mouse or a finger gives the keys back to the page: only the keyboard's own way to it keeps them there. The one that
+// has the focus by now: the list of songs may have been made again since the press)
+addEventListener('pointerdown', () => byKeys = false);
+addEventListener('click', e => e.detail && e.target.closest('button,a') && document.activeElement?.closest('button,a')?.blur());
 
 route();
 coverFontsLoad().then(() => (coverReady = true, coversWait.splice(0).forEach(f => f()), coverNext()));

@@ -47,6 +47,16 @@ test('a favorite let go and a record unwrapped in one tab stay so, whichever clo
         assert.deepEqual(favorites, ['TECH-01', 'AMB-01'], last), assert.deepEqual(wrapped, [], last), assert.deepEqual(heard['AMB-01'], [0], last);
     }
 });
+test('a favorite let go and taken again is one, with the last word winning', async () =>
+{
+    const b = browser(), one = await b.open(), two = await b.open();
+    await favor(one, 'LOFI-03'), await favor(two, 'LOFI-03');
+    assert.deepEqual(b.kept().favorites, [], 'the second tab showed it as one, and let go of it');
+    await favor(one, 'LOFI-03');
+    assert.deepEqual(b.kept().favorites, ['LOFI-03']);
+    two.shut(), one.shut(), await b.settle();
+    assert.deepEqual(b.kept().favorites, ['LOFI-03']);
+});
 test('both tabs writing at the same moment: what each wrote is kept', async () =>
 {
     const b = browser(), one = await b.open(), two = await b.open();
@@ -114,8 +124,70 @@ test('what was kept before this is read, and stays where a page of then finds it
     assert.deepEqual({ favorites, heard, parts, wrapped, volume }, { favorites: [...old.favorites, 'AMB-01'], heard: old.heard, parts: old.parts, wrapped: old.wrapped, volume: .5 });
 });
 
+// ---- the keys ----
+
+test('Space pauses after a click on a song, on Next, on a slider; N and P work from a slider', async () =>
+{
+    const p = await browser().open('LOFI-03'), paused = () => p.get('recordPaused'), k = () => p.get('recordEntry.k');
+    await playing(p, 1);
+    const at = p.get('recordTime()');
+    p.press(' '), await p.pass(.3);
+    assert.deepEqual([paused(), k()], [true, 1]), assert.ok(p.get('recordTime()') >= at, 'not from the top');
+    p.press(' '), await p.pass(.3), assert.equal(paused(), false);
+    p.click(p.$('#next')), await p.pass(2);
+    p.press(' '), await p.pass(.3);
+    assert.deepEqual([paused(), k()], [true, 2]);
+    for (const slider of ['#seek', '#volume'])
+    {
+        p.click(p.$(slider));
+        const was = paused();
+        assert.ok(p.press(' ').defaultPrevented), await p.pass(.3), assert.equal(paused(), !was, slider);
+        assert.equal(p.press('ArrowRight').defaultPrevented, false, 'the slider keeps its own keys');
+    }
+    p.press('n'), await p.pass(1), assert.equal(k(), 3);
+    p.press('p'), await p.pass(1), assert.equal(k(), 2);
+});
+test('a button the keyboard has come to answers Space itself', async () =>
+{
+    const p = await browser().open('LOFI-03');
+    await playing(p, 1);
+    p.$('[data-k="4"]').focus(), p.press(' '), await p.pass(1);
+    assert.deepEqual(p.get('[recordPaused, recordEntry.k]'), [false, 4]);
+    assert.equal(p.document.activeElement.attrs['data-k'], '4', 'and keeps its place');
+});
 // ---- playing ----
 
+test('a Play whose songs are still being chosen shows that it was heard, and gives way to what is played since', async () =>
+{
+    const p = await browser().open(), started = [];
+    p.win = started, p.run(`recordOn('song', () => recordEntry && page.win.push(recordEntry.album.id + ' ' + recordEntry.k))`);
+    p.run(`start(recordFind('LOFI-03.2'), 0)`), await p.pass(.5);
+    assert.ok(p.$('#said').classList.contains('up')), assert.match(p.$('#said').textContent, /Making the songs/);
+    p.run(`start(recordFind('LOFI-01'), 0)`), await p.pass(6);
+    assert.deepEqual(started, ['LOFI-01 0']), assert.ok(!p.$('#said').classList.contains('up'));
+    // (a message of something else is not taken away by a song that starts at once)
+    p.run(`say('A message'), start(recordFind('LOFI-01'), 1)`), await p.pass(1), assert.ok(p.$('#said').classList.contains('up')), started.pop();
+    // (left alone it plays; the message stays until then, and goes)
+    p.run(`start(recordFind('LOFI-03.3'), 0), start(recordFind('LOFI-01.3'), 1)`), await p.pass(1.5), assert.ok(p.$('#said').classList.contains('up'));
+    await p.pass(7), assert.deepEqual(started, ['LOFI-01 0', 'LOFI-01.3 1']), assert.ok(!p.$('#said').classList.contains('up'));
+});
+test('Next, Previous and Pause let go of a Play still waiting for its songs', async () =>
+{
+    for (const button of ['#next', '#previous', '#play'])
+    {
+        const p = await browser().open('LOFI-03');
+        await playing(p, 1);
+        p.run(`start(recordFind('LOFI-03.2'), 0)`), await p.pass(.3), p.click(p.$(button)), await p.pass(6);
+        assert.equal(p.get('recordEntry.album.id'), 'LOFI-03', button), assert.ok(!p.$('#said').classList.contains('up'), button);
+    }
+});
+test('an album whose songs are still being chosen says so on its page', async () =>
+{
+    const p = await browser().open('LOFI-03.2');
+    p.click(p.$('#playalbum')), await p.pass(.3);
+    assert.match(p.$('#playalbum').textContent, /Making/);
+    await p.pass(5), assert.equal(p.$('#playalbum').textContent, 'Pause');
+});
 test('a song whose rest cannot be made, waited for past its opening: on to the next, and not for ever', async () =>
 {
     const p = await browser().open('LOFI-03');
@@ -133,6 +205,44 @@ test('a song whose rest cannot be made, waited for past its opening: on to the n
         p.baking = 'fails', p.run('recordSeek(60)'), await p.pass(2);
     assert.ok(p.$('#player').hidden), assert.match(p.$('#said').textContent, /could not be made here/);
 });
+test('a seek while paused, or a pause before the song begins, leaves the sound off; it plays from there after', async () =>
+{
+    const p = await browser().open('LOFI-03');
+    await playing(p, 1);
+    p.press(' '), await p.pass(.5), p.sound.length = 0;
+    p.run('recordSeek(8)'), await p.pass(1);
+    assert.deepEqual(p.sound, []), assert.equal(p.get('recordTime()'), 8), assert.equal(p.$('#time').textContent, '0:08');
+    p.click(p.$('#next')), await p.pass(.005), assert.equal(p.get('!!recordEntry.begun'), false), p.press(' '), await p.pass(.005), p.sound.length = 0, await p.pass(2);
+    assert.ok(!p.sound.includes('running') && p.get('recordPaused'), `paused as it was being made: ${p.sound}`);
+    p.run('recordSeek(5)'), p.press(' '), await p.pass(2);
+    assert.deepEqual(p.sound.filter(x => x == 'running'), ['running']);
+    assert.ok(Math.abs(p.get('recordTime()') - 7) < .2, p.get('recordTime()'));
+});
+test('the seek bar dragged out and back follows the song again', async () =>
+{
+    const p = await browser().open('LOFI-03'), bar = p.$('#seek');
+    await playing(p, 1);
+    bar.dispatch('pointerdown'), bar.value = 15, bar.dispatch('input'), await p.pass(.5);
+    assert.equal(bar.value, '15', 'held, it stays');
+    bar.value = 3, bar.dispatch('input'), bar.dispatch('pointerup'), await p.pass(2);
+    assert.ok(+bar.value > 4 && +bar.value < 6, bar.value);
+    // (a drag to elsewhere: the browser's own change comes too)
+    bar.dispatch('pointerdown'), bar.value = 12, bar.dispatch('input'), bar.dispatch('pointerup'), bar.dispatch('change'), await p.pass(1);
+    assert.ok(+bar.value > 12 && +bar.value < 14, bar.value);
+});
+test('the small cover by the song is drawn when the lettering comes, if the song came first', async () =>
+{
+    const p = await browser().open('LOFI-03', { fonts: false }), drawn = () => p.$('#thumb canvas').drawn.filter(x => x[0] == 'drawImage').length;
+    await playing(p, 0), assert.equal(drawn(), 0);
+    p.fontsCome(), await p.pass(.2), assert.equal(drawn(), 1);
+});
+test('the page keeps as much room for the player as it takes, as its width changes', async () =>
+{
+    const p = await browser().open('LOFI-03'), bar = p.$('#player'), room = () => p.document.documentElement.style.getPropertyValue('--bar');
+    await playing(p, 0), assert.equal(room(), '76px');
+    bar.offsetHeight = 88, (p.resized || []).forEach(f => f()), p.fire('resize'), assert.equal(room(), '88px');
+});
+
 // ---- the wall and the albums ----
 
 test('the place on the wall is kept though a heart or a new record changed it meanwhile', async () =>
@@ -148,4 +258,18 @@ test('a record unwrapped on its band\'s page is unwrapped on the wall', async ()
     await go(p, 'LOFI-03'), p.click(p.$('.also .wrapped .sleeve')), await p.pass(1), await go(p, '');
     assert.ok(!on(p, 'LOFI-03.2').classList.contains('wrapped') && !on(p, 'LOFI-03.2').querySelector('.paper')), assert.doesNotMatch(name(p, 'LOFI-03.2'), /Unwrap/);
     p.click(on(p, 'LOFI-03.2').querySelector('.sleeve')), await p.pass(.1), assert.equal(p.get('opened.id'), 'LOFI-03.2', 'and opens at once');
+});
+test('the keyboard keeps its place under "Also by" as songs change', async () =>
+{
+    const p = await browser().open('LOFI-01');
+    await playing(p, 0);
+    p.$('.also .sleeve').focus();
+    const id = p.document.activeElement.closest('li').attrs['data-id'];
+    p.press('n'), await p.pass(1);
+    assert.ok(p.document.activeElement.closest('.also')), assert.equal(p.document.activeElement.closest('li').attrs['data-id'], id);
+});
+test('a message that has gone catches no clicks', () =>
+{
+    const css = fs.readFileSync(path.join(root, 'src/records/records.css'), 'utf8');
+    assert.match(css, /#said button\{[^}]*visibility:hidden/), assert.match(css, /#said\.up button\{[^}]*visibility:visible/);
 });
