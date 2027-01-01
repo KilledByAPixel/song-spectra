@@ -88,7 +88,10 @@ label.loops input{margin:0}
 .dice button{flex:1 0 auto;white-space:nowrap}
 
 /* settings */
-.settings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 18px;margin-top:16px}
+/* (five on the first row, the four with buttons on the second) */
+.settings{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:12px 18px;margin-top:16px}
+.setting{grid-column:span 4}
+.pick{grid-column:span 5}
 .setting label,.setting .label{display:block;white-space:nowrap;font-size:12px;color:var(--dim);margin-bottom:4px}
 .setting .row{display:flex;gap:6px}
 .setting select,.setting input{flex:1;min-width:0}
@@ -176,12 +179,12 @@ kbd{font:12px ui-monospace,Consolas,monospace;border:1px solid var(--line2);bord
 .keys{color:var(--faint);font-size:12px;margin-top:28px;text-align:center}
 
 @media (max-width:1120px){.dice{gap:6px}.dice button{padding-left:8px;padding-right:8px}#randomize{padding:10px 12px}}
-@media (max-width:860px){.settings{grid-template-columns:repeat(2,minmax(0,1fr))}.dice .sep{display:none}}
+@media (max-width:860px){.settings{grid-template-columns:repeat(2,minmax(0,1fr))}.setting{grid-column:auto}.setting:has(#sounds){grid-column:1/-1}.dice .sep{display:none}}
 @media (max-width:640px)
 {
     body{padding:24px 12px 60px}
     .settings{gap:12px}
-    .pick,.setting:has(#sounds){grid-column:1/-1}
+    .pick{grid-column:1/-1}
     .grid{grid-template-columns:40px repeat(var(--steps),1fr);gap:2px}
     .cell{height:18px}
     .cell.beat{margin-left:1px}

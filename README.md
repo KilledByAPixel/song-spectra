@@ -47,9 +47,10 @@ packs that way, so every sound is synthesized.
 
 - **The bench** (`index.html`): pick a style, Randomize, then reroll a part, rearrange, change
   the tempo, key or sounds; ▶ Audition plays one sound alone. Filter sweeps sets how far the
-  filters open and close through a song, New filters draws other ones, Space sets the echo and
-  room, Swing how late the off steps come, and each instrument has a filter of its own. Click a track's name in the
-  pattern grid to mute it; shift-click to solo it (shift-click again brings everything back).
+  filters open and close through a song, New filters draws other ones, Pump makes the
+  band swell back after each kick (some House, Techno and Synthwave songs do it by themselves), Space sets the
+  echo and room, Swing how late the off steps come, and each instrument has a filter of its own. Click a track's
+  name in the pattern grid to mute it; shift-click to solo it (shift-click again brings everything back).
 - **Arranging**: drag a section on the timeline to move it, or click it and use the buttons or
   the keyboard (Shift and the arrows move it, Ctrl+D copies, Delete deletes). Drag the ends of the
   bar above it, or use Loop from here and Loop to here, to set where the song loops.
