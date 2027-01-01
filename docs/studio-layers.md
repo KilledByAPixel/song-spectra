@@ -15,7 +15,7 @@ the exact pattern format are in `src/generator/studio.js` (read its header first
 | `comps` | `id, feel, verse, chorus, break`: chord rhythms |
 | `arps` | `id, feel, full, thin` (or null): `full` plays where the lead rests, `thin` where it sings (8 notes a bar at most) |
 | `intros` | `id, enter` (the bar each part comes in), `drums` (which variant), `bass`/`chords` (`verse`, `chorus`, `hold`), `open` (parts whose filter opens), `from`, `lead` (the line of the hook an intro says, in place of the chorus: `verse`; the first verse after it sings `verse2`) |
-| `breaks` | `id, chords` (`hold` or `verse`), `bass` (`hold`, true, or none), `arp`, `lead` (recalls the hook's first two bars, or, the draw `sRecall`, its last two or its third and fourth, where they stand as a phrase and fit the break's chords), `drums` (rows), `whole: true` (the chords play their own `break` row for all eight bars; otherwise the verse's comes back halfway) |
+| `breaks` | `id, chords` (`hold` or `verse`), `bass` (`hold`, true, or none), `arp`, `lead` (recalls the hook's first two bars, or, the draw `sRecall`, its last two or its third and fourth, where they stand as a phrase and fit the break's chords), `drums` (rows), `whole` (true: the chords play their own `break` row for all eight bars, or the row it names, as `'float'`; otherwise the verse's comes back halfway) |
 | `forms` | `id, sections`: `[kind, bars]`; a 16-bar `final`, like two of 8, is the chorus again (with the lift's kick where the last one still has `comps.last` and a bass `lift` of its own) and then the lift |
 | `palettes` | `name, eq`, and an instrument for each slot, with an optional `level` (its trim) |
 

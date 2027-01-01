@@ -1004,8 +1004,8 @@ studioLibrary.ambient =
         { id: 'amb-k2', whole: true, chords: 'hold', bass: true, soft: .6, lead: 'again', twice: true },
         // the pads lie low over one long bass note, the tune calls once, and halfway it says its words
         { id: 'amb-k3', chords: 'hold', bass: 'hold', soft: .75, lead: 'again', twice: true },
-        // the pads breathing over nothing with the figure in them, and the tune in its place halfway
-        { id: 'amb-k4', whole: true, chords: 'hold', arp: true, lead: 'again' },
+        // the pads breathing over nothing (their row for a middle without a floor: a voice moves in every bar or two) with the figure in them, and the tune in its place halfway
+        { id: 'amb-k4', whole: 'float', chords: 'hold', arp: true, lead: 'again' },
     ],
 
     // (a section names who plays: at most three lines. play: 'chorus' in an opening keeps the tune's first words for its first verse.

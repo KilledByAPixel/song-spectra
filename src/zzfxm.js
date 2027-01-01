@@ -15,7 +15,7 @@
 //   A channel plays one note at a time. The first channel's length is the pattern's. A sound rings on into the next pattern if its channel has the same
 //   instrument there, all its rows written out: so a channel is left out of a pattern only where it is silent.
 //
-// SMALL (options.small): what a game can spare least last. Out go the second voice and the extra percussion; chords go down to their two telling notes (the
+// SMALL (options.small): what a game can spare least last. Out go the second voice, the extra percussion and the pad of a song that pumps (ZzFXM cannot pump); chords go down to their two telling notes (the
 // bass has the root); the arp goes where a tune is sung, or stays where it is the hook. Kick, snare, hat, bass and tune always stay.
 //
 // Called from: the bench's Export ZzFXM and its Preview.
@@ -182,7 +182,7 @@ function zzfxmSong(song, { small = false, silence = [], loop = false, groove = f
     const parts = [];
     song.instruments.forEach((x, i) =>
     {
-        if (left.has(i) || x.type == 'none' || !x.vol || small && [3, 8, 9].includes(i))
+        if (left.has(i) || x.type == 'none' || !x.vol || small && [3, 8, 9, 10].includes(i))
             return;
         let notes = layout.notes.filter(n => n.inst == i).map(n =>
         {

@@ -471,7 +471,7 @@ function* synthPunchSnareSteps(k, pitch, seconds, velBucket = 2)
 // at ratios 1, 1.59, 2.14, 2.30, 2.65, 2.92 of its lowest mode (J. O. Smith, Physical Audio
 // Signal Processing: the ideal membrane's Bessel zeros), each higher mode dying sooner; a felt
 // beater's thump excites them, and the head's tension falls a little as it rings (the pitch
-// sags). woodDrum(f0 range, decay range, wires) makes each voice.
+// sags). synthWoodSteps makes each voice, from how low and high it is tuned, how long it rings and whether it has wires.
 const synthMembrane = [[1, 1], [1.59, .55], [2.14, .38], [2.30, .28], [2.65, .2], [2.92, .14]];
 function* synthWoodSteps(k, pitch, velBucket, lo, hi, decLo, decHi, wires)
 {

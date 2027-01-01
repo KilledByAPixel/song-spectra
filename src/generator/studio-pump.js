@@ -42,7 +42,8 @@ const musicPumpLit = song => song.edit && song.edit.pumps ? studioPumpOf(song.ed
 // the kick has to play for there to be a pump
 const studioPumpable = (lib, instruments, patterns) => !!lib.pump && !lib.hands && instruments[0].type != 'none' && patterns.some(p => p.inst == 0 && p.notes.length);
 
-function studioPump(pump, amount, { sections, instruments, patterns, trace, master, scale })
+// (knobs: the person's own for the pad, kept as every part's are)
+function studioPump(pump, amount, { sections, instruments, patterns, trace, master, scale, knobs })
 {
     const m = studioPumpDepths[amount], round = x => Math.round(x*1000)/1000;
     if (!m)
@@ -74,6 +75,8 @@ function studioPump(pump, amount, { sections, instruments, patterns, trace, mast
             out.push(...p.notes.filter(n => at + n[0] < b*B).map(n => [at + n[0] - from*B, n[1], n[2] + ring, n[3], n[4] || 0, p.inst == 4 && !n[4] && studioMod(n[1] - s.chords[Math.floor((at + n[0])/B)], scale.length) == 0 ? Math.floor((at + n[0])/B) - from : -1]));
         return out.filter(n => n[0] < (to - from)*B && n[0] + n[2] > 0);
     });
+    // (and what the section before leaves ringing over its first beat)
+    const over = (k, from) => !k || from ? [] : around(sections[k - 1], 0, sections[k - 1].bars).map(n => [n[0] - sections[k - 1].bars*B, ...n.slice(1, 5), -1]).filter(n => n[0] + n[2] > 0);
     const hold = (q, others) =>
     {
         const p = patterns[q], end = (p.bars || 1)*B, struck = [...new Set(p.notes.map(n => n[0]))].sort((a, b) => a - b).map(t => p.notes.filter(n => n[0] == t)), kept = [];
@@ -112,7 +115,7 @@ function studioPump(pump, amount, { sections, instruments, patterns, trace, mast
             const [q, ...span] = Array.isArray(e) ? e : [e];
             if (patterns[q].inst != 6)
                 continue;
-            const pad = hold(q, around(s, span[0] || 0, span[1] ?? s.bars));
+            const pad = hold(q, [...around(s, span[0] || 0, span[1] ?? s.bars), ...over(k, span[0])]);
             pad < 0 || s.patterns.push(span.length ? [pad, ...span] : pad);
         }
         // (where the chords' filter moves, the pad's moves with it)
@@ -123,5 +126,5 @@ function studioPump(pump, amount, { sections, instruments, patterns, trace, mast
         return;
     while (instruments.length < studioPumpPad)
         instruments.push({ type: 'none' });
-    instruments[studioPumpPad] = { type: pump.pad, knobs: [.45, .5, .5], hp: .34, cutoff, chorus: .35, reverb: .3, vol: 1, trim: round(pump.level*(amount > 1 ? 1.1 : 1)*.85), voiceRev: 2, pump: m.pad, pumpMode: 'kick', pumpBack: m.back };
+    instruments[studioPumpPad] = { type: pump.pad, knobs: knobs ? knobs.slice() : [.45, .5, .5], hp: .34, cutoff, chorus: .35, reverb: .3, vol: 1, trim: round(pump.level*(amount > 1 ? 1.1 : 1)*.85), voiceRev: 2, pump: m.pad, pumpMode: 'kick', pumpBack: m.back };
 }
