@@ -363,15 +363,21 @@ a3a5250bc7f561670cd429b0c72ae3b3f3de575d887c69cee48cc7f587be206e  Strings/Solo C
 
 - **What:** the 16 files in `src/records/fonts/`, loaded by `src/records/fonts.js` to letter the covers of Song Spectra Records.
   Each font's licence, with its copyright line, is in `src/records/fonts/LICENSES.txt`.
-- **Where the files were downloaded is not recorded here.** The table is what the files themselves say: the name and version in their
-  name tables, and how many characters they map. Every one holds the letters of Western European languages (Basic Latin and
-  Latin-1, but for a µ or a soft hyphen in some) with punctuation and a few more signs or accented letters, and no other alphabet.
-- **Reserved names:** the licences of Abril Fatface ("Abril", "Abril Fatface"), Press Start 2P and Righteous reserve those
-  names for unmodified copies. The files carry them; whether the files are cut down from fuller ones they do not say.
+- **Where from:** the `latin` files of Fontsource (https://fontsource.org), cut down from the complete fonts at
+  https://github.com/google/fonts and packed as WOFF2. Checked 2027-01-01: fourteen of the files were byte for byte
+  Fontsource's, before three were renamed; `space-mono` and `cormorant-garamond` matched none of its versions tried.
+  Every one holds the letters of Western European languages (Basic Latin and Latin-1, but for a µ or a soft hyphen in some) with
+  punctuation and a few more signs or accented letters, and no other alphabet. The table is what the files themselves say.
+- **Reserved names:** the licences of Abril Fatface ("Abril", "Abril Fatface"), Press Start 2P and Righteous reserve those names,
+  and by the OFL's own FAQ (2.2) a web font with fewer characters than the original may not go by one. So those three have names of
+  ours, given by `tools/records/font-names.js`, which changes nothing else; their copyright lines are kept. Fontsource's files, before:
+  Abril Fatface `f689b22f0b97c80b3d77d7e1eaa141066903af2d87d30b944e8a96aa34de28e4`, Press Start 2P
+  `232c51e3a989c5db819c4b73a367ab12c018678b23e87868f2a1d02054a23b25`, Righteous
+  `7a146cf28d6e6f814f34620d449172644d616713c3fa791e541d09d08199e885`. DM Serif Display's licence reserves "Source", which it is not called.
 
 | File | Name | Version | Licence | Characters | SHA-256 |
 |---|---|---|---|---|---|
-| `abril-fatface.woff2` | Abril Fatface | 1.001 | OFL 1.1 | 215 | `f689b22f0b97c80b3d77d7e1eaa141066903af2d87d30b944e8a96aa34de28e4` |
+| `cover-fat.woff2` | Cover Fat (was Abril Fatface) | 1.001 | OFL 1.1 | 215 | `bc70d19076e5f2863bda8bee9b5a4c6a993727f8f189af160661d66bca7d454b` |
 | `anton.woff2` | Anton Regular | 2.116 | OFL 1.1 | 293 | `5868ee5347e6afb5110fc453ff8d67da63da7cfc26f8af48c865177a45731a45` |
 | `archivo-black.woff2` | Archivo Black Regular | 1.006 | OFL 1.1 | 220 | `01b6aba2cf7d634ae81c203d7fb94f44743d2c0bedcf8749a84d0f7b796f7537` |
 | `archivo.woff2` | Archivo SemiBold (variable, wght 100-900) | 2.001 | OFL 1.1 | 279 | `fe06a07fa5d6ad1ab36d05f53a9eea94ef00b4f8e936a56e8f8e1556c00e6c31` |
@@ -380,8 +386,8 @@ a3a5250bc7f561670cd429b0c72ae3b3f3de575d887c69cee48cc7f587be206e  Strings/Solo C
 | `dm-serif-display-italic.woff2` | DM Serif Display Italic | 5.200 | OFL 1.1 | 220 | `ccd4ad1314c05015029d2c27b0ce9a0bf315b77e11a0f11ab8c24819dd777c05` |
 | `dm-serif-display.woff2` | DM Serif Display Regular | 5.200 | OFL 1.1 | 220 | `e345f3d8879cb4fc59c20e103ada0f2454cb7691ad9ca4ec2e9d8e44d23fe936` |
 | `jost.woff2` | Jost Regular (variable, wght 100-900) | 3.710 | OFL 1.1 | 221 | `a06bf7352951009514c16b4ba88b8be85a7da61d26d98e3c1307a82b73b4d784` |
-| `press-start-2p.woff2` | Press Start 2P Regular | 3.000 | OFL 1.1 | 220 | `232c51e3a989c5db819c4b73a367ab12c018678b23e87868f2a1d02054a23b25` |
-| `righteous.woff2` | Righteous | 1.000 | OFL 1.1 | 213 | `7a146cf28d6e6f814f34620d449172644d616713c3fa791e541d09d08199e885` |
+| `cover-pixel.woff2` | Cover Pixel (was Press Start 2P) | 3.000 | OFL 1.1 | 220 | `f8805525e8bc5ee19a8e3b79d19008c51bf15809c15312ca4d9c9e9ea30f4c33` |
+| `cover-retro.woff2` | Cover Retro (was Righteous) | 1.000 | OFL 1.1 | 213 | `2d12d793d71c681decceda4971aef23f1d3dda1a534f1f3e8305d25f4619a139` |
 | `shrikhand.woff2` | Shrikhand Regular | 1.001 | OFL 1.1 | 214 | `15d2c24c3b82093dfe2175b24d7bc5508ab150c3a26dd369a34dd6ada73eaee0` |
 | `space-mono-bold.woff2` | Space Mono Bold | 1.003 | OFL 1.1 | 267 | `271ed97e8756a0589252fd3c9e9bfd678972137d5b590c857c667ea2460eeceb` |
 | `space-mono.woff2` | Space Mono Regular | 1.003 | OFL 1.1 | 224 | `0b5e67eebaec062513f8cbb839da839d560eb81cd90e1ca7e74ad19d74057441` |
