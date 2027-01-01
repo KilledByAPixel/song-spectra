@@ -529,7 +529,10 @@ function* musicBakeSteps(input, options = {})
     const chokeFade = Math.round(.01*musicRate), chokeOnsets = [], muteFade = Math.round(.2*musicRate),
         // where a plucked or struck voice is muted (overnight 5): the chord changes; the loop's wrap
         // (a change at the song's end) only where the song loops: an ending rings out, a preview stops
-        muteChanges = ending || until ? layout.chordChanges.filter(t => t < layout.length) : layout.chordChanges;
+        muteChanges = ending || until ? layout.chordChanges.filter(t => t < layout.length) : layout.chordChanges.slice(), round = layout.length - layout.loopStart;
+    // (and the changes of the next time round, over the tail: what is struck before the seam rings up to the first of them)
+    for (let by = round; !ending && !until && by < round + tail; by += round)
+        muteChanges.push(...layout.chordChanges.filter(t => t > layout.loopStart).map(t => t + by));
     for (const note of layout.notes)
     {
         const g = song.instruments[note.inst].chokeGroup;

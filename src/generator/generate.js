@@ -57,7 +57,7 @@ function musicBuild(style, draws, pinned)
 // sections themselves stay as they were made. of: the form it was made for, by its sections: another form lets it go (New arrangement does, and now
 // and then Mutate). How long they are does not matter: at another tempo an ending has a bar more or less, and a long song shorter sections, in the same places.
 const arrangeSections = song => [song.edit.draws.sForm, ...song.sections.map(s => s.name)].join(' ');
-const arrangeSeconds = (song, order) => order.reduce((sum, k) => sum + song.sections[k].bars, 0)*60/song.bpm*(song.beatsPerBar || 4);
+const arrangeSeconds = (song, order) => order.reduce((sum, k) => sum + layoutRitardBars(song.sections[k].bars, song.sections[k].ritard || 0), 0)*60/song.bpm*(song.beatsPerBar || 4);
 const arrangeOf = song => ({ order: song.order.slice(), loop: song.loop, loopEnd: song.loopEnd });
 function musicArranged(song)
 {

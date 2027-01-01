@@ -134,7 +134,7 @@ function songLayout(song)
                     const note = {
                         time: Math.max(0, Math.round(time)),
                         inst, pitch,
-                        length: map ? Math.round(warp(sectionStep + length)) - Math.round(onset) : length*stepSamples,
+                        length: map || r ? Math.round(warp(sectionStep + length)) - Math.round(onset) : length*stepSamples,
                         vel: velocity*(1 - vary.vel*hashRandom(song.seed, inst, songStep, hashVelocity)),
                         step: songStep, position };
                     // section dynamics: a gain at the note's onset, apart from its velocity

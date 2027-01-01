@@ -202,8 +202,8 @@ const monoSteps = name => function* (k, pitch, seconds, velBucket, rev, pack, gl
 {
     const v = monoVoices[name], [tone, bite, pushed] = k, sr = 2*musicRate, hold = Math.max(.03, seconds), n = Math.round((hold + v.r)*musicRate), holdSamples = Math.round(hold*musicRate), out = new Float32Array(n), random = waveRandom(name + pitch),
         phase = v.osc.map(() => random()), lean = v.osc.map(() => 0), vibrato = v.vib ? synthVibrato(pitch, v.vib) : null, push = v.push*4**(pushed - .5), line = new Float64Array(24), reso = v.reso, inc = [0, 0, 0],
-        up = 1/(v.a*musicRate), off = Math.exp(-waveFall/(v.r*musicRate)), down = Math.exp(-waveFall/(v.d*musicRate)), loopBy = 2*Math.PI*28/sr, blockBy = 2*Math.PI*8/sr, off2 = glide ? Math.exp(-1/(glide.time*musicRate)) : 0;
-    let s1 = 0, s2 = 0, s3 = 0, s4 = 0, low = 0, block = 0, e = 0, contour = 1, g = 0, slid = glide ? glide.from - pitch : 0, w = 0;
+        up = 1/(v.a*musicRate), off = Math.exp(-waveFall/(v.r*musicRate)), down = Math.exp(-waveFall/(v.d*musicRate)), loopBy = 2*Math.PI*28/sr, blockBy = 2*Math.PI*8/sr, restBy = 2*Math.PI*5/musicRate, off2 = glide ? Math.exp(-1/(glide.time*musicRate)) : 0;
+    let s1 = 0, s2 = 0, s3 = 0, s4 = 0, low = 0, block = 0, e = 0, contour = 1, g = 0, slid = glide ? glide.from - pitch : 0, w = 0, rest = 0;
     for (let i = 0; i < n; ++i)
     {
         i >= holdSamples ? e *= off : e < 1 && (e = Math.min(1, e + up));
@@ -246,7 +246,9 @@ const monoSteps = name => function* (k, pitch, seconds, velBucket, rev, pack, gl
         let y = line[(w + 24 - 11)%24]*.5;
         for (let t = 0; t < 6; ++t)
             y += monoHalf[t]*(line[(w + 24 - 10 + 2*t)%24] + line[(w + 24 - 12 - 2*t)%24]);
-        out[i] = y*e*v.gain;
+        // (stages pushed harder to one side than the other leave the whole wave standing off the middle: brought back, from under 5 Hz, before the envelope)
+        rest += (y - rest)*restBy;
+        out[i] = (y - rest)*e*v.gain;
         if (i%synthYield == 0)
             yield;
     }
