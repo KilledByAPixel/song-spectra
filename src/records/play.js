@@ -210,10 +210,10 @@ function recordPlay(album, k, fadeIn = false)
     recordBegin(entry);
     recordSay('song');
 }
-// start it if its opening is made; recordTick asks again until it is
+// start it if its opening is made and nothing is paused (a play asks for the sound itself); recordTick asks again until it is
 function recordBegin(entry)
 {
-    if (entry.begun || !entry.music || !entry.ready)
+    if (entry.begun || recordPaused || !entry.music || !entry.ready)
         return;
     entry.begun = true, entry.last = entry.at || 0;
     if (entry.fade)
@@ -233,6 +233,7 @@ function recordPause()
         return;
     recordPaused = !recordPaused;
     recordSound();
+    recordBegin(recordEntry); // (moved while it was paused, it starts there)
     recordSay('state');
 }
 const recordTime = () => { const e = recordEntry; return !e ? 0 : e.begun && e.music.ended ? e.seconds : e.begun && e.music.playing ? Math.min(e.music.time, e.seconds) : e.at || 0; };
@@ -244,6 +245,8 @@ function recordSeek(seconds)
         return;
     seconds = Math.max(0, Math.min(e.seconds - .5, seconds));
     e.last = e.at = seconds, e.over = undefined;
+    if (e.begun && recordPaused)
+        e.music.stop(), e.begun = e.fade = false;
     e.begun && e.music.play(seconds*musicRate/e.layout.beatSamples); // (else recordBegin starts there)
     recordSay('state');
 }
@@ -256,7 +259,7 @@ const recordStepTo = by =>
         return recordPaused && recordPause(), recordSeek(0);
     k < e.album.songs.length ? recordPlay(e.album, k) : recordStop();
 };
-const recordWaiting = () => { const e = recordEntry; return !!e && !recordPaused && !e.failed && (!e.begun || !e.whole && !e.music.playing || !e.whole && e.music.time > 0 && e.music.stalled > 0 && e.music.runsOutAt < recordContext.currentTime); };
+const recordWaiting = () => { const e = recordEntry; return !!e && !recordPaused && !e.failed && (!e.begun || !e.whole && !e.music.playing && recordContext.state == 'running' || !e.whole && e.music.time > 0 && e.music.stalled > 0 && e.music.runsOutAt < recordContext.currentTime); };
 
 let recordWasWaiting = false, recordSaved = 0;
 function recordTick()
@@ -269,8 +272,8 @@ function recordTick()
         return;
     if (recordWaiting() != recordWasWaiting)
         recordWasWaiting = !recordWasWaiting, recordSay('state');
-    // (one that cannot be made: the next, but not for ever)
-    if (e.failed && !e.ready)
+    // (one that cannot be made, or not as far as the place waited for: the next, but not for ever)
+    if (e.failed && (!e.ready || e.begun && !recordPaused && recordContext.state == 'running' && !e.music.playing))
         return ++recordFails > 2 || e.k + 1 >= e.album.songs.length ? (recordFails = 0, recordStop(), recordSay('failed', true)) : (recordSay('failed', false), recordPlay(e.album, e.k + 1));
     if (!e.begun)
         return recordBegin(e);

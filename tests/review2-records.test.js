@@ -114,6 +114,25 @@ test('what was kept before this is read, and stays where a page of then finds it
     assert.deepEqual({ favorites, heard, parts, wrapped, volume }, { favorites: [...old.favorites, 'AMB-01'], heard: old.heard, parts: old.parts, wrapped: old.wrapped, volume: .5 });
 });
 
+// ---- playing ----
+
+test('a song whose rest cannot be made, waited for past its opening: on to the next, and not for ever', async () =>
+{
+    const p = await browser().open('LOFI-03');
+    await playing(p, 0);
+    p.run('recordSeek(recordEntry.seconds - 20)'), await p.pass(1);
+    assert.ok(p.get('recordWaiting()'));
+    p.baking = 'fails';
+    for (let i = 0; i < 30 && p.get('recordEntry.k') == 0; ++i)
+        await p.pass(.05);
+    assert.equal(p.get('recordEntry.k'), 1), await p.pass(1);
+    // (one stopped there goes on when it is played again, not before)
+    p.run('recordSeek(60)'), await p.pass(.5), p.click(p.$('#play')), p.baking = 'fails', await p.pass(2);
+    assert.deepEqual(p.get('[recordEntry.k, recordEntry.failed]'), [1, true]), p.click(p.$('#play')), await p.pass(1), assert.equal(p.get('recordEntry.k'), 2);
+    for (let i = 0; i < 3 && p.get('!!recordEntry'); ++i)
+        p.baking = 'fails', p.run('recordSeek(60)'), await p.pass(2);
+    assert.ok(p.$('#player').hidden), assert.match(p.$('#said').textContent, /could not be made here/);
+});
 // ---- the wall and the albums ----
 
 test('the place on the wall is kept though a heart or a new record changed it meanwhile', async () =>
