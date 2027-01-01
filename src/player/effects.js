@@ -1240,13 +1240,27 @@ function effectHighpassRun(buffer, from, stop, a, state)
 // kick-triggered sidechain ducking: ducks smoothly on actual kick hit times rather than
 // blindly on every beat, so syncopated grooves (breakbeat, boom-bap, half-time) breathe cleanly.
 // back: none, and the part is there again within a fifth of a second: room for the kick, not heard as a pump.
-// Else how many beats it takes, slowly at first: the pump. A kick before it is back takes it down from where it is
-function* effectSidechainSteps(buffer, kickTimes, depth, beatSamples, back)
+// Else how many beats it takes, slowly at first: the pump. A kick before it is back takes it down from where it is.
+// levels: how far down each kick takes it, 0 to 1 of depth (none: all of them all the way; bake.js musicKicks)
+function* effectSidechainSteps(buffer, kickTimes, depth, beatSamples, back, levels)
 {
     if (!kickTimes.length || depth <= 0)
         return;
-    const pre = 132; // ~3 ms pre-fade to avoid click
-    const release = back > 0 ? Math.round(beatSamples*back) : Math.min(Math.round(beatSamples*.62), Math.round(.2*musicRate));
+    const pre = 132, // ~3 ms pre-fade to avoid click
+        slow = back > 0, release = back > 0 ? Math.round(beatSamples*back) : Math.min(Math.round(beatSamples*.62), Math.round(.2*musicRate));
+    if (levels && levels.some(l => l < 1))
+    {
+        // (a soft kick while the part is still further down than it would take it: nothing to hear of it)
+        const kept = [];
+        kickTimes.forEach((t, i) =>
+        {
+            const j = kept[kept.length - 1], x = j === undefined ? 1 : (t - kickTimes[j])/release;
+            (x >= 1 || levels[i] >= levels[j]*(1 - effectSidechainBack(x, slow))) && kept.push(i);
+        });
+        kickTimes = kept.map(i => kickTimes[i]), levels = kept.map(i => levels[i]);
+    }
+    else
+        levels = kickTimes.map(() => 1);
     let k = 0;
     for (let at = 0; at < buffer.length; at += effectSlice)
     {
@@ -1254,44 +1268,26 @@ function* effectSidechainSteps(buffer, kickTimes, depth, beatSamples, back)
         if (effectSilent(buffer, at, stop))
             continue;
         while (k < kickTimes.length && kickTimes[k] + release < at) ++k;
-        k = (back > 0 ? effectPumpBackRun : effectSidechainRun)(buffer, at, stop, kickTimes, k, pre, release, depth);
+        k = effectSidechainRun(buffer, at, stop, kickTimes, levels, k, pre, release, depth, slow);
         yield;
     }
 }
 
-// (the kick before i is kickTimes[k], if there is one)
-function effectPumpBackRun(buffer, from, stop, kickTimes, k, pre, release, depth)
+// how far back a part is, 0 to 1, t of the way: slowly at first, or quickly
+const effectSidechainBack = (t, slow) => slow ? t*t*(3 - 2*t) : t*(2 - t);
+
+// (the kick before i is kickTimes[k], if there is one. Returns which kick it got to)
+function effectSidechainRun(buffer, from, stop, kickTimes, levels, k, pre, release, depth, slow)
 {
     for (let i = from; i < stop; ++i)
     {
         while (k + 1 < kickTimes.length && kickTimes[k + 1] <= i) ++k;
-        const d = i - kickTimes[k], t = d/release, next = (d < 0 ? kickTimes[k] : kickTimes[k + 1]) - i;
-        let g = d < 0 || t >= 1 ? 1 : t*t*(3 - 2*t);
+        const d = i - kickTimes[k], t = d/release, to = d < 0 ? k : k + 1, next = kickTimes[to] - i;
+        let down = d < 0 || t >= 1 ? 0 : levels[k]*(1 - effectSidechainBack(t, slow));
         if (next < pre)
-            g *= next/pre;
-        if (g < 1)
-            buffer[i] *= 1 - depth + depth*g;
-    }
-    return k;
-}
-
-// (returns which kick it got to)
-function effectSidechainRun(buffer, from, stop, kickTimes, k, pre, release, depth)
-{
-    for (let i = from; i < stop; ++i)
-    {
-        while (k + 1 < kickTimes.length && kickTimes[k + 1] - pre <= i) ++k;
-        let g = 1;
-        const d = i - kickTimes[k];
-        if (d >= -pre && d < 0)
-            g = -d / pre;
-        else if (d >= 0 && d < release)
-        {
-            const t = d / release;
-            g = t * (2 - t); // smooth ease-out recovery
-        }
-        if (g < 1)
-            buffer[i] *= 1 - depth + depth * g;
+            down += (levels[to] - down)*(1 - next/pre); // (from wherever it had got back to)
+        if (down > 0)
+            buffer[i] *= 1 - depth*down;
     }
     return k;
 }

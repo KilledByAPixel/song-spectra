@@ -312,14 +312,40 @@ function musicShade(samples)
     return out;
 }
 
-// the kick voices: their hits drive the kick-triggered sidechain (pumpMode 'kick')
-const musicKickTypes = ['akick', 'boomkick', 'punchkick'];
+// the kick voices: their hits drive the kick-triggered sidechain (pumpMode 'kick'), as do those of any other sound in a kick's place (instrument.kick)
+const musicKickTypes = ['akick', 'boomkick', 'punchkick', 'woodkick'];
+
+// THE KICKS as they are heard, which is what a part goes down under: { times, levels }, a hit's level how loud its curves and waves have the kick there,
+// beside its own volume (1 at most). One at 0, as where a big build stops the kick for its last beat, is none at all, nor is any with the kick's own volume at
+// 0. (Silenced from outside, options.silence, it is still one: see SILENCE.) looping: the loop's kicks again past the song's end, over the tail, so what rings
+// over the wrap ducks on them, and the song's last moment eases out for the first
+function musicKicks(song, layout, looping, tail)
+{
+    const hits = new Map, loop = layout.length - layout.loopStart;
+    song.instruments.forEach((x, k) =>
+    {
+        if (!x.vol || !x.kick && !musicKickTypes.includes(x.type))
+            return;
+        const { vol } = musicCurves(song, layout, k, looping);
+        for (const note of layout.notes)
+        {
+            // (just after it is struck: one played a little before its bar line is the new section's, and a curve that jumps there has arrived)
+            const level = note.inst != k ? 0 : vol ? Math.min(1, vol(note.time + musicCurveRamp + musicMixGrid)/x.vol) : 1;
+            level > .01 && hits.set(note.time, Math.max(level, hits.get(note.time) || 0));
+        }
+    });
+    const once = [...hits], all = once.slice();
+    for (let round = loop; looping && once.length && round < loop + tail; round += loop)
+        all.push(...once.filter(([t]) => t >= layout.loopStart).map(([t, level]) => [t + round, level]));
+    all.sort((a, b) => a[0] - b[0]);
+    return { times: all.map(x => x[0]), levels: all.map(x => x[1]) };
+}
 
 // a track's key: the instrument but for its mix fields, its voice mode (which names a pack's
 // hash), its notes as laid out (time, pitch, length, velocity, section gain), when each lets
-// go under the pedal, where each is choked, the kick hits it pumps on, what its cutoff follows
+// go under the pedal, where each is choked, the kicks it pumps on and how loud each is, what its cutoff follows
 // (musicCurves), and the buffer's length and timing. Anything else that reaches the track belongs here.
-function musicStemKey(instrument, renderCtx, notes, release, nextChoke, kickTimes, layout, length, changes, cutoffKey, nextMono, hpKey)
+function musicStemKey(instrument, renderCtx, notes, release, nextChoke, kicks, layout, length, changes, cutoffKey, nextMono, hpKey)
 {
     const own = {};
     for (const k of Object.keys(instrument).sort())
@@ -327,7 +353,7 @@ function musicStemKey(instrument, renderCtx, notes, release, nextChoke, kickTime
     return JSON.stringify([own, instrumentVoiceMode(instrument, renderCtx), length, musicRate, layout.beatSamples, layout.stepSamples, layout.barSteps, // (the bar: shades and moving cutoffs count in bars)
         notes.map(n => [n.time, n.pitch, n.length, n.vel, n.gain, release.has(n) ? release.get(n) : null,
             instrument.chokeGroup ? nextChoke(instrument.chokeGroup, n.time) : nextMono ? nextMono(n.time) : null]),
-        instrument.pump && instrument.pumpMode == 'kick' ? kickTimes : null,
+        instrument.pump && instrument.pumpMode == 'kick' ? [kicks.times, kicks.levels] : null,
         cutoffKey, instrument.phaser ? [layout.loopStart, layout.loopEnd] : null,
         instrumentInfo(instrument).mute == 'chord' ? changes : null, hpKey || null]);
 }
@@ -489,21 +515,8 @@ function* musicBakeSteps(input, options = {})
     const roomLeft = reverb && channel(); if (reverb) yield;
     const roomRight = reverb && (mono ? roomLeft : channel()); if (reverb && !mono) yield;
 
-    // kick hit times for kick-triggered sidechain ducking
-    const kickTimes = [];
-    for (const note of layout.notes)
-    {
-        const inst = song.instruments[note.inst];
-        if (inst.vol && musicKickTypes.includes(inst.type))
-            kickTimes.push(note.time);
-    }
-    // (a looping bake hears the loop's kicks again past the song's end, so what rings over the wrap ducks on
-    // them, and the song's last moment eases out for the first. A preview's are its song's)
-    const loopSamples = layout.length - layout.loopStart, loopKicks = ending ? [] : [...new Set(kickTimes.filter(t => t >= layout.loopStart))];
-    for (let round = loopSamples; loopKicks.length && round < loopSamples + tail; round += loopSamples)
-        for (const t of loopKicks)
-            kickTimes.push(t + round);
-    kickTimes.sort((a, b) => a - b);
+    // the kicks the kick-triggered ducking follows (a preview's are its song's)
+    const kicks = musicKicks(song, layout, !ending, tail);
 
     // the pedal: when each pedalled note lets go (musicPedalReleases)
     const release = musicPedalReleases(song, layout);
@@ -680,7 +693,7 @@ function* musicBakeSteps(input, options = {})
         const curves = musicCurves(song, layout, k, !ending), gains = musicMixGains(curves, instrument, mono, base, sign);
 
         // the instrument cache: this track's key, and the track if it is kept (see musicStemKeep)
-        const stemKey = stems && musicStemKey(instrument, renderCtx, notes, release, nextChoke, kickTimes, layout, length, muteChanges, curves.cutoffKey,
+        const stemKey = stems && musicStemKey(instrument, renderCtx, notes, release, nextChoke, kicks, layout, length, muteChanges, curves.cutoffKey,
             monoVoice ? time => nextMono(k, time) : null, curves.hpKey);
         let stem = stemKey && stems.get(stemKey);
         // (what this instrument may spend: down to these the budgets may fall)
@@ -832,9 +845,10 @@ function* musicBakeSteps(input, options = {})
         // the gated reverb (overnight 3), on this instrument's own hits
         !stem && instrument.gate > 0 && (yield* effectGateSteps(work, notes.map(n => n.time).sort((a, b) => a - b), instrument.gate));
 
+        // (a part that follows the kick stays up where there is none)
         if (!stem && instrument.pump)
-            yield* (instrument.pumpMode == 'kick' && kickTimes.length
-                ? effectSidechainSteps(work, kickTimes, instrument.pump, layout.beatSamples, instrument.pumpBack)
+            yield* (instrument.pumpMode == 'kick'
+                ? effectSidechainSteps(work, kicks.times, instrument.pump, layout.beatSamples, instrument.pumpBack, kicks.levels)
                 : effectPumpSteps(work, layout.beatSamples, instrument.pump));
 
         // the track kept for the next bake, if it was made whole (no budget ran out on it)
@@ -909,14 +923,14 @@ function* musicBakeSteps(input, options = {})
                 yield* effectHighpassSteps(roomRight, song.master.reverbCut);
         }
         // (a room that pumps is made by itself, goes down under each kick, and then joins the mix)
-        const pumps = song.master.roomPump > 0 && kickTimes.length, wetLeft = pumps ? new Float32Array(left.length) : left, wetRight = !pumps ? right : mono ? wetLeft : new Float32Array(right.length);
+        const pumps = song.master.roomPump > 0 && kicks.times.length, wetLeft = pumps ? new Float32Array(left.length) : left, wetRight = !pumps ? right : mono ? wetLeft : new Float32Array(right.length);
         yield* (song.master.reverbMode == 'plate' ?
             effectPlateSteps(roomLeft, roomRight, wetLeft, wetRight, song.master.reverbSize, song.master.reverbDamp, layout.loopStart - base, layout.length - base) :
             effectReverbSteps(roomLeft, roomRight, wetLeft, wetRight, song.master.reverbSize, song.master.reverbDamp));
         if (pumps)
             for (const [wet, out] of mono ? [[wetLeft, left]] : [[wetLeft, left], [wetRight, right]])
             {
-                yield* effectSidechainSteps(wet, kickTimes.map(t => t - base), song.master.roomPump, layout.beatSamples, .85);
+                yield* effectSidechainSteps(wet, kicks.times.map(t => t - base), song.master.roomPump, layout.beatSamples, .85, kicks.levels);
                 for (let at = 0; at < out.length; at += effectSlice)
                 {
                     musicAddAll(wet, out, at, Math.min(out.length, at + effectSlice));

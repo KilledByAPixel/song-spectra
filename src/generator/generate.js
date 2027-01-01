@@ -138,6 +138,8 @@ function musicOwn(song, own)
         if (!x || x.type == 'none' || !musicPackRegistry.has(pack))
             continue;
         const was = x.cutoff ?? 1, open = .96, low = .2, scale = v => was >= open || v <= low || was <= low + .02 ? was <= low + .02 ? Math.min(1, v*open/was) : v : low + (v - low)*(open - low)/(was - low), round = v => Math.round(Math.min(1, v)*1000)/1000;
+        // (in the kick's place it is the kick: what ducks under that one ducks under this)
+        musicKickTypes.includes(x.type) && (x.kick = true);
         Object.assign(x, { type: instrumentInfo(x).drum ? 'ownhit' : 'own', knobs: knobs.slice(), pack, trim, voiceRev: 2 });
         // (a drum of theirs plays as they recorded it, not tuned as ours was)
         x.type == 'ownhit' && (x.tune = 0);

@@ -131,6 +131,9 @@ function songValidate(input)
             instrument.grit = number(x.grit, 0, 1, 0);
         if (x.pumpMode == 'kick')
             instrument.pumpMode = 'kick';
+        // a sound that is no kick voice, in the kick's place: parts that follow the kick follow it (bake.js musicKicks)
+        if (x.kick === true)
+            instrument.kick = true;
         // a pump that is heard: how long the part takes to come back after a kick, in beats (0: a fifth of a second; effects.js)
         if (x.pumpBack > 0)
             instrument.pumpBack = number(x.pumpBack, 0, 2, 0);
