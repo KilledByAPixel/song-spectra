@@ -88,7 +88,7 @@ test('a section that names its parts: only they play, each its own version, and 
         ['drop', 16, { with: 'kick snare hat perc bass chords lead', play: 'lift' }]] };
     changed(lib, { forms: [form] }, () =>
     {
-        const slots = ['kick', 'snare', 'hat', 'perc', 'bass', 'lead', 'chords', 'arp', null, 'second'];
+        const slots = ['kick', 'snare', 'hat', 'perc', 'bass', 'lead', 'chords', 'arp', null, 'second', 'chords']; // (the last: a pumping song's pad, which holds its chords)
         for (let seed = 1; seed <= 6; ++seed)
         {
             const { song } = songWith('house', { sForm: 'test-parts', sHook: lib.hooks.find(h => h.strategy == 'cell').id, sMove: 0 }, seed), { v, l } = layout(song);
