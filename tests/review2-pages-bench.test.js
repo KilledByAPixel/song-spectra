@@ -63,6 +63,105 @@ const stale = (p, m = p.baking || p.music) => p.musicVoiceModes(m.song).filter((
 const quiet = async f => { const warn = console.warn; console.warn = () => {}; try { return await f(); } finally { console.warn = warn; } };
 
 ///////////////////////////////////////////////////////////////////////////////
+// sample packs
+
+test('a song shown while another song\'s samples are on their way is made again when they come', async () =>
+{
+    const p = page('jazzhop');
+    p.randomize();
+    const before = p.loads.length, song = p.song;
+    assert(p.packs.length > 2, 'packs asked for');
+    p.packs.forEach(k => k.come());
+    await sleep(300);
+    assert.equal(p.song, song);
+    assert.deepEqual(stale(p), [], 'no part is left on a stand-in');
+    assert.equal(p.loads.length - before, 1, 'made again once, however many packs came together');
+});
+test('packs that come one after another: one bake for them all', async () =>
+{
+    const p = page('jazzhop');
+    p.randomize();
+    const before = p.loads.length;
+    for (const k of p.packs)
+        k.come(), await sleep(60);
+    await sleep(300);
+    assert.deepEqual(stale(p), []);
+    assert.equal(p.loads.length - before, 1);
+});
+test('a pack that never comes does not keep the others from being heard', () => quiet(async () =>
+{
+    const p = page('jazzhop');
+    p.randomize();
+    const before = p.loads.length, slow = p.packs.find(k => /fmpiano|kitsnare|dbass/.test(k.url));
+    p.packs.forEach(k => k != slow && k.come());
+    await until(() => p.loads.length > before);
+    assert.equal(p.loads.length - before, 1, 'after a moment');
+    assert.deepEqual(stale(p), []);
+    slow.fail(), await sleep(100);
+    assert.equal(p.loads.length - before, 1, 'nothing new to hear');
+}));
+test('a song that plays no samples is left alone when packs come', async () =>
+{
+    const p = page('synthwave'), sampled = () => p.heard.instruments.some(i => p.instrumentTypes[i.type] && p.instrumentTypes[i.type].sampled);
+    for (let i = 0; i < 40 && sampled(); ++i)
+        p.randomize();
+    assert(!sampled());
+    const before = p.loads.length;
+    p.packs.forEach(k => k.come());
+    await sleep(300);
+    assert.equal(p.loads.length, before);
+});
+test('samples that come while a song plays: it plays on until the new one takes over from it', async () =>
+{
+    const p = page('jazzhop');
+    p.randomize(), p.play(), p.baking.finish();
+    const old = p.music;
+    assert(old.playing), old.position = 40;
+    p.packs.forEach(k => k.come());
+    await sleep(300);
+    assert.equal(p.music, old), assert(old.playing, 'it still plays');
+    const next = p.baking;
+    next.finish();
+    assert.equal(p.music, next), assert.deepEqual(next.plays, [[40, old]]);
+});
+test('Real piano samples, ticked on a later song while they load', async () =>
+{
+    const p = page('piano');
+    p.randomize(), p.$('realpiano').checked = true, p.$('realpiano').onchange();
+    const before = p.loads.length;
+    p.packs.forEach(k => k.come());
+    await sleep(300);
+    assert.equal(p.loads.length - before, 1);
+    assert(p.baking.voiceModes.some(m => /^sampled:upright/.test(m)));
+});
+test('a WAV waits for the samples on their way', async () =>
+{
+    for (const extent of ['song', 'loop'])
+    {
+        const p = page('jazzhop');
+        p.randomize(), p.baking.finish();
+        p.$('extent').value = extent, p.$('channels').value = 'stereo';
+        p.exportWav(), await sleep(50);
+        assert.equal(p.wavs.length, 0, extent + ': not on the stand-ins');
+        p.packs.forEach(k => k.come());
+        await until(() => p.wavs.length || p.wrong());
+        assert.equal(p.wavs.length, 1, extent + ': ' + p.said());
+        const [{ modes }] = p.bakes;
+        assert(modes.some(m => /^sampled/.test(m)) && p.packs.length == p.musicPackRegistry.size);
+    }
+});
+test('a WAV asked for is of the song that was showing then', async () =>
+{
+    const p = page('jazzhop');
+    p.randomize(), p.baking.finish();
+    const asked = p.heard;
+    p.$('extent').value = 'song', p.$('channels').value = 'stereo';
+    p.exportWav(), await sleep(20), p.randomize();
+    p.packs.forEach(k => k.come()), await until(() => p.wavs.length || p.wrong());
+    assert.equal(p.bakes.length, 1, p.said()), assert.equal(p.bakes[0].song, asked);
+});
+
+///////////////////////////////////////////////////////////////////////////////
 // a bake that fails
 
 test('a bake that fails says so, and the song can be asked for again', () =>
