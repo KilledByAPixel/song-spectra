@@ -21,7 +21,8 @@ function voices(song)
             const [q, from = 0, to] = Array.isArray(e) ? e : [e], p = song.patterns[q], inst = p && song.instruments[p.inst];
             if (!p || !p.notes || !p.notes.length || !inst || inst.type == 'none')
                 continue;
-            const id = p.inst, t = A.instrumentType(inst.type), end = to ?? from + p.bars;
+            // (a pumping song's pad, studio-pump.js, holds only notes its chords play: tests/pump27.test.js. It is no line of its own)
+            const id = p.inst == 10 ? 6 : p.inst, t = A.instrumentType(inst.type), end = to ?? from + p.bars;
             used.add(id);
             if (t && t.drum)
                 continue;

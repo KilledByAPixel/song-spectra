@@ -61,14 +61,17 @@ function studioPump(pump, amount, { sections, instruments, patterns, trace, mast
     // would lie a semitone (or a seventh, or a ninth) against what another part holds: struck and gone that is colour, held it is a clash
     const B = 16, made = new Map, own = instruments[6].cutoff ?? 1, cutoff = .62;
     const pitch = n => scale[studioMod(n[1], scale.length)] + 12*Math.floor(n[1]/scale.length) + (n[4] || 0), rubs = (x, y) => [1, 11].includes(Math.abs(pitch(x) - pitch(y))%12);
-    // (what the other parts of a section sound between two bars of it, in steps from the first; a struck sound rings a beat on)
+    // (what the other parts of a section sound between two bars of it, in steps from the first; a struck sound rings a beat on.
+    // The last of a note: the bar whose chord it is the root of, in the bass: there a major seventh over it is the chord's own)
     const around = (s, from, to) => s.patterns.flatMap(e =>
     {
-        const [q, a = 0, b = s.bars] = Array.isArray(e) ? e : [e], p = patterns[q], size = (p.bars || 1)*B, ring = studioRings.includes(instruments[p.inst].type) ? 4 : 0, out = [];
-        if (![5, 6, 7, 9].includes(p.inst) || instruments[p.inst].type == 'none')
+        const [q, a = 0, b = s.bars] = Array.isArray(e) ? e : [e], p = patterns[q], size = (p.bars || 1)*B, out = [];
+        // (the pad of the section's other chords may be in the list already)
+        if (![4, 5, 6, 7, 9].includes(p.inst) || instruments[p.inst].type == 'none')
             return out;
+        const ring = studioRings.includes(instruments[p.inst].type) ? 4 : 0;
         for (let at = a*B; at < b*B; at += size)
-            out.push(...p.notes.filter(n => at + n[0] < b*B).map(n => [at + n[0] - from*B, n[1], n[2] + ring, n[3], n[4] || 0]));
+            out.push(...p.notes.filter(n => at + n[0] < b*B).map(n => [at + n[0] - from*B, n[1], n[2] + ring, n[3], n[4] || 0, p.inst == 4 && !n[4] && studioMod(n[1] - s.chords[Math.floor((at + n[0])/B)], scale.length) == 0 ? Math.floor((at + n[0])/B) - from : -1]));
         return out.filter(n => n[0] < (to - from)*B && n[0] + n[2] > 0);
     });
     const hold = (q, others) =>
@@ -90,7 +93,7 @@ function studioPump(pump, amount, { sections, instruments, patterns, trace, mast
         const notes = kept.flatMap((h, i) =>
         {
             const from = i ? h[0][0] : 0, to = i + 1 < kept.length ? kept[i + 1][0][0] : end, up = h.slice().sort((a, b) => pitch(a) - pitch(b)).slice(-4);
-            const rub = n => others.reduce((sum, x) => { const long = Math.min(to, x[0] + x[2]) - Math.max(from, x[0]); return sum + (long > 2 && rubs(n, x) ? long : 0); }, 0);
+            const rub = n => others.reduce((sum, x) => { const long = Math.min(to, x[0] + x[2]) - Math.max(from, x[0]); return sum + (long > 2 && rubs(n, x) && !(x[5] == Math.floor((h[0][0] + 2)/B) && studioMod(pitch(n) - pitch(x), 12) == 11) ? long : 0); }, 0);
             const clear = up.filter((n, j) => j == up.length - 1 || pitch(up[j + 1]) - pitch(n) > 2).filter((n, j, all) => !all.slice(j + 1).some(x => rubs(n, x)) && !rub(n));
             // (never nothing at all: a hole in the pad is a hole in the pump)
             return (clear.length ? clear : [up.reduce((best, n) => rub(n) < rub(best) ? n : best)])

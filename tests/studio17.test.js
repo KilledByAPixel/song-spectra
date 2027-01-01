@@ -1187,7 +1187,7 @@ test('the shape\'s draws are the song\'s: no other draw moves for them, a part\'
         assert.deepEqual(has, mine.filter(k => k == 'sEnd' ? !lib.fade || lib.endings : k == 'sBare' ? lib.finalBare : k == 'sWay' ? lib.ways : k == 'sMove' ? lib.moves : k == 'sPulse' ? lib.pulses : lib.breaks.some(b => b.lead)), style + ': the draws it has a use for');
         for (let seed = 1; seed <= 6; ++seed)
         {
-            const make = () => G17.generate(style, {}, seeded(seed)), song = make(), d = song.edit.draws, rest = x => { const o = { ...x }; mine.forEach(k => delete o[k]); return o; };
+            const make = () => G17.generate(style, {}, seeded(seed)), song = make(), d = song.edit.draws, rest = x => { const o = { ...x }; mine.concat('sPump').forEach(k => delete o[k]); return o; }; // (sPump: whether it pumps is drawn after these)
             assert.deepEqual(make(), song, 'the same seed, the same song');
             // (a library with nothing to choose: every other draw as it was)
             changed(G17.studioLibrary[style], { fade: true, endings: undefined, finalBare: 0, ways: undefined, breaks: lib.breaks.map(b => ({ ...b, lead: false })) }, () => assert.deepEqual(rest(make().edit.draws), rest(d), `${style} ${seed}: the other draws`));
