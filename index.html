@@ -97,6 +97,10 @@
             <div class="row seg" id=move role=group aria-labelledby=movelabel title=""><button data-move=0>Off</button><button data-move=1>Normal</button><button data-move=2>Big</button></div>
         </div>
         <div class="setting pick">
+            <span class=label id=pumplabel>Pump</span>
+            <div class="row seg" id=pump role=group aria-labelledby=pumplabel title=""><button data-pump=0>Off</button><button data-pump=1>On</button><button data-pump=2>Strong</button><button class=pin data-pin=pump title="Keep this pump when randomizing" aria-label="Keep this pump">📌</button></div>
+        </div>
+        <div class="setting pick">
             <span class=label id=spacelabel>Space</span>
             <div class="row seg" id=space role=group aria-labelledby=spacelabel title="How much echo and room the sounds have. The next songs keep it too"><button data-space=0>Dry</button><button data-space=1>Normal</button><button data-space=2>Roomy</button></div>
         </div>
@@ -172,6 +176,7 @@
 <script src=src/generator/library/studio-ambient.js></script>
 <script src=src/generator/library/studio-piano.js></script>
 <script src=src/generator/studio-moves.js></script>
+<script src=src/generator/studio-pump.js></script>
 <script src=src/generator/styles.js></script>
 <script src=src/generator/generate.js></script>
 <script src=src/wav.js></script>

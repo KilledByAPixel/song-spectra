@@ -131,6 +131,9 @@ function songValidate(input)
             instrument.grit = number(x.grit, 0, 1, 0);
         if (x.pumpMode == 'kick')
             instrument.pumpMode = 'kick';
+        // a pump that is heard: how long the part takes to come back after a kick, in beats (0: a fifth of a second; effects.js)
+        if (x.pumpBack > 0)
+            instrument.pumpBack = number(x.pumpBack, 0, 2, 0);
         // Pass 3: a voice revision past the first, a shared
         // damper pedal, and the sample pack a revised piano prefers (an approved id, never a URL)
         if (typeof x.voiceRev == 'number' && x.voiceRev >= 2)
@@ -290,6 +293,8 @@ function songValidate(input)
     // (overnight 10: one master for every song, the bus's fourth revision (effects.js effectMasterSteps),
     // whatever revision a song names: no song bakes on an older one)
     song.master.mixRev = 4;
+    if (master.roomPump > 0)
+        song.master.roomPump = number(master.roomPump, 0, 1, 0); // how far the room goes down under each kick (effects.js effectSidechainSteps)
     if (master.glue > 0)
         song.master.glue = number(master.glue, 0, 1, 0); // overnight 4: how hard the bus compressor works
     // overnight 9: the reverb's pre-delay (s), the bus EQ (dB: low, low-mid, high; effects.js)

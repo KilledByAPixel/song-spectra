@@ -1238,13 +1238,15 @@ function effectHighpassRun(buffer, from, stop, a, state)
 }
 
 // kick-triggered sidechain ducking: ducks smoothly on actual kick hit times rather than
-// blindly on every beat, so syncopated grooves (breakbeat, boom-bap, half-time) breathe cleanly
-function* effectSidechainSteps(buffer, kickTimes, depth, beatSamples)
+// blindly on every beat, so syncopated grooves (breakbeat, boom-bap, half-time) breathe cleanly.
+// back: none, and the part is there again within a fifth of a second: room for the kick, not heard as a pump.
+// Else how many beats it takes, slowly at first: the pump. A kick before it is back takes it down from where it is
+function* effectSidechainSteps(buffer, kickTimes, depth, beatSamples, back)
 {
     if (!kickTimes.length || depth <= 0)
         return;
     const pre = 132; // ~3 ms pre-fade to avoid click
-    const release = Math.min(Math.round(beatSamples*.62), Math.round(.2*musicRate));
+    const release = back > 0 ? Math.round(beatSamples*back) : Math.min(Math.round(beatSamples*.62), Math.round(.2*musicRate));
     let k = 0;
     for (let at = 0; at < buffer.length; at += effectSlice)
     {
@@ -1252,9 +1254,25 @@ function* effectSidechainSteps(buffer, kickTimes, depth, beatSamples)
         if (effectSilent(buffer, at, stop))
             continue;
         while (k < kickTimes.length && kickTimes[k] + release < at) ++k;
-        k = effectSidechainRun(buffer, at, stop, kickTimes, k, pre, release, depth);
+        k = (back > 0 ? effectPumpBackRun : effectSidechainRun)(buffer, at, stop, kickTimes, k, pre, release, depth);
         yield;
     }
+}
+
+// (the kick before i is kickTimes[k], if there is one)
+function effectPumpBackRun(buffer, from, stop, kickTimes, k, pre, release, depth)
+{
+    for (let i = from; i < stop; ++i)
+    {
+        while (k + 1 < kickTimes.length && kickTimes[k + 1] <= i) ++k;
+        const d = i - kickTimes[k], t = d/release, next = (d < 0 ? kickTimes[k] : kickTimes[k + 1]) - i;
+        let g = d < 0 || t >= 1 ? 1 : t*t*(3 - 2*t);
+        if (next < pre)
+            g *= next/pre;
+        if (g < 1)
+            buffer[i] *= 1 - depth + depth*g;
+    }
+    return k;
 }
 
 // (returns which kick it got to)

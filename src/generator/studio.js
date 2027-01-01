@@ -475,12 +475,14 @@ function studioDraw(t, pinned, rng, parts)
         Object.assign(d, parts[part](rng, d, false));
     d.palette = musicPick(rng, lib.palettes).name;
     Object.assign(d, studioShape(lib, rng, d));
+    // (whether it pumps, studio-pump.js: the last draw of all, so it changes nothing else, and a new form or tune does not change it)
+    lib.pump && (d.sPump = rng() < lib.pump.share ? 1 : 0);
     return Object.assign(d, { knobs: {}, vols: {}, euclid: {} });
 }
 
 // the rows the page shows, a part each: [name, [instruments], colour] (the arp is the page's counter)
 const studioRows = [['kick', 'kick'], ['snare', 'snare'], ['hat', 'hat'], ['perc', 'perc'], ['bass', 'bass'], ['lead', 'lead'], ['chords', 'pad'], ['counter', 'counter']]
-    .map(([name, colour], i) => [name, [i], `var(--${colour})`]).concat([['voice 2', [9], 'var(--counter)']]);
+    .map(([name, colour], i) => [name, [i], `var(--${colour})`]).concat([['voice 2', [9], 'var(--counter)'], ['pad', [10], 'var(--pad)']]); // (the pad: only a song that pumps has one, studio-pump.js)
 
 // a style, as generate.js and the pages use one (generate.js says what it holds). parts: those it has; rows: the parts the
 // page shows; euclidRows: those a Euclid dial may set; lines: how many melodic lines may sound at once (generate.js musicVoiceCap)
@@ -1619,6 +1621,10 @@ function studioBuild(t, d, pinned)
     const moved = moves ? studioMovement(lib.moves, d.sMove, { sections, instruments, patterns, trace, form, sung: hook.strategy != 'groove' }, moves) : 'still';
     moves === 0 && studioStill({ sections, instruments });
 
+    const master = { mixRev: 4, reverbPre: .02, eq: [0, -1.5, -2], ...musicClone(lib.master), ...musicClone(palette.master || {}), ...(palette.eq ? { eq: palette.eq.slice() } : {}) };
+    const pumps = studioPumpable(lib, instruments, patterns);
+    pumps && studioPump(lib.pump, studioPumpOf(d, pinned), { sections, instruments, patterns, trace, master });
+
     arrangeTrace = Object.assign(trace, { studio: { loop: loop.id, hook: hook.id,
         strategy: hook.strategy, pocket: pocket.id, bass: bass.id, comp: comp.id, arp: arp.id, intro: intro.id, form: L.form.id, breakdown: breakdown.id, palette: palette.name, moved, ...(trace.builds && trace.builds.length ? { builds: trace.builds } : {}), ...(seams.size ? { seams: [...seams].join(' ') } : {}) } });
     return {
@@ -1626,8 +1632,8 @@ function studioBuild(t, d, pinned)
         beatsPerBar: 4, swing: d.swing, seed: d.variationSeed,
         instruments, patterns,
         sections, order: sections.map((s, i) => i), loop: 1, loopEnd: sections.length - 1,
-        master: { mixRev: 4, reverbPre: .02, eq: [0, -1.5, -2], ...musicClone(lib.master), ...musicClone(palette.master || {}), ...(palette.eq ? { eq: palette.eq.slice() } : {}) },
-        edit: { style: t.key, pinned, draws: d, palette: palette.name, ...(moves === undefined ? {} : { moves: true }) },
+        master,
+        edit: { style: t.key, pinned, draws: d, palette: palette.name, ...(moves === undefined ? {} : { moves: true }), ...(pumps ? { pumps: true } : {}) },
     };
 }
 

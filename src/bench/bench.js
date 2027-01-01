@@ -446,10 +446,13 @@ function showSong()
 
     // (a piano, and a band played on keys alone, has no filters to open)
     const moves = isMade && view.edit.moves, keys = 'This song is played on keys alone: it has no filters to open and close';
-    for (const [key, can, lit] of [['move', moves, pins.move ?? 1], ['space', isMade, pins.space ?? 1], ['swing', isMade, musicSwingLit(view)]])
+    for (const [key, can, lit] of [['move', moves, pins.move ?? 1], ['space', isMade, pins.space ?? 1], ['swing', isMade, musicSwingLit(view)], ['pump', isMade && view.edit.pumps, musicPumpLit(view)]])
         for (const b of document.querySelectorAll(`[data-${key}]`))
             b.disabled = !can, b.classList.toggle('on', !!can && +b.dataset[key] == lit), b.setAttribute('aria-pressed', !!can && +b.dataset[key] == lit);
     $('move').title = moves ? 'How far the filters open and close through the song. The notes stay the same; the next songs keep it too' : isMade ? keys : '';
+    const pumps = isMade && view.edit.pumps;
+    $('pump').title = pumps ? 'The kick pushes the band down and it swells back, with a soft pad in the choruses. Some songs have it by themselves' : isMade ? 'This song has no kick drum to pump on' : '';
+    document.querySelector('[data-pin=pump]').disabled = !pumps;
     $('movement').disabled = !moves;
     $('movement').title = moves ? 'The same song, its filters opening and closing in another way' : isMade ? keys : '';
     $('undo').disabled = at <= 0;
@@ -1228,9 +1231,10 @@ $('scale').onchange = () => repinWith('scale', $('scale').value);
 for (const key of ['move', 'space'])
     for (const b of document.querySelectorAll(`[data-${key}]`))
         b.onclick = () => made(song) && (song.edit.pinned[key] ?? 1) == +b.dataset[key] || change(s => { const { [key]: was, ...rest } = s.edit.pinned; return repin(s, +b.dataset[key] == 1 ? rest : { ...rest, [key]: +b.dataset[key] }); });
-// (the swing pins itself, as the tempo does. The one lit already: nothing to change but the pin)
-for (const b of document.querySelectorAll('[data-swing]'))
-    b.onclick = () => made(song) && song.edit.pinned.swing == +b.dataset.swing || change(s => repin(s, { ...s.edit.pinned, swing: +b.dataset.swing }));
+// (the swing and the pump pin themselves, as the tempo does. The one lit already: nothing to change but the pin)
+for (const key of ['swing', 'pump'])
+    for (const b of document.querySelectorAll(`[data-${key}]`))
+        b.onclick = () => made(song) && song.edit.pinned[key] == +b.dataset[key] || change(s => repin(s, { ...s.edit.pinned, [key]: +b.dataset[key] }));
 for (const p of document.querySelectorAll('.pin'))
     p.onclick = () =>
     {
@@ -1238,7 +1242,7 @@ for (const p of document.querySelectorAll('.pin'))
             return;
         const next = clone(song), key = p.dataset.pin;
         next.edit.pinned[key] != undefined ? delete next.edit.pinned[key] :
-            next.edit.pinned[key] = key == 'scale' ? musicScaleOf(view.scale) : key == 'swing' ? musicSwingLit(view) : view[key];
+            next.edit.pinned[key] = key == 'scale' ? musicScaleOf(view.scale) : key == 'swing' ? musicSwingLit(view) : key == 'pump' ? musicPumpLit(view) : view[key];
         commit(next);
     };
 

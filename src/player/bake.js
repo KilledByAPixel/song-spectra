@@ -338,6 +338,13 @@ function musicStemKey(instrument, renderCtx, notes, release, nextChoke, kickTime
 
 // (each returns how many samples it mixed, which is what the note costs the bake's mix budget)
 
+// one buffer's stretch onto another
+function musicAddAll(from, to, at, end)
+{
+    for (let i = at; i < end; ++i)
+        to[i] += from[i];
+}
+
 // a render's stretch (from to end, counted from the note) into a track at a level. What falls
 // past the track's end is dropped
 function musicAdd(work, time, samples, amp, from, end)
@@ -827,7 +834,7 @@ function* musicBakeSteps(input, options = {})
 
         if (!stem && instrument.pump)
             yield* (instrument.pumpMode == 'kick' && kickTimes.length
-                ? effectSidechainSteps(work, kickTimes, instrument.pump, layout.beatSamples)
+                ? effectSidechainSteps(work, kickTimes, instrument.pump, layout.beatSamples, instrument.pumpBack)
                 : effectPumpSteps(work, layout.beatSamples, instrument.pump));
 
         // the track kept for the next bake, if it was made whole (no budget ran out on it)
@@ -901,9 +908,21 @@ function* musicBakeSteps(input, options = {})
             if (!mono)
                 yield* effectHighpassSteps(roomRight, song.master.reverbCut);
         }
+        // (a room that pumps is made by itself, goes down under each kick, and then joins the mix)
+        const pumps = song.master.roomPump > 0 && kickTimes.length, wetLeft = pumps ? new Float32Array(left.length) : left, wetRight = !pumps ? right : mono ? wetLeft : new Float32Array(right.length);
         yield* (song.master.reverbMode == 'plate' ?
-            effectPlateSteps(roomLeft, roomRight, left, right, song.master.reverbSize, song.master.reverbDamp, layout.loopStart - base, layout.length - base) :
-            effectReverbSteps(roomLeft, roomRight, left, right, song.master.reverbSize, song.master.reverbDamp));
+            effectPlateSteps(roomLeft, roomRight, wetLeft, wetRight, song.master.reverbSize, song.master.reverbDamp, layout.loopStart - base, layout.length - base) :
+            effectReverbSteps(roomLeft, roomRight, wetLeft, wetRight, song.master.reverbSize, song.master.reverbDamp));
+        if (pumps)
+            for (const [wet, out] of mono ? [[wetLeft, left]] : [[wetLeft, left], [wetRight, right]])
+            {
+                yield* effectSidechainSteps(wet, kickTimes.map(t => t - base), song.master.roomPump, layout.beatSamples, .85);
+                for (let at = 0; at < out.length; at += effectSlice)
+                {
+                    musicAddAll(wet, out, at, Math.min(out.length, at + effectSlice));
+                    yield;
+                }
+            }
     }
 
     // fold the tail onto the loop (in slices so large reverb tails never stall a frame;

@@ -1,0 +1,51 @@
+'use strict';
+// A song that pumps (src/generator/studio-pump.js; effects.js effectSidechainSteps with back; master.roomPump)
+const test = require('node:test'), assert = require('assert'), { loadAll, seeded } = require('./load.js');
+const g = loadAll(['studioLibrary', 'studioPumps', 'musicStyles', 'generate', 'generateFresh', 'reroll', 'rearrange', 'mutate', 'repin', 'newMovement', 'setVolume', 'setFilter', 'musicBuild', 'musicPumpLit', 'songValidate', 'songLayout', 'musicBake', 'musicRate']);
+const can = Object.keys(g.studioPumps), R = g.musicRate, each = (style, n, f) => { for (let seed = 1; seed <= n; ++seed) f(g.generate(style, {}, seeded(271000 + seed)), style + ' ' + seed); };
+const inst = (song, e) => song.patterns[Array.isArray(e) ? e[0] : e].inst, peaks = /chorus|drop/;
+
+test('some songs pump by themselves in House, Techno and Synthwave, none elsewhere, and a piano cannot', () =>
+{
+    for (const style of Object.keys(g.musicStyles))
+    {
+        let on = 0; for (let seed = 1; seed <= 120; ++seed) on += g.musicStyles[style].draw({}, seeded(seed)).sPump || 0;
+        ['house', 'techno', 'synthwave'].includes(style) ? assert(on > 24 && on < 72, `${style}: ${on} of 120`) : assert.equal(on, 0, style);
+    }
+    assert(!g.repin(g.generate('piano', {}, seeded(1)), { pump: 2 }).instruments.some(x => x.pumpBack));
+});
+for (const style of can)
+{
+    test(`${style}: the pump adds a pad in the choruses, on the chords' own notes, and changes no other note`, () => each(style, 5, (song, who) =>
+    {
+        const [off, on, strong] = [0, 1, 2].map(pump => g.repin(song, { pump })), bare = s => JSON.stringify([s.bpm, s.key, s.scale, s.swing, s.patterns.filter(p => p.inst != 10), s.sections.map(x => x.patterns.filter(e => inst(s, e) != 10)), s.instruments.slice(0, 10).map(({ pump, pumpMode, pumpBack, trim, ...x }) => x)]);
+        assert(!off.instruments[10] && !off.master.roomPump && !off.instruments.some(x => x.pumpBack), who + ': off');
+        for (const s of [on, strong])
+        {
+            assert.equal(bare(s), bare(off), who);
+            assert.deepEqual(s.instruments.slice(0, 4), off.instruments.slice(0, 4), who + ': the drums');
+            const v = g.songValidate(s); assert.equal(v.master.roomPump, s.master.roomPump); assert.equal(v.instruments[6].pumpBack, s.instruments[6].pumpBack); assert.equal(v.sections.reduce((a, x) => a + x.patterns.length, 0), s.sections.reduce((a, x) => a + x.patterns.length, 0), who + ': the player takes it all');
+            let pads = 0;
+            s.sections.forEach((x, k) => { const pad = x.patterns.filter(e => inst(s, e) == 10); pads += pad.length; assert(!pad.length || peaks.test(x.name), who + ' ' + x.name);
+                (x.auto || []).forEach(a => a.points.forEach(p => assert(p.every(Number.isFinite) && p[1] >= 0))); });
+            assert(pads, who + ': a pad');
+            // (each of its notes is one the chords play, and it never stops between two chords)
+            const notes = i => new Set(s.patterns.filter(p => p.inst == i).flatMap(p => p.notes.map(n => n[1] + '/' + (n[4] || 0)))), chords = notes(6); for (const n of notes(10)) assert(chords.has(n), who + ' ' + n);
+            for (const p of s.patterns.filter(p => p.inst == 10)) { let at = 0; for (const t of [...new Set(p.notes.map(n => n[0]))].sort((a, b) => a - b)) { assert.equal(t, at, who); at = t + p.notes.find(n => n[0] == t)[2]; } assert.equal(at, p.bars*16, who); }
+        }
+        assert(strong.instruments[6].pump > on.instruments[6].pump && strong.master.roomPump > on.master.roomPump);
+        assert.deepEqual([off, on, strong].map(g.musicPumpLit), [0, 1, 2]);
+    }));
+    test(`${style}: the choice stays through every other change, and for the next songs; let go, this song keeps it`, () =>
+    {
+        const rng = seeded(7), song = g.repin(g.generate(style, {}, seeded(271100)), { pump: 1 }), moves = g.studioLibrary[style].moves;
+        for (const next of [g.reroll(song, 'melody', rng), g.reroll(song, 'chords', rng), g.reroll(song, 'drums', rng), g.rearrange(song, rng), g.mutate(song, rng), ...(moves ? [g.newMovement(song, rng)] : []), g.setVolume(song, 6, .5), g.setVolume(song, 10, .5), g.setFilter(song, 6, { offset: -.3 }), g.setFilter(song, 10, { offset: -.3 }), g.generateFresh(style, song.edit.pinned, [], rng)])
+            assert(g.musicPumpLit(next) == 1 && next.instruments[10] && next.edit.pinned.pump === 1, style);
+        assert.equal(g.setVolume(song, 10, .5).instruments[10].vol, .5);
+        assert.equal(g.musicPumpLit(g.repin(song, {})), 1); assert(!('pumped' in g.generateFresh(style, {}, [], seeded(9)).edit.draws));
+    });
+}
+test('a song saved before there was a pump plays as it did', () =>
+{
+    for (const style of can) each(style, 2, (song, who) => { const { sPump, ...draws } = song.edit.draws; assert.deepEqual({ ...g.musicBuild(g.musicStyles[style], draws, {}), edit: 0 }, { ...g.repin(song, { pump: 0 }), edit: 0 }, who); });
+});

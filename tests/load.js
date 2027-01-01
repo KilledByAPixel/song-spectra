@@ -7,7 +7,7 @@
 const fs = require('fs'), path = require('path');
 
 const playerFiles = ['hash', 'validate', 'instruments', 'sampler', 'piano-table', 'piano', 'synth', 'waves', 'layout', 'effects', 'bake'];
-const generatorFiles = ['tables', 'studio', 'library/studio-synthwave', 'library/studio-house', 'library/studio-lofi', 'library/studio-dnb', 'library/studio-jazzhop', 'library/studio-chiptune', 'library/studio-techno', 'library/studio-ambient', 'library/studio-piano', 'studio-moves', 'styles', 'generate'];
+const generatorFiles = ['tables', 'studio', 'library/studio-synthwave', 'library/studio-house', 'library/studio-lofi', 'library/studio-dnb', 'library/studio-jazzhop', 'library/studio-chiptune', 'library/studio-techno', 'library/studio-ambient', 'library/studio-piano', 'studio-moves', 'studio-pump', 'styles', 'generate'];
 
 function join(folder, files)
 {

@@ -18,7 +18,7 @@
 // cannot work on it.
 //
 // pinned: settings the person has fixed, any of {bpm, key, scale (a name from musicScales),
-//     move (how much the sound moves, studio-moves.js), space, swing (musicFeel): 0, 1 or 2}.
+//     move (how much the sound moves, studio-moves.js), pump (studio-pump.js), space, swing (musicFeel): 0, 1 or 2}.
 // rng: a function returning 0 up to 1 (Math.random in the tool, a seeded one in tests).
 //
 // Called from: the bench, and games that want endless new music.
@@ -41,6 +41,8 @@ const musicSoundSections = (sections, fresh) => sections.map((x, i) =>
 // volume (draws.vols, kept through every reroll)
 function musicBuild(style, draws, pinned)
 {
+    // (the pump chosen stays with the song when its pin is let go, as the swing does, below)
+    pinned && pinned.pump != undefined && (draws.pumped = pinned.pump);
     const song = musicVoiceCap(style.build(draws, pinned), style), vols = draws.vols && typeof draws.vols == 'object' ? draws.vols : {};
     for (const i in vols)
         song.instruments[i] && song.instruments[i].type != 'none' && isFinite(vols[i]) && vols[i] !== null &&
