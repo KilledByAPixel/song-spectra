@@ -1,7 +1,11 @@
 The lettering on the covers of Song Spectra Records. Each font keeps its own license, below.
 
+Every font here is a modified version: cut down to Latin letters and packed as WOFF2 by Fontsource (https://fontsource.org).
+The three named cover- were also renamed by Song Spectra.
 
-==== abril-fatface ====
+==== cover-fat ====
+
+Made from Abril Fatface 1.001, and renamed.
 
 Copyright (c) 2011, TypeTogether (www.type-together.com), 
 with Reserved Font Names "Abril" and "Abril Fatface"
@@ -681,7 +685,9 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
-==== press-start-2p ====
+==== cover-pixel ====
+
+Made from Press Start 2P 3.000, and renamed.
 
 Copyright 2012 The Press Start 2P Project Authors (cody@zone38.net), with Reserved Font Name "Press Start 2P".
 
@@ -778,7 +784,9 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
-==== righteous ====
+==== cover-retro ====
+
+Made from Righteous 1.000, and renamed.
 
 Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
 (astigma@astigmatic.com), with Reserved Font Names "Righteous"
