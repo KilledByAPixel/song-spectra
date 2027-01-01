@@ -248,7 +248,7 @@ function studioSweeps(m, seed, { sections, trace, all, sounds, peak, own, curves
 // when the chorus lands, everything open at once. In some the kick and the bass are gone for the last beat or bar. One a song (twice: the share of songs with
 // a second, two choruses on at least), so that it stays an event. Where the section before the chorus is a short break, it starts in the one before that.
 //   share: of songs; drums: how far they go under, 0 to 1; hold: the share of builds whose kick and bass stop; soft: closed only half; swell: down and up
-//   again over the bars, nothing to land. Every other sweep there steps aside, and the chorus it lands in does not dip
+//   again over the bars, nothing to land. Every other sweep there steps aside, and the chorus it lands in stays open for its first half at least
 const studioBuildDrums = [0, 1, 2, 3], studioBuildLengths = [16, 8];
 function studioBuilds(big, seed, { sections, trace, sounds, peak, live, own }, more)
 {

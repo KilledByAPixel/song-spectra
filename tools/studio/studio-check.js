@@ -189,7 +189,7 @@ function print(song, only)
                 const row = Array(16).fill('.   ');
                 for (const n of here)
                 {
-                    const at = n.step - first - b*16, len = Math.round(n.length/l.stepSamples);
+                    const at = n.step - first - b*16, len = Math.round(l.stepAt(n.time + n.length) - l.stepAt(n.time)); // (as written: a ritard stretches it)
                     row[at] = inst < 4 ? (n.vel >= .85 ? 'X' : n.vel >= .6 ? 'x' : 'o').padEnd(4) : inst == 6 ? 'CH  ' : note(Math.round(n.pitch)).padEnd(4);
                     if (inst > 3) for (let i = 1; i < len && at + i < 16; ++i) row[at + i] == '.   ' && (row[at + i] = '-   ');
                 }
@@ -203,6 +203,8 @@ module.exports.pairs = pairs, module.exports.print = print, module.exports.judge
 if (require.main == module)
 {
     const style = process.argv[2], lib = P.studioLibrary[style], draws = +arg('draws', 90), from = +arg('from', 1001);
+    if (!lib)
+        console.error(`usage: node tools/studio/studio-check.js STYLE [--draws 90] [--from 1001] [--quiet] | STYLE --print HOOK [--with key=id,...] | STYLE --pairs\nstyles: ${Object.keys(P.studioLibrary).join(', ')}`), process.exit(1);
     if (process.argv.includes('--pairs'))
     {
         module.exports.pairs(style);

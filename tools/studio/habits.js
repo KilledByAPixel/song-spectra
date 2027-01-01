@@ -6,7 +6,7 @@ const { P, seeded } = require('./studio-check.js'), arg = (k, d) => { const i = 
 const from = +arg('from', 60001), count = +arg('count', 100), named = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2].split(',') : Object.keys(P.studioLibrary);
 const mod = (a, n) => ((a%n) + n)%n, list = process.argv.includes('--list');
 
-// (places counted in bars: a ritard moves the samples)
+// (places counted in bars, lengths by stepAt: a ritard moves and stretches the samples. To a hundredth of a step: samples are whole, and a length read back a hair short)
 // a song's sections with their notes by slot: at (step in the section), len (steps), p (pitch)
 function read(song)
 {
@@ -14,7 +14,7 @@ function read(song)
     return l.sections.map((s, k) =>
     {
         const first = l.sections.slice(0, k).reduce((n, x) => n + v.sections[x.section].bars*16, 0), notes = l.notes.filter(n => n.position == k), sec = v.sections[s.section];
-        return { sec, name: sec.name, bars: sec.bars, of: inst => notes.filter(n => n.inst == inst).map(n => ({ at: n.step - first, len: n.length/l.stepSamples, p: Math.round(n.pitch) })).sort((a, b) => a.at - b.at) };
+        return { sec, name: sec.name, bars: sec.bars, of: inst => notes.filter(n => n.inst == inst).map(n => ({ at: n.step - first, len: Math.round((l.stepAt(n.time + n.length) - l.stepAt(n.time))*100)/100, p: Math.round(n.pitch) })).sort((a, b) => a.at - b.at) };
     });
 }
 // the ending by its notes: what is struck, and for how long

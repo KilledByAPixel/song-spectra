@@ -29,7 +29,7 @@ const power = (ch, at) => { const out = new Float64Array(N/2); for (const c of c
 const band = (p, lo, hi) => { let s = 0; for (let k = Math.max(1, Math.round(lo*N/rate)); k < Math.min(N/2, Math.round(hi*N/rate)); ++k) s += p[k]; return s; };
 const thirds = [2000, 2500, 3150, 4000, 5000].map(f => [f*2**(-1/6), f*2**(1/6)]), hard = p => Math.max(...thirds.map(([a, b]) => band(p, a, b)));
 const at = (a, q) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(q*s.length))]; };
-const names = { 5: 'lead', 6: 'chords', 7: 'arp', 9: 'second' };
+const names = { 5: 'lead', 6: 'chords', 7: 'arp', 9: 'second', 10: 'pad' }; // (the pad: a pumping song's)
 
 // only: the parts to measure (all). where: the sections (the last of them that plays the part). mixLevel: a mix power measured before, to hold several versions of a part against one mix
 function measure(song, only, mixLevel, where = /chorus|drop/)
@@ -66,6 +66,8 @@ if (require.main == module)
     {
         const lib = Q.studioLibrary[style], hook = (lib.hooks.find(h => h.strategy == 'cell') || lib.hooks[0]).id;
         const jobs = sealed ? sealed[style].map(s => [s, () => Q.generate(style, {}, seeded(s))]) : arg('seeds') ? arg('seeds').split(',').map(s => [s, () => Q.generate(style, {}, seeded(+s))]) : lib.palettes.map(p => [p.name, () => songWith(style, { palette: p.name, sHook: hook }, 1001).song]);
+        // (the pad is the same in every sound set but for what plays beside it: heard once, in the first, pumping)
+        sealed || arg('seeds') || !lib.pump || jobs.push(['pumping', () => songWith(style, { palette: lib.palettes[0].name, sHook: hook }, 1001, { pump: 1 }).song]);
         for (const [job, make] of jobs)
             for (const r of measure(make())) rows.push({ style, job, ...r }), print(rows[rows.length - 1]);
     }

@@ -141,7 +141,7 @@ void main()
                 spawn(px + rnd(-40, 40)*d, h*rnd(.84, .92), rnd(-15, 15)*d, -rnd(15, 45)*d, rnd(1.2, 2.2), rnd(40, 80)*v, hue + rnd(-10, 10), .9, .5, .45*v, 0, .8);
             return;
         }
-        if (t == 'pad' || t == 'spad' || t == 'strings')
+        if (t == 'pad' || t == 'spad' || t == 'strings' || t == 'warmpoly' || t == 'stringer' || t == 'polybrass')
         {
             for (let i = 0; i < 2; ++i)
                 spawn(rnd(.12, .88)*w, py + rnd(-60, 60)*d, rnd(-12, 12)*d, rnd(-12, 6)*d, rnd(3, 5.5), rnd(80, 160), djHueToward(hue, state.hue, .6) + rnd(-15, 15), .95, .58, .32*v, 0, .2, 1.6);

@@ -131,6 +131,9 @@ function songValidate(input)
             instrument.grit = number(x.grit, 0, 1, 0);
         if (x.pumpMode == 'kick')
             instrument.pumpMode = 'kick';
+        // a sound that is no kick voice, in the kick's place: parts that follow the kick follow it (bake.js musicKicks)
+        if (x.kick === true)
+            instrument.kick = true;
         // a pump that is heard: how long the part takes to come back after a kick, in beats (0: a fifth of a second; effects.js)
         if (x.pumpBack > 0)
             instrument.pumpBack = number(x.pumpBack, 0, 2, 0);
@@ -209,7 +212,12 @@ function songValidate(input)
     song.sections = list(input.sections, songLimits.sections).map(x =>
     {
         isObject(x) || (x = {});
-        const bars = integer(x.bars, 1, maxBars, 4);
+        // a ritardando (layout.js): kept only above 0, at most 1 (the end at half the tempo). It lasts longer than its bars, and is the shorter for it where that is too long
+        const ritard = number(x.ritard, 0, 1, 0);
+        let most = maxBars;
+        while (most > 1 && layoutRitardBars(most, ritard)*barSeconds > songMaxSeconds)
+            --most;
+        const bars = integer(x.bars, 1, most, 4);
         const chords = list(x.chords, songLimits.chords).map(c => integer(c, -24, 24, 0));
         const sweep = Array.isArray(x.sweep) ? [number(x.sweep[0], 0, 1, 1), number(x.sweep[1], 0, 1, 1)] : null;
         // each entry becomes [pattern, fromBar, toBar]
@@ -253,8 +261,6 @@ function songValidate(input)
             const amount = number(x.timeMap.amount, 0, .15, 0);
             amount > 0 && (section.timeMap = { phrase: integer(x.timeMap.phrase, 1, 16, 4), amount });
         }
-        // a ritardando (layout.js): kept only above 0, at most 1 (the end at half the tempo)
-        const ritard = number(x.ritard, 0, 1, 0);
         ritard > 0 && (section.ritard = ritard);
         return section;
     });
@@ -262,7 +268,7 @@ function songValidate(input)
     song.order = list(input.order, songLimits.order)
         .filter(s => Number.isInteger(s) && s >= 0 && s < song.sections.length);
     song.order.length || (song.order = [0]);
-    const seconds = () => song.order.reduce((sum, s) => sum + song.sections[s].bars, 0)*barSeconds;
+    const seconds = () => song.order.reduce((sum, s) => sum + layoutRitardBars(song.sections[s].bars, song.sections[s].ritard || 0), 0)*barSeconds;
     while (seconds() > songMaxSeconds)
         song.order.pop(); // (never empties: one section alone fits)
     song.loop = integer(input.loop, 0, song.order.length-1, 0);

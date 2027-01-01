@@ -1,6 +1,8 @@
 'use strict';
 // Makes every song of the 54 albums whole, as the page plays it, and measures it: how loud, how high its peak, silences inside it, how it ends. Goes on where it stopped.
 //   node tools/records/bake-check.js OUT.jsonl [--part 0/1] [--minutes 50]      then: node tools/records/bake-check.js OUT.jsonl --sum
+if (!process.argv[2] || process.argv[2].startsWith('--'))
+    console.error('usage: node tools/records/bake-check.js OUT.jsonl [--part 0/1] [--minutes 50] | OUT.jsonl --sum'), process.exit(1);
 const fs = require('fs'), path = require('path'), { load } = require('./collection.js'), arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; }, out = process.argv[2];
 const done = new Map(fs.existsSync(out) ? fs.readFileSync(out, 'utf8').trim().split('\n').filter(Boolean).map(l => { const x = JSON.parse(l); return [x.id + '/' + x.k + '/' + x.seed, x]; }) : []);
 const g = load(), rate = g.musicRate;

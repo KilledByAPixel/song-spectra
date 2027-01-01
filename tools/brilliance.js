@@ -13,14 +13,14 @@ const P = L.loadAll(['generate', 'musicBake', 'musicRate', 'musicRegisterPack', 
 for (const f of fs.readdirSync(path.join(root, 'packs')).filter(f => f.endsWith('.mgpk')))
     P.musicRegisterPack(fs.readFileSync(path.join(root, 'packs', f)));
 
-const bandRoles = ['kick', 'snare', 'hat', 'perc', 'bass', 'lead', 'chords', 'counter', 'none', 'second'];
+const bandRoles = ['kick', 'snare', 'hat', 'perc', 'bass', 'lead', 'chords', 'counter', 'none', 'second', 'pad'];
 const roleOf = (style, i) => bandRoles[i] || 'event';
-const melodic = ['lead', 'counter', 'second', 'chords'];
+const melodic = ['lead', 'counter', 'second', 'chords', 'pad'];
 
 // the dry two-bar phrase, its pitches moved up by shift semitones (the key and octave moved together, so pitch is exact)
 function phraseSong(song, inst, role, shift = 0)
 {
-    const chords = role == 'chords', bars = 2,
+    const chords = role == 'chords' || role == 'pad', bars = 2,
         notes = chords ? [0, 2, 4].map(d => [0, d, 15, .7]).concat([3, 5, 7].map(d => [16, d, 14, .75])) :
             [[0, 4, 2, .8], [2, 5, 2, .65], [4, 7, 4, .9], [8, 6, 2, .7], [10, 4, 2, .75], [12, 2, 4, .8], [16, 4, 10, .9]];
     const i = { ...inst }, total = song.key + shift, key = (total%12 + 12)%12;
@@ -64,26 +64,30 @@ for (const style of styles)
     const found = new Map;
     for (let seed = 1001; seed < 1001 + seedCount; ++seed)
     {
-        const song = P.generate(style, {}, L.seeded(seed));
-        // (a part with a slow wave has its filter set down by the wave's depth, overnight 22: its sound is read where the wave has it brightest)
-        for (const x of song.instruments.filter(x => x && x.move)) x.move.forEach(m => m.param == 'cutoff' && (x.cutoff = Math.min(1, (x.cutoff ?? 1) + m.depth))), x.move = x.move.filter(m => m.param != 'cutoff');
-        const layout = P.songLayout(P.songValidate(JSON.parse(JSON.stringify(song))));
-        song.instruments.forEach((inst, k) =>
+        // (the pad only a pumping song has is heard in every style that can pump: in the song itself, or in the same song pumping)
+        const own = P.generate(style, {}, L.seeded(seed)), pumping = own.instruments[10] ? own : P.generate(style, { pump: 1 }, L.seeded(seed));
+        for (const song of new Set([own, pumping]))
         {
-            const role = roleOf(style, k);
-            if (!inst || !melodic.includes(role) || inst.type == 'none' || (onlyType && inst.type != onlyType))
-                return;
-            const key = role + '|' + inst.type, row = found.get(key) || found.set(key, { style, role, type: inst.type, values: [], takes: [], heard: new Set }).get(key);
-            for (const shift of registers(song, layout, k, inst, role))
+            // (a part with a slow wave has its filter set down by the wave's depth, overnight 22: its sound is read where the wave has it brightest)
+            for (const x of song.instruments.filter(x => x && x.move)) x.move.forEach(m => m.param == 'cutoff' && (x.cutoff = Math.min(1, (x.cutoff ?? 1) + m.depth))), x.move = x.move.filter(m => m.param != 'cutoff');
+            const layout = P.songLayout(P.songValidate(JSON.parse(JSON.stringify(song))));
+            song.instruments.forEach((inst, k) =>
             {
-                const variant = JSON.stringify({ ...inst, pan: 0, vol: 0 }) + '|' + song.key + '|' + shift;
-                if (row.values.length >= takes || row.heard.has(variant))
-                    continue;
-                row.heard.add(variant);
-                const v = profile(render(song, inst, role, shift), P.musicRate).bands.brilliance;
-                row.values.push(v), row.takes.push({ seed, shift, knobs: inst.knobs, octave: inst.octave || 0, v });
-            }
-        });
+                const role = roleOf(style, k);
+                if (!inst || song != own && role != 'pad' || !melodic.includes(role) || inst.type == 'none' || (onlyType && inst.type != onlyType))
+                    return;
+                const key = role + '|' + inst.type, row = found.get(key) || found.set(key, { style, role, type: inst.type, values: [], takes: [], heard: new Set }).get(key);
+                for (const shift of registers(song, layout, k, inst, role))
+                {
+                    const variant = JSON.stringify({ ...inst, pan: 0, vol: 0 }) + '|' + song.key + '|' + shift;
+                    if (row.values.length >= takes || row.heard.has(variant))
+                        continue;
+                    row.heard.add(variant);
+                    const v = profile(render(song, inst, role, shift), P.musicRate).bands.brilliance;
+                    row.values.push(v), row.takes.push({ seed, shift, knobs: inst.knobs, octave: inst.octave || 0, v });
+                }
+            });
+        }
     }
     for (const { heard, ...row } of found.values())
     {

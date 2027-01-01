@@ -402,7 +402,7 @@ function main(args)
 {
     const windows = args.includes('--windows'), files = args.filter(a => !a.startsWith('--'));
     if (!files.length)
-        return console.log('usage: node tools/judge/mix-profile.js [--windows] file.wav [...]');
+        console.error('usage: node tools/judge/mix-profile.js [--windows] file.wav [...]'), process.exit(1);
     const rows = [];
     for (const file of files)
     {

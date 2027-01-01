@@ -158,7 +158,7 @@ test('an export that fails says so, on the page', async () =>
     let extent = 'song';
     const around = {
         $: id => ({ value: id == 'extent' ? extent : 'stereo' }), status: (text, error) => said.push([text, !!error]), setTimeout: f => f(), afterPaint: f => f(),
-        view, heard: view, song: {}, music: null, baking: 0, renders: 0, stems: 0, silenced: () => [], rowsOf: () => [], fileName: () => 'x', once: () => view, seconds: String, ownOf: () => 0, zzfxR: 44100,
+        view, heard: view, song: {}, music: null, baking: 0, renders: 0, stems: 0, silenced: () => [], rowsOf: () => [], wantPacks() {}, packsPending: () => [], bakeWrong: () => false, packsMissed: () => false, fileName: () => 'x', once: () => view, seconds: String, ownOf: () => 0, zzfxR: 44100,
         songLoopOnly: fail, musicBake: fail, midiBytes: fail, download: fail, wavBytes: fail, zzfxmNow: () => ({ text: '[]', song: [0, 0, 0, 120], rows: 1, channels: 1 }),
     };
     const page = bench(['exporting', 'exportWav', 'exportMidi', 'exportZzfxm'], around);

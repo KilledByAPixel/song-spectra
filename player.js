@@ -160,6 +160,9 @@ function songValidate(input)
             instrument.grit = number(x.grit, 0, 1, 0);
         if (x.pumpMode == 'kick')
             instrument.pumpMode = 'kick';
+        // a sound that is no kick voice, in the kick's place: parts that follow the kick follow it (bake.js musicKicks)
+        if (x.kick === true)
+            instrument.kick = true;
         // a pump that is heard: how long the part takes to come back after a kick, in beats (0: a fifth of a second; effects.js)
         if (x.pumpBack > 0)
             instrument.pumpBack = number(x.pumpBack, 0, 2, 0);
@@ -238,7 +241,12 @@ function songValidate(input)
     song.sections = list(input.sections, songLimits.sections).map(x =>
     {
         isObject(x) || (x = {});
-        const bars = integer(x.bars, 1, maxBars, 4);
+        // a ritardando (layout.js): kept only above 0, at most 1 (the end at half the tempo). It lasts longer than its bars, and is the shorter for it where that is too long
+        const ritard = number(x.ritard, 0, 1, 0);
+        let most = maxBars;
+        while (most > 1 && layoutRitardBars(most, ritard)*barSeconds > songMaxSeconds)
+            --most;
+        const bars = integer(x.bars, 1, most, 4);
         const chords = list(x.chords, songLimits.chords).map(c => integer(c, -24, 24, 0));
         const sweep = Array.isArray(x.sweep) ? [number(x.sweep[0], 0, 1, 1), number(x.sweep[1], 0, 1, 1)] : null;
         // each entry becomes [pattern, fromBar, toBar]
@@ -282,8 +290,6 @@ function songValidate(input)
             const amount = number(x.timeMap.amount, 0, .15, 0);
             amount > 0 && (section.timeMap = { phrase: integer(x.timeMap.phrase, 1, 16, 4), amount });
         }
-        // a ritardando (layout.js): kept only above 0, at most 1 (the end at half the tempo)
-        const ritard = number(x.ritard, 0, 1, 0);
         ritard > 0 && (section.ritard = ritard);
         return section;
     });
@@ -291,7 +297,7 @@ function songValidate(input)
     song.order = list(input.order, songLimits.order)
         .filter(s => Number.isInteger(s) && s >= 0 && s < song.sections.length);
     song.order.length || (song.order = [0]);
-    const seconds = () => song.order.reduce((sum, s) => sum + song.sections[s].bars, 0)*barSeconds;
+    const seconds = () => song.order.reduce((sum, s) => sum + layoutRitardBars(song.sections[s].bars, song.sections[s].ritard || 0), 0)*barSeconds;
     while (seconds() > songMaxSeconds)
         song.order.pop(); // (never empties: one section alone fits)
     song.loop = integer(input.loop, 0, song.order.length-1, 0);
@@ -1731,7 +1737,7 @@ function* synthPunchSnareSteps(k, pitch, seconds, velBucket = 2)
 // at ratios 1, 1.59, 2.14, 2.30, 2.65, 2.92 of its lowest mode (J. O. Smith, Physical Audio
 // Signal Processing: the ideal membrane's Bessel zeros), each higher mode dying sooner; a felt
 // beater's thump excites them, and the head's tension falls a little as it rings (the pitch
-// sags). woodDrum(f0 range, decay range, wires) makes each voice.
+// sags). synthWoodSteps makes each voice, from how low and high it is tuned, how long it rings and whether it has wires.
 const synthMembrane = [[1, 1], [1.59, .55], [2.14, .38], [2.30, .28], [2.65, .2], [2.92, .14]];
 function* synthWoodSteps(k, pitch, velBucket, lo, hi, decLo, decHi, wires)
 {
@@ -3411,8 +3417,8 @@ const monoSteps = name => function* (k, pitch, seconds, velBucket, rev, pack, gl
 {
     const v = monoVoices[name], [tone, bite, pushed] = k, sr = 2*musicRate, hold = Math.max(.03, seconds), n = Math.round((hold + v.r)*musicRate), holdSamples = Math.round(hold*musicRate), out = new Float32Array(n), random = waveRandom(name + pitch),
         phase = v.osc.map(() => random()), lean = v.osc.map(() => 0), vibrato = v.vib ? synthVibrato(pitch, v.vib) : null, push = v.push*4**(pushed - .5), line = new Float64Array(24), reso = v.reso, inc = [0, 0, 0],
-        up = 1/(v.a*musicRate), off = Math.exp(-waveFall/(v.r*musicRate)), down = Math.exp(-waveFall/(v.d*musicRate)), loopBy = 2*Math.PI*28/sr, blockBy = 2*Math.PI*8/sr, off2 = glide ? Math.exp(-1/(glide.time*musicRate)) : 0;
-    let s1 = 0, s2 = 0, s3 = 0, s4 = 0, low = 0, block = 0, e = 0, contour = 1, g = 0, slid = glide ? glide.from - pitch : 0, w = 0;
+        up = 1/(v.a*musicRate), off = Math.exp(-waveFall/(v.r*musicRate)), down = Math.exp(-waveFall/(v.d*musicRate)), loopBy = 2*Math.PI*28/sr, blockBy = 2*Math.PI*8/sr, restBy = 2*Math.PI*5/musicRate, off2 = glide ? Math.exp(-1/(glide.time*musicRate)) : 0;
+    let s1 = 0, s2 = 0, s3 = 0, s4 = 0, low = 0, block = 0, e = 0, contour = 1, g = 0, slid = glide ? glide.from - pitch : 0, w = 0, rest = 0;
     for (let i = 0; i < n; ++i)
     {
         i >= holdSamples ? e *= off : e < 1 && (e = Math.min(1, e + up));
@@ -3455,7 +3461,9 @@ const monoSteps = name => function* (k, pitch, seconds, velBucket, rev, pack, gl
         let y = line[(w + 24 - 11)%24]*.5;
         for (let t = 0; t < 6; ++t)
             y += monoHalf[t]*(line[(w + 24 - 10 + 2*t)%24] + line[(w + 24 - 12 - 2*t)%24]);
-        out[i] = y*e*v.gain;
+        // (stages pushed harder to one side than the other leave the whole wave standing off the middle: brought back, from under 5 Hz, before the envelope)
+        rest += (y - rest)*restBy;
+        out[i] = (y - rest)*e*v.gain;
         if (i%synthYield == 0)
             yield;
     }
@@ -3605,7 +3613,7 @@ function songLayout(song)
                     const note = {
                         time: Math.max(0, Math.round(time)),
                         inst, pitch,
-                        length: map ? Math.round(warp(sectionStep + length)) - Math.round(onset) : length*stepSamples,
+                        length: map || r ? Math.round(warp(sectionStep + length)) - Math.round(onset) : length*stepSamples,
                         vel: velocity*(1 - vary.vel*hashRandom(song.seed, inst, songStep, hashVelocity)),
                         step: songStep, position };
                     // section dynamics: a gain at the note's onset, apart from its velocity
@@ -4972,13 +4980,27 @@ function effectHighpassRun(buffer, from, stop, a, state)
 // kick-triggered sidechain ducking: ducks smoothly on actual kick hit times rather than
 // blindly on every beat, so syncopated grooves (breakbeat, boom-bap, half-time) breathe cleanly.
 // back: none, and the part is there again within a fifth of a second: room for the kick, not heard as a pump.
-// Else how many beats it takes, slowly at first: the pump. A kick before it is back takes it down from where it is
-function* effectSidechainSteps(buffer, kickTimes, depth, beatSamples, back)
+// Else how many beats it takes, slowly at first: the pump. A kick before it is back takes it down from where it is.
+// levels: how far down each kick takes it, 0 to 1 of depth (none: all of them all the way; bake.js musicKicks)
+function* effectSidechainSteps(buffer, kickTimes, depth, beatSamples, back, levels)
 {
     if (!kickTimes.length || depth <= 0)
         return;
-    const pre = 132; // ~3 ms pre-fade to avoid click
-    const release = back > 0 ? Math.round(beatSamples*back) : Math.min(Math.round(beatSamples*.62), Math.round(.2*musicRate));
+    const pre = 132, // ~3 ms pre-fade to avoid click
+        slow = back > 0, release = back > 0 ? Math.round(beatSamples*back) : Math.min(Math.round(beatSamples*.62), Math.round(.2*musicRate));
+    if (levels && levels.some(l => l < 1))
+    {
+        // (a soft kick while the part is still further down than it would take it: nothing to hear of it)
+        const kept = [];
+        kickTimes.forEach((t, i) =>
+        {
+            const j = kept[kept.length - 1], x = j === undefined ? 1 : (t - kickTimes[j])/release;
+            (x >= 1 || levels[i] >= levels[j]*(1 - effectSidechainBack(x, slow))) && kept.push(i);
+        });
+        kickTimes = kept.map(i => kickTimes[i]), levels = kept.map(i => levels[i]);
+    }
+    else
+        levels = kickTimes.map(() => 1);
     let k = 0;
     for (let at = 0; at < buffer.length; at += effectSlice)
     {
@@ -4986,44 +5008,26 @@ function* effectSidechainSteps(buffer, kickTimes, depth, beatSamples, back)
         if (effectSilent(buffer, at, stop))
             continue;
         while (k < kickTimes.length && kickTimes[k] + release < at) ++k;
-        k = (back > 0 ? effectPumpBackRun : effectSidechainRun)(buffer, at, stop, kickTimes, k, pre, release, depth);
+        k = effectSidechainRun(buffer, at, stop, kickTimes, levels, k, pre, release, depth, slow);
         yield;
     }
 }
 
-// (the kick before i is kickTimes[k], if there is one)
-function effectPumpBackRun(buffer, from, stop, kickTimes, k, pre, release, depth)
+// how far back a part is, 0 to 1, t of the way: slowly at first, or quickly
+const effectSidechainBack = (t, slow) => slow ? t*t*(3 - 2*t) : t*(2 - t);
+
+// (the kick before i is kickTimes[k], if there is one. Returns which kick it got to)
+function effectSidechainRun(buffer, from, stop, kickTimes, levels, k, pre, release, depth, slow)
 {
     for (let i = from; i < stop; ++i)
     {
         while (k + 1 < kickTimes.length && kickTimes[k + 1] <= i) ++k;
-        const d = i - kickTimes[k], t = d/release, next = (d < 0 ? kickTimes[k] : kickTimes[k + 1]) - i;
-        let g = d < 0 || t >= 1 ? 1 : t*t*(3 - 2*t);
+        const d = i - kickTimes[k], t = d/release, to = d < 0 ? k : k + 1, next = kickTimes[to] - i;
+        let down = d < 0 || t >= 1 ? 0 : levels[k]*(1 - effectSidechainBack(t, slow));
         if (next < pre)
-            g *= next/pre;
-        if (g < 1)
-            buffer[i] *= 1 - depth + depth*g;
-    }
-    return k;
-}
-
-// (returns which kick it got to)
-function effectSidechainRun(buffer, from, stop, kickTimes, k, pre, release, depth)
-{
-    for (let i = from; i < stop; ++i)
-    {
-        while (k + 1 < kickTimes.length && kickTimes[k + 1] - pre <= i) ++k;
-        let g = 1;
-        const d = i - kickTimes[k];
-        if (d >= -pre && d < 0)
-            g = -d / pre;
-        else if (d >= 0 && d < release)
-        {
-            const t = d / release;
-            g = t * (2 - t); // smooth ease-out recovery
-        }
-        if (g < 1)
-            buffer[i] *= 1 - depth + depth * g;
+            down += (levels[to] - down)*(1 - next/pre); // (from wherever it had got back to)
+        if (down > 0)
+            buffer[i] *= 1 - depth*down;
     }
     return k;
 }
@@ -5511,14 +5515,40 @@ function musicShade(samples)
     return out;
 }
 
-// the kick voices: their hits drive the kick-triggered sidechain (pumpMode 'kick')
-const musicKickTypes = ['akick', 'boomkick', 'punchkick'];
+// the kick voices: their hits drive the kick-triggered sidechain (pumpMode 'kick'), as do those of any other sound in a kick's place (instrument.kick)
+const musicKickTypes = ['akick', 'boomkick', 'punchkick', 'woodkick'];
+
+// THE KICKS as they are heard, which is what a part goes down under: { times, levels }, a hit's level how loud its curves and waves have the kick there,
+// beside its own volume (1 at most). One at 0, as where a big build stops the kick for its last beat, is none at all, nor is any with the kick's own volume at
+// 0. (Silenced from outside, options.silence, it is still one: see SILENCE.) looping: the loop's kicks again past the song's end, over the tail, so what rings
+// over the wrap ducks on them, and the song's last moment eases out for the first
+function musicKicks(song, layout, looping, tail)
+{
+    const hits = new Map, loop = layout.length - layout.loopStart;
+    song.instruments.forEach((x, k) =>
+    {
+        if (!x.vol || !x.kick && !musicKickTypes.includes(x.type))
+            return;
+        const { vol } = musicCurves(song, layout, k, looping);
+        for (const note of layout.notes)
+        {
+            // (just after it is struck: one played a little before its bar line is the new section's, and a curve that jumps there has arrived)
+            const level = note.inst != k ? 0 : vol ? Math.min(1, vol(note.time + musicCurveRamp + musicMixGrid)/x.vol) : 1;
+            level > .01 && hits.set(note.time, Math.max(level, hits.get(note.time) || 0));
+        }
+    });
+    const once = [...hits], all = once.slice();
+    for (let round = loop; looping && once.length && round < loop + tail; round += loop)
+        all.push(...once.filter(([t]) => t >= layout.loopStart).map(([t, level]) => [t + round, level]));
+    all.sort((a, b) => a[0] - b[0]);
+    return { times: all.map(x => x[0]), levels: all.map(x => x[1]) };
+}
 
 // a track's key: the instrument but for its mix fields, its voice mode (which names a pack's
 // hash), its notes as laid out (time, pitch, length, velocity, section gain), when each lets
-// go under the pedal, where each is choked, the kick hits it pumps on, what its cutoff follows
+// go under the pedal, where each is choked, the kicks it pumps on and how loud each is, what its cutoff follows
 // (musicCurves), and the buffer's length and timing. Anything else that reaches the track belongs here.
-function musicStemKey(instrument, renderCtx, notes, release, nextChoke, kickTimes, layout, length, changes, cutoffKey, nextMono, hpKey)
+function musicStemKey(instrument, renderCtx, notes, release, nextChoke, kicks, layout, length, changes, cutoffKey, nextMono, hpKey)
 {
     const own = {};
     for (const k of Object.keys(instrument).sort())
@@ -5526,7 +5556,7 @@ function musicStemKey(instrument, renderCtx, notes, release, nextChoke, kickTime
     return JSON.stringify([own, instrumentVoiceMode(instrument, renderCtx), length, musicRate, layout.beatSamples, layout.stepSamples, layout.barSteps, // (the bar: shades and moving cutoffs count in bars)
         notes.map(n => [n.time, n.pitch, n.length, n.vel, n.gain, release.has(n) ? release.get(n) : null,
             instrument.chokeGroup ? nextChoke(instrument.chokeGroup, n.time) : nextMono ? nextMono(n.time) : null]),
-        instrument.pump && instrument.pumpMode == 'kick' ? kickTimes : null,
+        instrument.pump && instrument.pumpMode == 'kick' ? [kicks.times, kicks.levels] : null,
         cutoffKey, instrument.phaser ? [layout.loopStart, layout.loopEnd] : null,
         instrumentInfo(instrument).mute == 'chord' ? changes : null, hpKey || null]);
 }
@@ -5688,21 +5718,8 @@ function* musicBakeSteps(input, options = {})
     const roomLeft = reverb && channel(); if (reverb) yield;
     const roomRight = reverb && (mono ? roomLeft : channel()); if (reverb && !mono) yield;
 
-    // kick hit times for kick-triggered sidechain ducking
-    const kickTimes = [];
-    for (const note of layout.notes)
-    {
-        const inst = song.instruments[note.inst];
-        if (inst.vol && musicKickTypes.includes(inst.type))
-            kickTimes.push(note.time);
-    }
-    // (a looping bake hears the loop's kicks again past the song's end, so what rings over the wrap ducks on
-    // them, and the song's last moment eases out for the first. A preview's are its song's)
-    const loopSamples = layout.length - layout.loopStart, loopKicks = ending ? [] : [...new Set(kickTimes.filter(t => t >= layout.loopStart))];
-    for (let round = loopSamples; loopKicks.length && round < loopSamples + tail; round += loopSamples)
-        for (const t of loopKicks)
-            kickTimes.push(t + round);
-    kickTimes.sort((a, b) => a - b);
+    // the kicks the kick-triggered ducking follows (a preview's are its song's)
+    const kicks = musicKicks(song, layout, !ending, tail);
 
     // the pedal: when each pedalled note lets go (musicPedalReleases)
     const release = musicPedalReleases(song, layout);
@@ -5715,7 +5732,10 @@ function* musicBakeSteps(input, options = {})
     const chokeFade = Math.round(.01*musicRate), chokeOnsets = [], muteFade = Math.round(.2*musicRate),
         // where a plucked or struck voice is muted (overnight 5): the chord changes; the loop's wrap
         // (a change at the song's end) only where the song loops: an ending rings out, a preview stops
-        muteChanges = ending || until ? layout.chordChanges.filter(t => t < layout.length) : layout.chordChanges;
+        muteChanges = ending || until ? layout.chordChanges.filter(t => t < layout.length) : layout.chordChanges.slice(), round = layout.length - layout.loopStart;
+    // (and the changes of the next time round, over the tail: what is struck before the seam rings up to the first of them)
+    for (let by = round; !ending && !until && by < round + tail; by += round)
+        muteChanges.push(...layout.chordChanges.filter(t => t > layout.loopStart).map(t => t + by));
     for (const note of layout.notes)
     {
         const g = song.instruments[note.inst].chokeGroup;
@@ -5879,7 +5899,7 @@ function* musicBakeSteps(input, options = {})
         const curves = musicCurves(song, layout, k, !ending), gains = musicMixGains(curves, instrument, mono, base, sign);
 
         // the instrument cache: this track's key, and the track if it is kept (see musicStemKeep)
-        const stemKey = stems && musicStemKey(instrument, renderCtx, notes, release, nextChoke, kickTimes, layout, length, muteChanges, curves.cutoffKey,
+        const stemKey = stems && musicStemKey(instrument, renderCtx, notes, release, nextChoke, kicks, layout, length, muteChanges, curves.cutoffKey,
             monoVoice ? time => nextMono(k, time) : null, curves.hpKey);
         let stem = stemKey && stems.get(stemKey);
         // (what this instrument may spend: down to these the budgets may fall)
@@ -6031,9 +6051,10 @@ function* musicBakeSteps(input, options = {})
         // the gated reverb (overnight 3), on this instrument's own hits
         !stem && instrument.gate > 0 && (yield* effectGateSteps(work, notes.map(n => n.time).sort((a, b) => a - b), instrument.gate));
 
+        // (a part that follows the kick stays up where there is none)
         if (!stem && instrument.pump)
-            yield* (instrument.pumpMode == 'kick' && kickTimes.length
-                ? effectSidechainSteps(work, kickTimes, instrument.pump, layout.beatSamples, instrument.pumpBack)
+            yield* (instrument.pumpMode == 'kick'
+                ? effectSidechainSteps(work, kicks.times, instrument.pump, layout.beatSamples, instrument.pumpBack, kicks.levels)
                 : effectPumpSteps(work, layout.beatSamples, instrument.pump));
 
         // the track kept for the next bake, if it was made whole (no budget ran out on it)
@@ -6108,14 +6129,14 @@ function* musicBakeSteps(input, options = {})
                 yield* effectHighpassSteps(roomRight, song.master.reverbCut);
         }
         // (a room that pumps is made by itself, goes down under each kick, and then joins the mix)
-        const pumps = song.master.roomPump > 0 && kickTimes.length, wetLeft = pumps ? new Float32Array(left.length) : left, wetRight = !pumps ? right : mono ? wetLeft : new Float32Array(right.length);
+        const pumps = song.master.roomPump > 0 && kicks.times.length, wetLeft = pumps ? new Float32Array(left.length) : left, wetRight = !pumps ? right : mono ? wetLeft : new Float32Array(right.length);
         yield* (song.master.reverbMode == 'plate' ?
             effectPlateSteps(roomLeft, roomRight, wetLeft, wetRight, song.master.reverbSize, song.master.reverbDamp, layout.loopStart - base, layout.length - base) :
             effectReverbSteps(roomLeft, roomRight, wetLeft, wetRight, song.master.reverbSize, song.master.reverbDamp));
         if (pumps)
             for (const [wet, out] of mono ? [[wetLeft, left]] : [[wetLeft, left], [wetRight, right]])
             {
-                yield* effectSidechainSteps(wet, kickTimes.map(t => t - base), song.master.roomPump, layout.beatSamples, .85);
+                yield* effectSidechainSteps(wet, kicks.times.map(t => t - base), song.master.roomPump, layout.beatSamples, .85, kicks.levels);
                 for (let at = 0; at < out.length; at += effectSlice)
                 {
                     musicAddAll(wet, out, at, Math.min(out.length, at + effectSlice));

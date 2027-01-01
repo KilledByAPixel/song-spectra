@@ -17,8 +17,9 @@ function readHooks(song, P, rules = rulesOf())
         if (!/chorus|drop/i.test(sec.name))
             return;
         const first = Math.round(s.start/l.stepSamples), N = sec.bars*l.barSteps;
+        // (lengths as written, by stepAt: a ritard stretches the samples)
         const on = l.notes.filter(n => n.position == k && n.inst == 5)
-            .map(n => ({ at: n.step - first, len: Math.max(1, Math.round(n.length/l.stepSamples)), p: Math.round(n.pitch), v: n.vel })).sort((a, b) => a.at - b.at || b.p - a.p);
+            .map(n => ({ at: n.step - first, len: Math.max(1, Math.round(l.stepAt(n.time + n.length) - l.stepAt(n.time))), p: Math.round(n.pitch), v: n.vel })).sort((a, b) => a.at - b.at || b.p - a.p);
         const r = { section: k, bars: sec.bars, notes: on.length, npb: on.length/sec.bars, fails: [] };
         out.push(r);
         if (!on.length)
@@ -66,7 +67,9 @@ module.exports = { readHooks };
 
 if (require.main == module)
 {
-    const dir = path.resolve(process.argv[2]), first = +(process.argv[3] || 151001), count = +(process.argv[4] || 40);
+    const dir = path.resolve(process.argv[2] || ''), first = +(process.argv[3] || 151001), count = +(process.argv[4] || 40);
+    if (!process.argv[2] || !['player.js', 'generator.js'].every(f => fs.existsSync(path.join(dir, f))))
+        console.error('usage: node tools/studio/hook-check.js DIR [first] [count]   (DIR: a folder with a player.js and a generator.js)'), process.exit(1);
     const { seeded } = require('../../tests/load.js');
     const P = new Function(fs.readFileSync(dir + '/player.js', 'utf8') + '\n' + fs.readFileSync(dir + '/generator.js', 'utf8') + '\nreturn {generate, songValidate, songLayout};')();
     for (const style of ['synthwave', 'house', 'lofi'])

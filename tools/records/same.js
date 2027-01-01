@@ -1,5 +1,7 @@
 'use strict';
 // The same albums everywhere? Works out some next albums and songs in Node, Chrome (or Edge) and Firefox and compares them.   node tools/records/same.js FOLDER_FOR_PROFILES
+if (!process.argv[2])
+    console.error('usage: node tools/records/same.js FOLDER_FOR_PROFILES'), process.exit(1);
 const http = require('http'), fs = require('fs'), path = require('path'), { spawn } = require('child_process'), root = path.join(__dirname, '../..'), out = path.resolve(process.argv[2]);
 const work = `const ids = ['SYNTH-04.2', 'DNB-01.3', 'AMB-03.4', 'PIANO-05.2', 'CHIP-02.6'], result = [];
 for (const id of ids) { const a = recordFind(id); for (const x of recordChoose(a, recordAllowed(a))); result.push(id + ' ' + recordHash(JSON.stringify(a))); }

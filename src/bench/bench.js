@@ -271,18 +271,39 @@ function show(next, kind = 'keep', ids, back)
     {
         return status(e.message, true);
     }
-    // (overnight 4: a sampled instrument's pack, fetched the first time a song needs it; a
-    // song still showing when it arrives, and baked on the fallback, is baked again with it)
-    for (const load of musicWantPacks(view))
-        load.then(() =>
-        {
-            if (song === next && music && (music.voiceModes || []).includes('dsp'))
-                baked = undefined, show(current(), 'keep');
-        }, () => {});
+    wantPacks(view); // (overnight 4: a sampled instrument's pack, fetched the first time a song needs it)
     const hue = [...(view.name || 'song')].reduce((h, c) => h*31 + c.charCodeAt(0) & 0xffff, 7)%360;
     document.documentElement.style.setProperty('--hue', hue);
     showSong();
     bakeHeard(kind);
+}
+
+// THE SAMPLE PACKS a song needs, asked for the first time one does. A song baked before its packs are here plays their stand-ins (playback.js THE VOICES),
+// so whenever a pack comes, whichever song it was asked for, the song showing is baked again if it plays on it and was baked without it
+const wantPacks = s => musicWantPacks(s).forEach(load => load.then(() => packCame(), () => packCame()));
+// the packs still on their way for a song
+const packsPending = s => [...new Set(s.instruments.map(x => { const type = instrumentType(x.type); return type && type.sampled && (x.pack || type.sampled); }))]
+    .filter(id => id && !musicPackRegistry.has(id)).map(id => musicPackLoads.get(id)).filter(Boolean);
+// whether a load of the song showing was made without a pack that is here now, for a part that has a note to play
+function packsMissed(load)
+{
+    const context = musicRenderContext();
+    return !!load && heard.instruments.some((x, i) => instrumentVoiceMode(x, context) != load.voiceModes[i] && layout.notes.some(n => n.inst == i));
+}
+// (packs asked for together come together: one bake for them all. But a slow one, or one that never comes, is not waited for long)
+const packsWait = 2000;
+let packTimer = 0;
+function packCame(waited)
+{
+    if (heard)
+        showFacts();
+    if (!heard || bakeWrong() || !packsMissed(baking || music)) // (one that could not be made is tried again only when asked)
+        return;
+    if (!waited && packsPending(heard).length)
+        return packTimer ||= setTimeout(() => (packTimer = 0, packCame(true)), packsWait);
+    clearTimeout(packTimer), packTimer = 0;
+    baked = undefined; // (the same notes: baked again all the same, the place kept)
+    bakeHeard('keep', bakedNotes);
 }
 
 // bake what is heard (the song showing, less what is muted) and play it, from the top or the place now (kind,
@@ -291,6 +312,8 @@ function show(next, kind = 'keep', ids, back)
 const soundsOf = s => JSON.stringify([s.patterns, s.order, s.bpm, s.key, s.scale, s.sections.map(({ auto, ...x }) => x), s.instruments.map(x => [x.type, x.knobs, x.octave, x.tune, x.glide, x.voiceRev, x.pack])]);
 let bakedSounds; // (the last baked song's)
 let bakedNotes; // (the song last baked, without what was muted: a change to the mute alone is heard at once)
+// (the song showing could not be made, and nothing has been baked since)
+const bakeWrong = () => !!music && !baking && baked === undefined;
 let mixed;      // the last whole bake's mix before the master, what it left silent and its song (bakedNotes): a
                 // mute's window starts from it (bake.js A WINDOW FROM A MIX)
 function bakeHeard(kind = 'keep', notes = JSON.stringify({ ...heard, edit: undefined, name: undefined }))
@@ -354,10 +377,18 @@ function bakeHeard(kind = 'keep', notes = JSON.stringify({ ...heard, edit: undef
         music = m;
         playFrom = beat;
         goRound();
-        playing && m.play(beat, follow ? old : null, shifted);
+        try
+        {
+            playing && m.play(beat, follow ? old : null, shifted);
+        }
+        catch (e) // (no memory for its sound: what was playing, if it can, plays on)
+        {
+            follow && (music = old);
+            return bakeFailed(e);
+        }
         shifted = 0;
     };
-    m = musicLoad(heard, { ending: true, context, destination: master, renders, stems, silence, quick, quickBeat: here, window: windowed && (same || played == before ? true : 9), laid: { song: heard, layout },
+    const load = { ending: true, context, destination: master, renders, stems, silence, quick, quickBeat: here, window: windowed && (same || played == before ? true : 9), laid: { song: heard, layout },
         keepMix: true, mix: windowed && mixed && mixed.notes == notes ? mixed : undefined,
         // (the preview takes over only if it reaches well past the place: a window, which a longer one follows, past
         // where it can play from)
@@ -367,11 +398,23 @@ function bakeHeard(kind = 'keep', notes = JSON.stringify({ ...heard, edit: undef
             if (m != baking)
                 return;
             takeOver();
+            if (m != baking) // (it could not)
+                return;
             baking = 0;
             mixed = { mix: m.mix, silence: m.silence, notes };
             status((note ? note + ' · ' : '') + `baked in ${((performance.now() - bakeStarted)/1e3).toFixed(1)} s` + (m.dropped ? ` · too much for one bake: ${m.dropped} notes left out` : ''));
             showFacts();
-        }});
+        },
+        onerror: e => m == baking && bakeFailed(e) };
+    try
+    {
+        m = musicLoad(heard, load);
+    }
+    catch (e)
+    {
+        kind == 'new' && old && old.stop();
+        return bakeFailed(e);
+    }
     baking = m;
     m.forView = view;
     m.forLayout = layout;
@@ -383,17 +426,43 @@ function bakeHeard(kind = 'keep', notes = JSON.stringify({ ...heard, edit: undef
         takeOver();
 }
 
+// a bake, or a song about to play, failed: no memory for it, most likely. Said, and nothing of it is kept, so that the same song asked for again, or Play,
+// tries again, with the room the tracks kept took. (What is playing, the song before it or its own opening, plays to its end: tick)
+function bakeFailed(e)
+{
+    baking && baking.cancel(true);
+    baking = 0;
+    baked = bakedNotes = bakedSounds = mixed = undefined;
+    forgetStems();
+    status(`this song could not be made: ${e.message}. Press Play to try again`, true);
+    showFacts();
+}
+
 function play(beat = 0)
 {
     zzfxmStop();
     playing = true;
     playFrom = beat;
     context.resume();
+    if (bakeWrong()) // (the song showing is not made: again, from there)
+    {
+        music && music.stop();
+        bakeHeard();
+        return showPlay();
+    }
     // (a song still baking starts when it can: on its preview, or when it is baked)
     baking && music != baking && (music && music.stop(), music = baking);
     shifted = 0;
     goRound();
-    music && music.play(beat);
+    try
+    {
+        music && music.play(beat);
+    }
+    catch (e)
+    {
+        playing = false;
+        bakeFailed(e);
+    }
     showPlay();
 }
 
@@ -436,7 +505,7 @@ function showSong()
     const scaleName = musicScaleOf(view.scale || []);
     $('scale').value = scaleName || '';
     for (const p of document.querySelectorAll('.pin'))
-        p.classList.toggle('on', pins[p.dataset.pin] != undefined);
+        p.classList.toggle('on', pins[p.dataset.pin] != undefined), p.setAttribute('aria-pressed', pins[p.dataset.pin] != undefined);
     for (const id of ['bpm', 'key', 'scale'])
         $(id).disabled = !isMade;
     // (the sets of sounds of the song's style, the one it is heard on chosen)
@@ -451,8 +520,8 @@ function showSong()
             b.disabled = !can, b.classList.toggle('on', !!can && +b.dataset[key] == lit), b.setAttribute('aria-pressed', !!can && +b.dataset[key] == lit);
     $('move').title = moves ? 'How far the filters open and close through the song. The notes stay the same; the next songs keep it too' : isMade ? keys : '';
     const pumps = isMade && view.edit.pumps;
-    $('pump').title = pumps ? 'The kick pushes the band down and it swells back, with a soft pad in the choruses. Some songs have it by themselves' : isMade ? 'This song has no kick drum to pump on' : '';
-    document.querySelector('[data-pin=pump]').disabled = !pumps;
+    $('pump').title = pumps ? 'The kick pushes the band down and it swells back, with a soft pad in the choruses. Some songs have it by themselves' : isMade ? studioLibrary[view.edit.style].pump ? 'This song has no kick drum to pump on' : `${styleOf(view).name} songs do not pump` : '';
+    document.querySelector('[data-pin=pump]').disabled = !pumps && pins.pump == undefined; // (one kept from another style can be let go)
     $('movement').disabled = !moves;
     $('movement').title = moves ? 'The same song, its filters opening and closing in another way' : isMade ? keys : '';
     $('undo').disabled = at <= 0;
@@ -478,7 +547,7 @@ function showSong()
 
 function showFacts()
 {
-    const size = JSON.stringify(song).length;
+    const size = JSON.stringify(song).length, packNote = x => { const id = x.pack || instrumentType(x.type).sampled; return musicPackRegistry.has(id) ? 'ready' : musicPackLoads.has(id) ? 'loading' : 'unavailable'; };
     const facts = [['Song file', `${(size/1024).toFixed(1)} KB`], ['Notes', layout.notes.length],
         ['Length', seconds(layout.length/musicRate)], ['Loops from', (view.sections[view.order[view.loop]].name || 'the top') + (view.loopEnd < view.order.length ? `, then the outro (${view.order.slice(view.loopEnd).map(s => view.sections[s].name).join(' ')})` : ', no outro')], ...($('loops').checked ? [['Extended', extendedText()]] : [])];
     // (a song made here says which of its style's layers it is made of)
@@ -493,9 +562,9 @@ function showFacts()
     const load = [baking, music].find(x => x && x.forView === view), modes = load && load.voiceModes;
     if (modes)
     {
-        const kinds = new Set(modes.map((m, i) => view.instruments[i].type == 'none' ? '' :
+        const kinds = new Set(modes.map((m, i) => view.instruments[i].type == 'none' || !layout.notes.some(n => n.inst == i) ? '' :
             m.startsWith('sampled:') ? `sampled (${m.slice(8).split('@')[0]})` :
-            m == 'dsp' ? view.instruments[i].type == 'piano' && !$('realpiano').checked ? 'synth piano' : (instrumentType(view.instruments[i].type) || {}).sampled ? `DSP fallback (samples ${packNote})` : 'revised voices' :
+            m == 'dsp' ? view.instruments[i].type == 'piano' && !$('realpiano').checked ? 'synth piano' : (instrumentType(view.instruments[i].type) || {}).sampled ? `DSP fallback (samples ${packNote(view.instruments[i])})` : 'revised voices' :
             'first-revision voices').filter(Boolean));
         facts.push(['Voices', [...kinds].join(', ')]);
     }
@@ -850,8 +919,8 @@ function drawScope()
 function tick()
 {
     drawScope();
-    // a song played to its end stops
-    playing && music && music.ended && stop();
+    // a song played to its end stops, and one whose bake failed where its opening runs out
+    playing && music && (music.ended || bakeWrong() && !(music.playing && (music.runsOutAt ?? Infinity) > context.currentTime)) && stop();
     if (playing && music && music.playing)
     {
         // (the song sounding: until a new one takes over, the old one plays on)
@@ -970,12 +1039,8 @@ async function auditionPlay(row, button)
     context.resume();
     // a sampled voice's pack: fetched (or the fetch under way awaited) before it is heard
     const instruments = group.map(i => (heard && heard.instruments[i]) || view.instruments[i]).filter(Boolean);
-    const loads = [...musicWantPacks({ instruments })];
-    for (const inst of instruments)
-    {
-        const type = instrumentType(inst.type), id = type && type.sampled && (inst.pack || type.sampled);
-        id && musicPackLoads.has(id) && !musicPackRegistry.has(id) && loads.push(musicPackLoads.get(id));
-    }
+    wantPacks({ instruments });
+    const loads = packsPending({ instruments });
     loads.length && status(`loading ${name}'s samples…`);
     await Promise.all(loads.map(l => l.catch(() => {})));
     if (token != audition.token)
@@ -1059,26 +1124,33 @@ async function exporting(what, work)
 
 function exportWav()
 {
-    const mono = $('channels').value == 'mono';
-    status('baking the WAV…');
-    if ($('extent').value == 'loop')
-        return setTimeout(() => exporting('WAV', () =>
-        {
-            const cut = songLoopOnly(once()), from = cut.layout.loopStart, name = `${fileName()}-loop${mono ? '-mono' : ''}.wav`,
-                samples = musicBake(cut.song, { mono, renders, laid: cut, silence: silenced() }).samples.map(s => s.subarray(from));
-            download(wavBytes(samples), name, 'audio/wav');
-            status(`exported ${name}: ${seconds(samples[0].length/musicRate)}, it repeats without a gap`);
-        }));
-    // a stereo bake is already in hand once ready; mono is baked now
-    setTimeout(() => exporting('WAV', () =>
+    // (the song showing now, whatever is shown by the time its samples are here)
+    const mono = $('channels').value == 'mono', loop = $('extent').value == 'loop', asked = heard, silence = silenced(),
+        name = `${fileName()}${loop ? '-loop' : heard.loopEnd > view.loopEnd ? '-extended' : ''}${mono ? '-mono' : ''}.wav`;
+    return exporting('WAV', async () =>
     {
-        // the song as heard: once through (its loop as many times as asked), ringing out
-        const longer = heard.loopEnd > view.loopEnd,
-            name = `${fileName()}${longer ? '-extended' : ''}${mono ? '-mono' : ''}.wav`;
-        const samples = !mono && music && music.ready && !baking ? music.samples : musicBake(heard, { mono, renders, stems, ending: true, silence: silenced() }).samples;
+        const whole = loop && once();
+        wantPacks(asked); // (one that failed to load before is tried once more)
+        const pending = packsPending(asked);
+        if (pending.length)
+            status('waiting for the samples of the WAV…'), await Promise.allSettled(pending);
+        status('baking the WAV…');
+        await new Promise(r => setTimeout(r));
+        let samples;
+        if (loop)
+        {
+            const cut = songLoopOnly(whole), from = cut.layout.loopStart;
+            samples = musicBake(cut.song, { mono, renders, laid: cut, silence }).samples.map(s => s.subarray(from));
+        }
+        else
+        {
+            // the song as heard: once through (its loop as many times as asked), ringing out. A stereo bake is already in hand once ready; mono is baked now
+            const ready = !mono && music && music.ready && !baking && !bakeWrong() && asked == heard && silence.join() == silenced().join() && !packsMissed(music);
+            samples = ready ? music.samples : musicBake(asked, { mono, renders, stems, ending: true, silence }).samples;
+        }
         download(wavBytes(samples), name, 'audio/wav');
-        status(`exported ${name}: ${seconds(samples[0].length/musicRate)}`);
-    }));
+        status(`exported ${name}: ${seconds(samples[0].length/musicRate)}${loop ? ', it repeats without a gap' : ''}`);
+    });
 }
 
 // the notes as heard, the same song as the WAV's: once through or extended, without what is muted
@@ -1491,41 +1563,27 @@ $('realpiano').onchange = () => song && show(current(), 'keep');
 
 // whether the keyboard brought the focus where it is: Space is a button's own then, and plays after a mouse. (Asked as the focus comes: a browser says
 // :focus-visible of a button clicked with the mouse too, once any key is pressed)
-let focusKeyed = false;
-addEventListener('focusin', e => focusKeyed = e.target.matches(':focus-visible'));
-addEventListener('pointerdown', () => focusKeyed = false, true);
+// (and only after a key: of a list, :focus-visible is said after a mouse as well)
+let focusKeyed = false, keyedLast = true;
+addEventListener('focusin', e => focusKeyed = keyedLast && e.target.matches(':focus-visible'));
+addEventListener('pointerdown', () => focusKeyed = keyedLast = false, true);
+// (a list keeps the keys while it has the focus, so one chosen from with the mouse lets go of it; worked with the keyboard, it stays)
+addEventListener('keydown', e => (keyedLast = true, e.target.tagName == 'SELECT' && (focusKeyed = true)), true);
+addEventListener('change', e => e.target.tagName == 'SELECT' && !focusKeyed && e.target.blur());
 onkeydown = e =>
 {
     // (behind the list of a module's sounds the page waits)
-    if ($('modbox').open || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName))
+    const keeps = benchKeeps(e.target.tagName, e.target.type, focusKeyed);
+    if ($('modbox').open || keeps == 'all')
         return;
-    const { ours, act } = benchKey(e, focusKeyed && /BUTTON|SUMMARY/.test(e.target.tagName));
+    const { ours, act } = benchKey(e, keeps == 'space');
     ours && e.preventDefault();
     act == 'toggle' ? toggle() : act == 'randomize' ? randomize() : act && $(act).click(); // (a button that is off does nothing)
 };
 
-// THE PIANO'S SAMPLES (Pass 3): fetched at once, in the background. A song already baking
-// keeps the voices it started with (playback.js); if the first song is still the one
-// showing, untouched, and has a piano playing its DSP fallback, it is baked again cleanly
-// with the samples. The facts say which a song is playing, so a fallback is never mistaken
-// for the sampled piano.
-let packNote = 'loading';
-musicWantPacks({ instruments: [{ type: 'piano' }] })[0].then(() =>
-{
-    packNote = 'ready';
-    if ($('realpiano').checked && at == 0 && music && (music.voiceModes || []).includes('dsp') && view.instruments.some(i => i.type == 'piano'))
-    {
-        baked = undefined; // (the same notes: bake it again all the same)
-        show(current(), 'keep');
-    }
-    else
-        showFacts();
-}, e =>
-{
-    packNote = 'unavailable';
-    console.warn(e.message);
-    showFacts();
-});
+// THE PIANO'S SAMPLES (Pass 3): fetched at once, in the background (THE SAMPLE PACKS, above). The facts say
+// which a song is playing, so a fallback is never mistaken for the sampled piano.
+wantPacks({ instruments: [{ type: 'piano' }] });
 
 // start with a new song (it plays on the first click: browsers need one)
 randomize();

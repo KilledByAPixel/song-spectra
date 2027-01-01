@@ -64,7 +64,7 @@ test('no crowd: five pitch classes or more sound at once in a tenth of the sound
     }
 });
 
-test('no crowd in Jazz-hop with its mallets read ringing', { todo: 'Jazz-hop crowds 13.3% read as heard (overnight 11, dnb #1)' }, () =>
+test('no crowd in Jazz-hop with its mallets read ringing', { todo: 'Jazz-hop crowds 20.0% read as heard (13.3% when this was written, overnight 11, dnb #1)' }, () =>
 {
     const m = med(rows('jazzhop').map(r => r.share.crowd));
     assert.ok(m <= .10, 'jazzhop: crowded ' + pct(m));

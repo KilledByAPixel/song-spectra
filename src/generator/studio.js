@@ -1179,9 +1179,8 @@ function studioBuild(t, d, pinned)
                     parts[r] = parts[r].filter(x => x.step >= until);
                 (d.euclid || {}).snare || P.fill.snare && parts.snare.push(...drums('snare', P.fill.snare, bare - 1, bare).filter(x => x.step >= until - 8));
             }
-            // (its filter opens through its first half, and the tune's last words are thrown into the echo)
-            open(6, [[0, .88], [bars >> 1, 1]]);
-            has(7) && parts.arp.length && open(7, [[0, .7], [bars, 1]]);
+            // (no filter on it: a chorus lands with its chords and its arp as open as they were made (Frank, 2027-01-01), where a verse opens up to it. What
+            // closes on the way out of it is studio-moves.js's. The tune's last words are thrown into the echo)
             throws(bars);
             ++peaks;
         }
@@ -1227,9 +1226,9 @@ function studioBuild(t, d, pinned)
                 parts.chords.push(...comping(k.right, 0, bars, .95));
             else if (k.chords == 'stop')
                 parts.chords.push(...comping('X - . . . . . . . . . . . . . .'.replace(/ /g, ''), 0, k.opens ? turn : bars, .95), ...(k.opens ? inPlace(turn, x => comping(comp.break, x, bars, .92)) : []));
-            // (whole: the chords' own row for a break, all eight bars of it, where otherwise the verse's rhythm comes back halfway)
+            // (whole: the chords' own row for a break, all eight bars of it, where otherwise the verse's rhythm comes back halfway; or, by its name, another of their rows)
             else if (k.whole)
-                parts.chords.push(...comping(comp.break, 0, bars, .92));
+                parts.chords.push(...comping(comp[k.whole] || comp.break, 0, bars, .92));
             else k.chords == 'none' || parts.chords.push(...comping(k.chords == 'verse' && turn == bars ? comp.verse : comp.break, 0, turn, .92), ...inPlace(turn, x => comping(comp.verse, x, bars, .92)));
             // (the tune's first phrase, remembered, once: then room)
             // (lead: 'again': words written for the break's own chords, four bars, the last four of it)
@@ -1623,7 +1622,7 @@ function studioBuild(t, d, pinned)
 
     const master = { mixRev: 4, reverbPre: .02, eq: [0, -1.5, -2], ...musicClone(lib.master), ...musicClone(palette.master || {}), ...(palette.eq ? { eq: palette.eq.slice() } : {}) };
     const pumps = studioPumpable(lib, instruments, patterns);
-    pumps && studioPump(lib.pump, studioPumpOf(d, pinned), { sections, instruments, patterns, trace, master, scale });
+    pumps && studioPump(lib.pump, studioPumpOf(d, pinned), { sections, instruments, patterns, trace, master, scale, knobs: (d.knobs || {})[studioPumpPad] });
 
     arrangeTrace = Object.assign(trace, { studio: { loop: loop.id, hook: hook.id,
         strategy: hook.strategy, pocket: pocket.id, bass: bass.id, comp: comp.id, arp: arp.id, intro: intro.id, form: L.form.id, breakdown: breakdown.id, palette: palette.name, moved, ...(trace.builds && trace.builds.length ? { builds: trace.builds } : {}), ...(seams.size ? { seams: [...seams].join(' ') } : {}) } });

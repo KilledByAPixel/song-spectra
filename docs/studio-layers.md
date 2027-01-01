@@ -15,7 +15,7 @@ the exact pattern format are in `src/generator/studio.js` (read its header first
 | `comps` | `id, feel, verse, chorus, break`: chord rhythms |
 | `arps` | `id, feel, full, thin` (or null): `full` plays where the lead rests, `thin` where it sings (8 notes a bar at most) |
 | `intros` | `id, enter` (the bar each part comes in), `drums` (which variant), `bass`/`chords` (`verse`, `chorus`, `hold`), `open` (parts whose filter opens), `from`, `lead` (the line of the hook an intro says, in place of the chorus: `verse`; the first verse after it sings `verse2`) |
-| `breaks` | `id, chords` (`hold` or `verse`), `bass` (`hold`, true, or none), `arp`, `lead` (recalls the hook's first two bars, or, the draw `sRecall`, its last two or its third and fourth, where they stand as a phrase and fit the break's chords), `drums` (rows), `whole: true` (the chords play their own `break` row for all eight bars; otherwise the verse's comes back halfway) |
+| `breaks` | `id, chords` (`hold` or `verse`), `bass` (`hold`, true, or none), `arp`, `lead` (recalls the hook's first two bars, or, the draw `sRecall`, its last two or its third and fourth, where they stand as a phrase and fit the break's chords), `drums` (rows), `whole` (true: the chords play their own `break` row for all eight bars, or the row it names, as `'float'`; otherwise the verse's comes back halfway) |
 | `forms` | `id, sections`: `[kind, bars]`; a 16-bar `final`, like two of 8, is the chorus again (with the lift's kick where the last one still has `comps.last` and a bass `lift` of its own) and then the lift |
 | `palettes` | `name, eq`, and an instrument for each slot, with an optional `level` (its trim) |
 
@@ -42,7 +42,7 @@ over a voice of the chord (the low seventh of a major seventh chord) is the fift
 - `wide: true`: the section's chords stand higher and further apart, in the library's `registers.wide` (`[lowest, highest, middle, cost of a second low down, cost of an open voicing]`; a cost under 0 asks for
   open ones). Ambient's last chorus.
 
-**Slow styles:** the library's `fade: true` ends on a held chord that dies away, with no drum; `pull: null` has no pullback before a chorus;
+**Slow styles:** the library's `fade: true` ends on a held chord that dies away, with no drum, or, where it names other `endings` beside (Ambient's are `fade`, `hold` and `run`, drawn about as often), one of those; `pull: null` has no pullback before a chorus;
 `tie: true` lets a chord's voice sound on over a bar line when the next bar would only strike it again (a tone two chords share too), keeps its arp in
 one octave for a whole section (the one clear of the held pads, where the tune would push half of it onto their keys), and folds a bass note that stands too high; `arpRuns: true` counts an arp's bars from the start of the song, so a figure of 3 bars does not begin again with each section. An
 arp or a bass line may be 3 bars long over chords of 4, so the two keep meeting differently. With `tie`, a chord of two bars may be written as two chords on one root (`Imaj9 I6`, `IV9sus4 IV9`): only
@@ -113,7 +113,7 @@ A layer goes with a loop when they share a `feel` tag. Every combination the tag
 - **`endings`** (the library's): the endings it draws from (`sEnd`), in place of all four. `hold`: one kick and the home chord held. `stab`: one bar, home struck short, all together, and
   silence. `run`: the drums stop, the tune says its first two bars once more over the loop's first two chords, held, and then the last chord (under 90 bpm that chord lasts one bar, and a
   song near 2:20 ends held instead). `beat`: the last chord and the last word over two more bars (one under 90 bpm) of the chorus's drums and the verse's bass, which stop on the one.
-  `rolled` (one keyboard): the last chord a note at a time, up to the last word. Lo-fi has no stab, Piano `hold` and `rolled`, a `fade` style its fade.
+  `rolled` (one keyboard): the last chord a note at a time, up to the last word. Lo-fi has no stab, Piano `hold` and `rolled`, a `fade` style its fade and any others it names (Ambient: `hold` and `run`).
 
 **The shape's own draws** (`studioShape`) are made after all the others, so adding one moves no other draw. A style has only those its library gives a use to: `sEnd`, how the song ends; `sBare`, whether its last
 chorus opens bare; `sRecall`, which words a break remembers; `sWay`, the first of its `ways`; `sMove`, how its filters move; `sPulse`, its pulse; and `sLift`, a last chorus in a higher key (`keyLift`). A reroll of a part keeps them,

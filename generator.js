@@ -1287,9 +1287,8 @@ function studioBuild(t, d, pinned)
                     parts[r] = parts[r].filter(x => x.step >= until);
                 (d.euclid || {}).snare || P.fill.snare && parts.snare.push(...drums('snare', P.fill.snare, bare - 1, bare).filter(x => x.step >= until - 8));
             }
-            // (its filter opens through its first half, and the tune's last words are thrown into the echo)
-            open(6, [[0, .88], [bars >> 1, 1]]);
-            has(7) && parts.arp.length && open(7, [[0, .7], [bars, 1]]);
+            // (no filter on it: a chorus lands with its chords and its arp as open as they were made (Frank, 2027-01-01), where a verse opens up to it. What
+            // closes on the way out of it is studio-moves.js's. The tune's last words are thrown into the echo)
             throws(bars);
             ++peaks;
         }
@@ -1335,9 +1334,9 @@ function studioBuild(t, d, pinned)
                 parts.chords.push(...comping(k.right, 0, bars, .95));
             else if (k.chords == 'stop')
                 parts.chords.push(...comping('X - . . . . . . . . . . . . . .'.replace(/ /g, ''), 0, k.opens ? turn : bars, .95), ...(k.opens ? inPlace(turn, x => comping(comp.break, x, bars, .92)) : []));
-            // (whole: the chords' own row for a break, all eight bars of it, where otherwise the verse's rhythm comes back halfway)
+            // (whole: the chords' own row for a break, all eight bars of it, where otherwise the verse's rhythm comes back halfway; or, by its name, another of their rows)
             else if (k.whole)
-                parts.chords.push(...comping(comp.break, 0, bars, .92));
+                parts.chords.push(...comping(comp[k.whole] || comp.break, 0, bars, .92));
             else k.chords == 'none' || parts.chords.push(...comping(k.chords == 'verse' && turn == bars ? comp.verse : comp.break, 0, turn, .92), ...inPlace(turn, x => comping(comp.verse, x, bars, .92)));
             // (the tune's first phrase, remembered, once: then room)
             // (lead: 'again': words written for the break's own chords, four bars, the last four of it)
@@ -1731,7 +1730,7 @@ function studioBuild(t, d, pinned)
 
     const master = { mixRev: 4, reverbPre: .02, eq: [0, -1.5, -2], ...musicClone(lib.master), ...musicClone(palette.master || {}), ...(palette.eq ? { eq: palette.eq.slice() } : {}) };
     const pumps = studioPumpable(lib, instruments, patterns);
-    pumps && studioPump(lib.pump, studioPumpOf(d, pinned), { sections, instruments, patterns, trace, master, scale });
+    pumps && studioPump(lib.pump, studioPumpOf(d, pinned), { sections, instruments, patterns, trace, master, scale, knobs: (d.knobs || {})[studioPumpPad] });
 
     arrangeTrace = Object.assign(trace, { studio: { loop: loop.id, hook: hook.id,
         strategy: hook.strategy, pocket: pocket.id, bass: bass.id, comp: comp.id, arp: arp.id, intro: intro.id, form: L.form.id, breakdown: breakdown.id, palette: palette.name, moved, ...(trace.builds && trace.builds.length ? { builds: trace.builds } : {}), ...(seams.size ? { seams: [...seams].join(' ') } : {}) } });
@@ -11193,8 +11192,8 @@ studioLibrary.ambient =
         { id: 'amb-k2', whole: true, chords: 'hold', bass: true, soft: .6, lead: 'again', twice: true },
         // the pads lie low over one long bass note, the tune calls once, and halfway it says its words
         { id: 'amb-k3', chords: 'hold', bass: 'hold', soft: .75, lead: 'again', twice: true },
-        // the pads breathing over nothing with the figure in them, and the tune in its place halfway
-        { id: 'amb-k4', whole: true, chords: 'hold', arp: true, lead: 'again' },
+        // the pads breathing over nothing (their row for a middle without a floor: a voice moves in every bar or two) with the figure in them, and the tune in its place halfway
+        { id: 'amb-k4', whole: 'float', chords: 'hold', arp: true, lead: 'again' },
     ],
 
     // (a section names who plays: at most three lines. play: 'chorus' in an opening keeps the tune's first words for its first verse.
@@ -12575,7 +12574,7 @@ function studioSweeps(m, seed, { sections, trace, all, sounds, peak, own, curves
 // when the chorus lands, everything open at once. In some the kick and the bass are gone for the last beat or bar. One a song (twice: the share of songs with
 // a second, two choruses on at least), so that it stays an event. Where the section before the chorus is a short break, it starts in the one before that.
 //   share: of songs; drums: how far they go under, 0 to 1; hold: the share of builds whose kick and bass stop; soft: closed only half; swell: down and up
-//   again over the bars, nothing to land. Every other sweep there steps aside, and the chorus it lands in does not dip
+//   again over the bars, nothing to land. Every other sweep there steps aside, and the chorus it lands in stays open for its first half at least
 const studioBuildDrums = [0, 1, 2, 3], studioBuildLengths = [16, 8];
 function studioBuilds(big, seed, { sections, trace, sounds, peak, live, own }, more)
 {
@@ -12696,7 +12695,8 @@ const musicPumpLit = song => song.edit && song.edit.pumps ? studioPumpOf(song.ed
 // the kick has to play for there to be a pump
 const studioPumpable = (lib, instruments, patterns) => !!lib.pump && !lib.hands && instruments[0].type != 'none' && patterns.some(p => p.inst == 0 && p.notes.length);
 
-function studioPump(pump, amount, { sections, instruments, patterns, trace, master, scale })
+// (knobs: the person's own for the pad, kept as every part's are)
+function studioPump(pump, amount, { sections, instruments, patterns, trace, master, scale, knobs })
 {
     const m = studioPumpDepths[amount], round = x => Math.round(x*1000)/1000;
     if (!m)
@@ -12728,6 +12728,8 @@ function studioPump(pump, amount, { sections, instruments, patterns, trace, mast
             out.push(...p.notes.filter(n => at + n[0] < b*B).map(n => [at + n[0] - from*B, n[1], n[2] + ring, n[3], n[4] || 0, p.inst == 4 && !n[4] && studioMod(n[1] - s.chords[Math.floor((at + n[0])/B)], scale.length) == 0 ? Math.floor((at + n[0])/B) - from : -1]));
         return out.filter(n => n[0] < (to - from)*B && n[0] + n[2] > 0);
     });
+    // (and what the section before leaves ringing over its first beat)
+    const over = (k, from) => !k || from ? [] : around(sections[k - 1], 0, sections[k - 1].bars).map(n => [n[0] - sections[k - 1].bars*B, ...n.slice(1, 5), -1]).filter(n => n[0] + n[2] > 0);
     const hold = (q, others) =>
     {
         const p = patterns[q], end = (p.bars || 1)*B, struck = [...new Set(p.notes.map(n => n[0]))].sort((a, b) => a - b).map(t => p.notes.filter(n => n[0] == t)), kept = [];
@@ -12766,7 +12768,7 @@ function studioPump(pump, amount, { sections, instruments, patterns, trace, mast
             const [q, ...span] = Array.isArray(e) ? e : [e];
             if (patterns[q].inst != 6)
                 continue;
-            const pad = hold(q, around(s, span[0] || 0, span[1] ?? s.bars));
+            const pad = hold(q, [...around(s, span[0] || 0, span[1] ?? s.bars), ...over(k, span[0])]);
             pad < 0 || s.patterns.push(span.length ? [pad, ...span] : pad);
         }
         // (where the chords' filter moves, the pad's moves with it)
@@ -12777,7 +12779,7 @@ function studioPump(pump, amount, { sections, instruments, patterns, trace, mast
         return;
     while (instruments.length < studioPumpPad)
         instruments.push({ type: 'none' });
-    instruments[studioPumpPad] = { type: pump.pad, knobs: [.45, .5, .5], hp: .34, cutoff, chorus: .35, reverb: .3, vol: 1, trim: round(pump.level*(amount > 1 ? 1.1 : 1)*.85), voiceRev: 2, pump: m.pad, pumpMode: 'kick', pumpBack: m.back };
+    instruments[studioPumpPad] = { type: pump.pad, knobs: knobs ? knobs.slice() : [.45, .5, .5], hp: .34, cutoff, chorus: .35, reverb: .3, vol: 1, trim: round(pump.level*(amount > 1 ? 1.1 : 1)*.85), voiceRev: 2, pump: m.pad, pumpMode: 'kick', pumpBack: m.back };
 }
 
 'use strict';
@@ -12867,7 +12869,7 @@ function musicBuild(style, draws, pinned)
 // sections themselves stay as they were made. of: the form it was made for, by its sections: another form lets it go (New arrangement does, and now
 // and then Mutate). How long they are does not matter: at another tempo an ending has a bar more or less, and a long song shorter sections, in the same places.
 const arrangeSections = song => [song.edit.draws.sForm, ...song.sections.map(s => s.name)].join(' ');
-const arrangeSeconds = (song, order) => order.reduce((sum, k) => sum + song.sections[k].bars, 0)*60/song.bpm*(song.beatsPerBar || 4);
+const arrangeSeconds = (song, order) => order.reduce((sum, k) => sum + layoutRitardBars(song.sections[k].bars, song.sections[k].ritard || 0), 0)*60/song.bpm*(song.beatsPerBar || 4);
 const arrangeOf = song => ({ order: song.order.slice(), loop: song.loop, loopEnd: song.loopEnd });
 function musicArranged(song)
 {
@@ -12948,6 +12950,8 @@ function musicOwn(song, own)
         if (!x || x.type == 'none' || !musicPackRegistry.has(pack))
             continue;
         const was = x.cutoff ?? 1, open = .96, low = .2, scale = v => was >= open || v <= low || was <= low + .02 ? was <= low + .02 ? Math.min(1, v*open/was) : v : low + (v - low)*(open - low)/(was - low), round = v => Math.round(Math.min(1, v)*1000)/1000;
+        // (in the kick's place it is the kick: what ducks under that one ducks under this)
+        musicKickTypes.includes(x.type) && (x.kick = true);
         Object.assign(x, { type: instrumentInfo(x).drum ? 'ownhit' : 'own', knobs: knobs.slice(), pack, trim, voiceRev: 2 });
         // (a drum of theirs plays as they recorded it, not tuned as ours was)
         x.type == 'ownhit' && (x.tune = 0);
