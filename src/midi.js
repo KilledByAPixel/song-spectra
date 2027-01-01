@@ -23,7 +23,7 @@ const midiTicks = 480;
 
 // each pitched voice's program (General MIDI, from 0)
 const midiPrograms = { own: 0, piano: 0, mpiano: 0, keys: 4, fmpiano: 5, bell: 9, vibes: 11, marimba: 12, pluck: 24, dbass: 32, sbass: 38, reese: 38, sub: 39,
-    strings: 48, brass: 62, chip: 80, slead: 81, spad: 89, drone: 95, kalimba: 108 };
+    strings: 48, brass: 62, chip: 80, slead: 81, fatlead: 81, fatbass: 39, growlbass: 38, acidbass: 38, rubberbass: 39, filterpluck: 81, warmpoly: 89, horns: 61, sax: 66, trumpet: 59, clarinet: 71, altosax: 65, flugelhorn: 56, cello: 42, fingerbass: 33, hollowbass: 39, softlead: 81, dubstab: 90, polybrass: 62, stringer: 50, spad: 89, drone: 95, kalimba: 108 };
 // each drum's key on the standard drum map (a hat's when it is closed: midiDrumKey); 0: a noise, not a drum, left out
 const midiDrums = { akick: 36, punchkick: 36, woodkick: 36, boomkick: 35, asnare: 38, punchsnare: 38, kitsnare: 38, woodsnare: 38, boomsnare: 40, clap: 39,
     ahat: 42, kithat: 42, ownhit: 37, tom: 45, woodtom: 41, cymbal: 49, suscymbal: 49, shaker: 70, tick: 76, crackle: 0, riser: 0, revswell: 0, downlifter: 0, impact: 0, airbed: 0 };

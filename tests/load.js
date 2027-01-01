@@ -6,7 +6,7 @@
 // loadAll adds the generator's files after the player's, as the tool loads them.
 const fs = require('fs'), path = require('path');
 
-const playerFiles = ['hash', 'validate', 'instruments', 'sampler', 'piano-table', 'piano', 'synth', 'layout', 'effects', 'bake'];
+const playerFiles = ['hash', 'validate', 'instruments', 'sampler', 'piano-table', 'piano', 'synth', 'waves', 'layout', 'effects', 'bake'];
 const generatorFiles = ['tables', 'studio', 'library/studio-synthwave', 'library/studio-house', 'library/studio-lofi', 'library/studio-dnb', 'library/studio-jazzhop', 'library/studio-chiptune', 'library/studio-techno', 'library/studio-ambient', 'library/studio-piano', 'studio-moves', 'styles', 'generate'];
 
 function join(folder, files)

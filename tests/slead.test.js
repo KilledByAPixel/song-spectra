@@ -12,9 +12,13 @@ const low = row => { const v = row.takes.filter(t => t.shift == 0).slice(0, 3).m
 test('the Synthwave lead is clear, not harsh; Techno\'s as it was', () =>
 {
     // (overnight 16: a palette sets the lead's tone, each inside the band the user's good tops sat in; overnight 21: down to -68, a sound unchanged since overnight 20 in the low key of a new loop)
-    const synth = measure(['synthwave'], 20, 'slead').find(r => r.role == 'lead'), [techno] = measure(['techno'], 6, 'slead');
+    // (the fat lead has Synthwave's tune now, and this voice answers it; the listener chose the fat lead, darker up here than this band, so it is only held under the harsh line)
+    const [synth] = measure(['synthwave'], 20, 'slead'), fat = measure(['synthwave'], 20, 'fatlead').find(r => r.role == 'lead'), [techno] = measure(['techno'], 6, 'slead');
     for (const t of synth.takes)
         assert.ok(t.v > -68 && t.v < -35, `synthwave slead ${t.v.toFixed(1)} dB (seed ${t.seed}, +${t.shift})`);
+    assert.ok(fat.takes.length);
+    for (const t of fat.takes)
+        assert.ok(t.v < -35, `synthwave fatlead ${t.v.toFixed(1)} dB (seed ${t.seed}, +${t.shift})`);
     // (overnight 19: the filters ring less on purpose, for less harshness: inside the same band as Synthwave's; overnight 22: down to -68 as there, its slow wave read at its brightest)
     assert.ok(low(techno) > -68 && low(techno) < -38, 'techno slead ' + low(techno).toFixed(1) + ' dB');
 });

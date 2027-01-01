@@ -134,7 +134,7 @@ void main()
             }
             return;
         }
-        if (t == 'bass' || t == 'sub' || t == 'sbass' || t == 'reese' || t == 'dbass')
+        if (t == 'bass' || t == 'sub' || t == 'sbass' || t == 'reese' || t == 'dbass' || t == 'fatbass' || t == 'growlbass' || t == 'acidbass' || t == 'rubberbass' || t == 'hollowbass' || t == 'fingerbass')
         {
             const px = w*(.2 + .6*note.pitch01);
             for (let i = 0; i < 4; ++i)
@@ -147,7 +147,7 @@ void main()
                 spawn(rnd(.12, .88)*w, py + rnd(-60, 60)*d, rnd(-12, 12)*d, rnd(-12, 6)*d, rnd(3, 5.5), rnd(80, 160), djHueToward(hue, state.hue, .6) + rnd(-15, 15), .95, .58, .32*v, 0, .2, 1.6);
             return;
         }
-        if (t == 'lead' || t == 'slead' || t == 'chip' || t == 'brass')
+        if (t == 'lead' || t == 'slead' || t == 'chip' || t == 'brass' || t == 'fatlead' || t == 'horns' || t == 'sax' || t == 'trumpet' || t == 'clarinet' || t == 'altosax' || t == 'flugelhorn' || t == 'cello' || t == 'softlead')
         {
             // a comet across at the pitch's height, its trail left behind it (a few at once: past
             // that, or the same pitch again at once (a stereo twin), a spark instead)

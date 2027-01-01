@@ -123,12 +123,12 @@ test('a mallet note is damped where its voice next strikes a second away, and ri
 });
 
 // ---- voicings without semitone clusters (overnight 5, task 6) ----
-const G = require('./load.js').loadAll(['generate', 'songValidate', 'songLayout']);
+const G = require('./load.js').loadAll(['generate', 'songValidate', 'songLayout', 'studioHolds']);
 const { seeded } = require('./load.js');
 test('sustained chords keep seconds out of the low middle', () =>
 {
     // (no two notes of a held chord on a sustained voice a semitone or a tone apart below C4)
-    const sustained = ['spad', 'strings', 'brass'];
+    const sustained = G.studioHolds;
     for (const style of ['synthwave'])
         for (let k = 0; k < 40; ++k)
         {

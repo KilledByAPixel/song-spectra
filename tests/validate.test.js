@@ -165,7 +165,7 @@ test('a type with no voice falls back to a voice of its family', () =>
     for (const name of ['909kick', 'trapsnare', 'openhat', 'lowtom'])
         assert.ok(info(name).drum, name + ' is a drum');
     // an unknown pitched voice: the first family its name suggests, else a plain pitched voice
-    for (const [name, now] of Object.entries({ celesta: 'vibes', xylophone: 'marimba', tubularbells: 'bell', violin: 'strings', choirpad: 'spad', trumpet: 'brass', guitar: 'pluck', subbass: 'sub', acidbass: 'sbass', sawlead: 'slead', organ: 'keys', squarewave: 'chip' }))
+    for (const [name, now] of Object.entries({ celesta: 'vibes', xylophone: 'marimba', tubularbells: 'bell', violin: 'strings', choirpad: 'spad', trombone: 'brass', guitar: 'pluck', subbass: 'sub', slapbass: 'sbass', sawlead: 'slead', organ: 'keys', squarewave: 'chip' }))
         assert.strictEqual(typeOf(name), now, name);
     for (const name of ['theremin', 'custom', 'toString', '__proto__', 'constructor', 'Glock2000'])
     {
@@ -176,7 +176,7 @@ test('a type with no voice falls back to a voice of its family', () =>
     // every fallback is a voice of ours, and a known type, or 'none' (a slot left empty), is kept
     for (const name of ['glock', 'theremin', 'toString', 'kick', 'zzz'])
         assert.ok(Object.prototype.hasOwnProperty.call(instrumentTypes, typeOf(name)), name);
-    for (const name of ['akick', 'vibes', 'piano', 'dbass', 'none'])
+    for (const name of ['akick', 'vibes', 'piano', 'dbass', 'trumpet', 'acidbass', 'none'])
         assert.strictEqual(typeOf(name), name);
     assert.strictEqual(typeOf(undefined), 'none');
     assert.strictEqual(typeOf(''), 'none');

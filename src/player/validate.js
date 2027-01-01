@@ -41,7 +41,7 @@ const songTypeFamilies = [
     [/cymbal|crash|ride|splash/, 'cymbal'], [/(^|[^su])tom|drum/, 'tom'], [/shak|perc|conga|bongo|tabla|cowbell|tambo/, 'shaker'],
     [/marimba|xylo/, 'marimba'], [/glock|vib|mallet|celest/, 'vibes'], [/kalimba|mbira/, 'kalimba'], [/bell|chime/, 'bell'],
     [/sub|808/, 'sub'], [/bass/, 'sbass'], [/string|violin|viola|cello|orch/, 'strings'], [/pad|choir|vox|atmos/, 'spad'],
-    [/brass|horn|trumpet|trombone|tuba|sax/, 'brass'], [/pluck|guitar|harp|pizz|koto|banjo|sitar/, 'pluck'],
+    [/sax/, 'sax'], [/brass|horn|trumpet|trombone|tuba/, 'brass'], [/pluck|guitar|harp|pizz|koto|banjo|sitar/, 'pluck'],
     [/chip|square|pulse|8bit/, 'chip'], [/piano/, 'piano'], [/key|organ|rhodes|wurli|clav/, 'keys'], [/lead|synth|saw/, 'slead']];
 const songVoiceFor = type =>
 {

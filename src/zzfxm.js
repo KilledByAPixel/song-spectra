@@ -45,7 +45,7 @@ const zzfxmDrums = {
 // what a pitched voice may be made of: [shape, curve]; the rest is measured
 const zzfxmShapes = [[0, 1], [0, .5], [1, 1], [1, 1.7], [2, 1], [0, 0]], zzfxmFilters = [0, 250, 400, 650, 1000, 1600, 2600, 4200];
 // voices that go on for as long as they are held; the others die away by themselves
-const zzfxmHeld = { sbass: 1, sub: 1, reese: 1, slead: 1, spad: 1, strings: 1, brass: 1, chip: 1, drone: 1 };
+const zzfxmHeld = { sbass: 1, sub: 1, reese: 1, slead: 1, spad: 1, strings: 1, brass: 1, horns: 1, sax: 1, trumpet: 1, clarinet: 1, fatbass: 1, growlbass: 1, fatlead: 1, warmpoly: 1, altosax: 1, flugelhorn: 1, cello: 1, hollowbass: 1, softlead: 1, polybrass: 1, stringer: 1, chip: 1, drone: 1 };
 
 // a person's own sound (own.js) is held if it has a loop
 const zzfxmGoesOn = x => musicPackRegistry.has(x.pack) && musicPackRegistry.get(x.pack).pack.zones.some(z => z.layers[0].loopStart !== undefined);

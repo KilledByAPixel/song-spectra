@@ -127,5 +127,10 @@ Details per pack in [docs/SOURCES.md](docs/SOURCES.md).
 **The fonts on the record covers** are free ones by their own authors, under the SIL Open Font License or Apache 2.0:
 [src/records/fonts/LICENSES.txt](src/records/fonts/LICENSES.txt).
 
+**Thanks to Dotan J. Nahum for [drip](https://github.com/jondot/dripsynth)**, an open-source synth whose sounds and
+methods inspired twenty of the voices here: eight basses and leads, the synth plucks, stabs, brass and strings, and the
+horns, saxes, clarinet and cello. drip isn't written in JavaScript, so its synthesis
+was rewritten for the browser and changed along the way. It is under the MIT licence ([THIRD-PARTY.md](THIRD-PARTY.md)).
+
 **ZzFXM** is by Keith Clark and Frank Force, and **ZzFX** by Frank Force, both under the MIT licence,
 which is in `src/zzfxm-player.js`.

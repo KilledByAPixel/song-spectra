@@ -46,7 +46,7 @@ const typeHue = { kick: 0, snare: 28, clap: 35, hat: 52, shaker: 60, cymbal: 70,
     bass: 195, sub: 210, lead: 280, chip: 300, pluck: 320, bell: 170, keys: 150, pad: 140, piano: 45, custom: 100 };
 // the synth voices take their family's hue
 Object.assign(typeHue, { tick: 90, akick: 0, boomkick: 0, punchkick: 0, woodkick: 0, asnare: 28, boomsnare: 28, punchsnare: 28, woodsnare: 28, woodtom: 15, ahat: 52,
-    sbass: 195, slead: 280, brass: 265, spad: 140 });
+    sbass: 195, fatbass: 195, growlbass: 195, acidbass: 195, rubberbass: 195, hollowbass: 195, fingerbass: 195, softlead: 280, slead: 280, fatlead: 280, brass: 265, horns: 265, sax: 265, trumpet: 265, clarinet: 265, altosax: 265, flugelhorn: 265, polybrass: 265, cello: 140, spad: 140, warmpoly: 140, stringer: 140, dubstab: 150, filterpluck: 320 });
 // (overnight 10: the voices of overnights 3 to 10, each its own signature hue)
 Object.assign(typeHue, { kitsnare: 28, kithat: 52, suscymbal: 70, reese: 205, dbass: 22, strings: 335, mpiano: 45, own: 100, ownhit: 90,
     vibes: 185, marimba: 32, kalimba: 48, fmpiano: 230 });

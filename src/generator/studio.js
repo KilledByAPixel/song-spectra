@@ -1634,7 +1634,7 @@ function studioBuild(t, d, pinned)
 // a second voice under the tune: a tone of the chord a third to a sixth below, clear of the pads and of the tune as it
 // rings. A plucked or struck one moves in the tune's rhythm; a sustained one (bars given) holds one note a chord, since
 // its slow swell and release smear a moving line (overnight 9's ruling)
-const studioHolds = ['spad', 'strings', 'brass'];
+const studioHolds = ['spad', 'strings', 'brass', 'horns', 'warmpoly', 'polybrass', 'stringer'];
 function studioSecond(tune, chordAt, key, pads, [lo, hi], ring, bars, own = 0)
 {
     let last = null;

@@ -57,7 +57,7 @@ test('drier drums: a snare rings in its song at most twice as long as dry (gated
 // through a line, its slow swell and long release smearing note into note. Now it holds: one
 // note a chord, struck where the chord changes
 const harmonySemitone = (scale, d) => scale[(d%scale.length + scale.length)%scale.length] + 12*Math.floor(d/scale.length); // (a scale degree, as semitones)
-const A = loadAll(['arrangeLast', 'generate', 'studioLibrary']);
+const A = loadAll(['arrangeLast', 'generate', 'studioLibrary', 'studioHolds']);
 test('a sustained second voice holds: one note a chord, on the change', () =>
 {
     let checked = 0, under = 0, doubled = 0;
@@ -65,7 +65,7 @@ test('a sustained second voice holds: one note a chord, on the change', () =>
         for (let seed = 1001; seed <= 1080; ++seed)
         {
             const song = A.generate(style, {}, seeded(seed)), trace = A.arrangeLast(), inst = song.instruments[9];
-            if (!inst || !['spad', 'strings', 'brass'].includes(inst.type))
+            if (!inst || !A.studioHolds.includes(inst.type))
                 continue;
             song.sections.slice(0, trace.length).forEach((section, i) =>
             {

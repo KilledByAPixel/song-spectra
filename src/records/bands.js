@@ -18,7 +18,7 @@ const recordBands =
     { name: 'Pacific Tollway', style: 'synthwave', font: 'script', letters: 'base', albums: [
         { id: 'SYNTH-01', title: 'Every Exit West', kind: 'sun', palette: 'dusk', seed: 11, shape: 'burn', sounds: 'Sunset Brass', sister: 'Coast Road', pace: .5,
             tracks: ['Toll Plaza', 'Sunglasses Indoors', 'Every Exit West', 'Palmetto', 'Rest Stop Payphone (Interlude)', 'Overpass', 'Convertible Weather', 'Where the Road Gets Wider'] },
-        { id: 'SYNTH-05', title: 'Heat Haze Motel', kind: 'sun', palette: 'ember', letters: 'strip', seed: 26, shape: 'sides', sounds: 'Coast Road', sister: 'Sunset Brass', pace: .45,
+        { id: 'SYNTH-05', title: 'Heat Haze Motel', kind: 'sun', palette: 'ember', letters: 'strip', seed: 26, shape: 'sides', sounds: 'Rooftop Sax', sister: 'Sunset Brass', pace: .45,
             tracks: ['Vacancy', 'Heat Haze Motel', 'Ice Machine', 'Swimming Pool With No Water', 'Room 12', 'Mirage Maintenance', 'Bedside Radio (Interlude)', 'Checkout at Eleven'] }] },
     { name: 'Quartz Cabinet', style: 'synthwave', font: 'round', letters: 'crown', albums: [
         { id: 'SYNTH-02', title: 'Forty-One Facets', kind: 'crystal', palette: 'lagoon', seed: 23, shape: 'comedown', sounds: 'Glass Boulevard', sister: 'Velvet Horizon', pace: .4,
@@ -54,10 +54,10 @@ const recordBands =
     { name: 'Concrete Choir', style: 'house', font: 'narrow', letters: 'base', albums: [
         { id: 'HOUSE-01', title: 'Loading Bay Hymnal', kind: 'words', palette: 'press', seed: 601, shape: 'night', sounds: 'Classic 909', sister: 'Basement Poly', pace: .6,
             tracks: ['Shutter Up', 'Loading Bay Hymnal', 'Pallets', 'Forklift Choir', 'Dock 4', 'Everyone Is on the List', 'Sweep the Floor Twice'] },
-        { id: 'HOUSE-04', title: 'Told You Twice Already', kind: 'words', palette: 'lemon', seed: 21, shape: 'peak', sounds: 'Basement Poly', sister: 'Classic 909', pace: .7,
+        { id: 'HOUSE-04', title: 'Told You Twice Already', kind: 'words', palette: 'lemon', seed: 21, shape: 'peak', sounds: 'Late Sax', sister: 'Basement Poly', pace: .7,
             tracks: ['Word Gets Around', 'Say It Slower', 'Echo Upstairs', 'Call the Neighbors', 'Told You Twice Already', 'Hush', 'Same Again, Please'] }] },
     { name: 'Modern Furniture', style: 'house', font: 'grotesk', letters: 'strip', albums: [
-        { id: 'HOUSE-02', title: 'Rooms With Good Corners', kind: 'arcs', palette: 'primary', seed: 13, shape: 'comedown', sounds: 'Afterhours', sister: 'Velvet Deep', pace: .35,
+        { id: 'HOUSE-02', title: 'Rooms With Good Corners', kind: 'arcs', palette: 'primary', seed: 13, shape: 'comedown', sounds: 'Second Floor', sister: 'Afterhours', pace: .35,
             tracks: ['Floor Plan', 'Rooms With Good Corners', 'Credenza', 'Sofa Diplomacy', 'Lamp Switch', 'Cushion Fort', 'Nobody Moves the Table'] }] },
     { name: 'The Knotsmiths', style: 'house', font: 'retro', letters: 'pile', albums: [
         { id: 'HOUSE-03', title: 'Over, Under, Over Again', kind: 'ribbons', palette: 'seventies', seed: 120, shape: 'sides', sounds: 'Velvet Deep', sister: 'Afterhours', pace: .5,
@@ -66,13 +66,13 @@ const recordBands =
         { id: 'HOUSE-05', title: 'Second Squeeze Social', kind: 'citrus', palette: 'mint', seed: 205, shape: 'daynight', sounds: 'Terrace Piano', sister: 'Last Train', pace: .4,
             tracks: ['Breakfast Terrace', 'Zest', 'Second Squeeze Social', 'Pulp Nonfiction', 'Paper Umbrellas', 'Bitter Orange', 'Rind'] }] },
     { name: 'Saint Voltage', style: 'house', font: 'fat', letters: 'strip', albums: [
-        { id: 'HOUSE-06', title: 'Rose Window Disco', kind: 'glass', palette: 'garden', seed: 108, shape: 'bookends', sounds: 'Last Train', sister: 'Terrace Piano', pace: .45,
+        { id: 'HOUSE-06', title: 'Rose Window Disco', kind: 'glass', palette: 'garden', seed: 108, shape: 'bookends', sounds: 'Blue Hour', sister: 'Last Train', pace: .45,
             tracks: ['Procession', 'Stained', 'Rose Window Disco', 'Lead Lines', 'Candle Budget', 'Sunday in Color', 'Procession (Reprise)'] }] },
     // ---- Lo-fi ----
     { name: 'Paper Lighthouse', style: 'lofi', font: 'serif', letters: 'pile', albums: [
-        { id: 'LOFI-01', title: 'Slow Weather Report', kind: 'paper', palette: 'mint', seed: 14, shape: 'comedown', sounds: 'Rainy Upright', sister: 'Window Seat', pace: .35,
+        { id: 'LOFI-01', title: 'Slow Weather Report', kind: 'paper', palette: 'mint', seed: 14, shape: 'comedown', sounds: 'Quiet Platform', sister: 'Rainy Upright', pace: .35,
             tracks: ['Barometer', 'Slow Weather Report', 'Drizzle', 'Cloud Inventory', 'Wet Newspaper', 'Tea Before Thunder', 'Puddle', 'Clearing Later, Maybe'] },
-        { id: 'LOFI-06', title: 'The Shallow End Is Closed', kind: 'paper', palette: 'voltage', letters: 'crown', seed: 501, shape: 'burn', sounds: 'Window Seat', sister: 'Tape Rhodes', pace: .6,
+        { id: 'LOFI-06', title: 'The Shallow End Is Closed', kind: 'paper', palette: 'voltage', letters: 'crown', seed: 501, shape: 'burn', sounds: 'Last Bus Home', sister: 'Window Seat', pace: .6,
             tracks: ['Towel', 'Lifeguard on Lunch', 'Chlorine', 'The Shallow End Is Closed', 'Floaties', 'Cannonball Practice', 'Locker 31', 'Everybody Out of the Pool'] }] },
     { name: 'Pencil Rewind', style: 'lofi', font: 'retro', letters: 'crown', albums: [
         { id: 'LOFI-02', title: 'Side C Only', kind: 'cassette', palette: 'choco', seed: 921, shape: 'room', sounds: 'Tape Rhodes', sister: 'Corner Vibes', pace: .5,
@@ -84,16 +84,16 @@ const recordBands =
         { id: 'LOFI-04', title: 'Somebody Left a Light', kind: 'cabin', palette: 'slate', seed: 207, shape: 'bookends', sounds: 'Midnight Study', sister: 'Low Lamp', pace: .3,
             tracks: ['Footprints', 'Kettle', 'Somebody Left a Light', 'Wool Socks', 'Snowplow', 'Dominoes by the Stove', 'Icicle Arithmetic', 'Footprints (Reprise)'] }] },
     { name: 'Mossy Department', style: 'lofi', font: 'serif', letters: 'pile', albums: [
-        { id: 'LOFI-05', title: 'Overnight, After Rain', kind: 'mushrooms', palette: 'forest', seed: 204, shape: 'trip', sounds: 'Wooden Attic', sister: 'Rainy Upright', pace: .45,
+        { id: 'LOFI-05', title: 'Overnight, After Rain', kind: 'mushrooms', palette: 'forest', seed: 204, shape: 'trip', sounds: 'Reed and Rain', sister: 'Wooden Attic', pace: .45,
             tracks: ['Damp', 'Overnight, After Rain', 'Spore Print', 'Log Cabin for Beetles', 'Undergrowth', 'Little Umbrellas', 'Damp, but Later'] }] },
     // ---- Jazz-hop ----
     { name: 'Ferrow & Quince', style: 'jazzhop', font: 'groovy', letters: 'frame', albums: [
         { id: 'JAZZ-01', title: 'Slow Ink Hours', kind: 'marble', palette: 'lagoon', seed: 102, shape: 'sides', sounds: 'Corner Table', sister: 'Back Booth', pace: .45,
             tracks: ['Blotting Paper', 'Slow Ink Hours', 'Fountain Pen', 'Margin Notes', 'Half a Letter', 'Stamp', 'Yours, Eventually'] },
-        { id: 'JAZZ-06', title: 'Parlor Swirl', kind: 'marble', palette: 'lilac', letters: 'strip', seed: 122, shape: 'daynight', sounds: 'Corner Table', sister: 'House Piano', pace: .5,
+        { id: 'JAZZ-06', title: 'Parlor Swirl', kind: 'marble', palette: 'lilac', letters: 'strip', seed: 122, shape: 'daynight', sounds: 'Back Stairs', sister: 'Corner Table', pace: .5,
             tracks: ['Sunday Suit', 'Parlor Swirl', 'Lemonade', 'Checkers on the Porch', 'Wallpaper', 'Lamp Oil', 'Goodnight, Piano'] }] },
     { name: 'Perch Committee', style: 'jazzhop', font: 'heavy', letters: 'base', albums: [
-        { id: 'JAZZ-02', title: 'Everyone on the Party Line', kind: 'wires', palette: 'lemon', seed: 210, shape: 'peak', sounds: 'Second Set', sister: 'Corner Table', pace: .65,
+        { id: 'JAZZ-02', title: 'Everyone on the Party Line', kind: 'wires', palette: 'lemon', seed: 210, shape: 'peak', sounds: 'Last Orders', sister: 'Second Set', pace: .65,
             tracks: ['Dial Tone', 'Pigeon Minutes', 'Telephone Pole Shuffle', 'Crosstalk', 'Everyone on the Party Line', 'Hang Up First', 'Busy Signal'] }] },
     { name: 'The Fizzmongers', style: 'jazzhop', font: 'round', letters: 'corners', albums: [
         { id: 'JAZZ-03', title: 'Lightly Carbonated', kind: 'bubbles', palette: 'olive', seed: 117, shape: 'trip', sounds: 'Wood and Wire', sister: 'House Piano', pace: .55,
@@ -102,13 +102,13 @@ const recordBands =
         { id: 'JAZZ-04', title: 'The Golden Angle Club', kind: 'seeds', palette: 'seventies', seed: 115, shape: 'burn', sounds: 'House Piano', sister: 'Second Set', pace: .5,
             tracks: ['Seedling', 'One Hundred Thirty-Seven Degrees', 'The Golden Angle Club', 'Spiral Bound', 'Sunflower Math', 'Full Bloom at the Bar'] }] },
     { name: 'Inkwell Twins', style: 'jazzhop', font: 'fat', letters: 'crown', albums: [
-        { id: 'JAZZ-05', title: 'Tell Me What This Is', kind: 'blot', palette: 'chrome', seed: 121, shape: 'comedown', sounds: 'Back Booth', sister: 'Wood and Wire', pace: .35,
+        { id: 'JAZZ-05', title: 'Tell Me What This Is', kind: 'blot', palette: 'chrome', seed: 121, shape: 'comedown', sounds: 'Blue Corner', sister: 'Back Booth', pace: .35,
             tracks: ['A Butterfly, Obviously', 'Symmetry', 'Tell Me What This Is', 'Couch', 'Two Dogs Dancing', 'Inkling', 'Same Time Next Week'] }] },
     // ---- Drum and bass ----
     { name: 'Currentine', style: 'dnb', font: 'groovy', letters: 'pile', albums: [
         { id: 'DNB-01', title: 'Undertow Manners', kind: 'flow', palette: 'lagoon', seed: 24, shape: 'burn', sounds: 'Liquid Reese', sister: 'First Light', pace: .5,
             tracks: ['Ankle Deep', 'Undertow Manners', 'Riptide', 'Salt Line', 'Pull', 'Waist Deep', 'Current Affairs', 'Swim Parallel'] },
-        { id: 'DNB-06', title: 'Where Two Rivers Argue', kind: 'flow', palette: 'blueprint', letters: 'frame', seed: 31, shape: 'trip', sounds: 'Soft Keys', sister: 'Liquid Reese', pace: .4,
+        { id: 'DNB-06', title: 'Where Two Rivers Argue', kind: 'flow', palette: 'blueprint', letters: 'frame', seed: 31, shape: 'trip', sounds: 'Late Shift', sister: 'Soft Keys', pace: .4,
             tracks: ['Headwater', 'Where Two Rivers Argue', 'Silt', 'Oxbow', 'Footbridge', 'Delta', 'Back Upstream'] }] },
     { name: 'Isohypse', style: 'dnb', font: 'type', letters: 'corners', albums: [
         { id: 'DNB-02', title: 'Lines of Equal Sunshine', kind: 'contour', palette: 'forest', seed: 12, shape: 'daynight', sounds: 'Night Vibes', sister: 'Soft Keys', pace: .45,
@@ -120,7 +120,7 @@ const recordBands =
         { id: 'DNB-04', title: 'A Soft Labyrinth', kind: 'coral', palette: 'choco', seed: 107, shape: 'sides', sounds: 'Wooden Roller', sister: 'String Room', pace: .55,
             tracks: ['Wrong Turn', 'A Soft Labyrinth', 'Polyp', 'Dead End With Flowers', 'Breadcrumbs', 'Left, Left, Left', 'Minotaur Nap (Interlude)', 'Surface'] }] },
     { name: 'Upward Bakers', style: 'dnb', font: 'round', letters: 'corners', albums: [
-        { id: 'DNB-05', title: 'Ballast Optional', kind: 'balloons', palette: 'cobalt', seed: 206, shape: 'bookends', sounds: 'First Light', sister: 'Wooden Roller', pace: .5,
+        { id: 'DNB-05', title: 'Ballast Optional', kind: 'balloons', palette: 'cobalt', seed: 206, shape: 'bookends', sounds: 'Night Alto', sister: 'First Light', pace: .5,
             tracks: ['Burner', 'Ballast Optional', 'Updraft', 'Sandbag', 'A Field We Can Land In', 'Basket', 'Burner (Reprise)'] }] },
     // ---- Chiptune ----
     { name: 'Dot Matron', style: 'chiptune', font: 'wide', letters: 'base', albums: [
@@ -156,7 +156,7 @@ const recordBands =
         { id: 'AMB-04', title: 'Night Arrives in Degrees', kind: 'crescent', palette: 'garden', seed: 116, shape: 'daynight', sounds: 'Night Vibes', sister: 'Harbour Light', pace: .5,
             tracks: ['Noon Side', 'Penumbra', 'Night Arrives in Degrees', 'Horizon Drift', 'Ferry Without Passengers', 'Umbra', 'The Other Half'] }] },
     { name: 'Stillwater Post', style: 'ambient', font: 'type', letters: 'corners', albums: [
-        { id: 'AMB-05', title: 'Rain Seen From Below', kind: 'koi', palette: 'cobalt', seed: 702, shape: 'bookends', sounds: 'Harbour Light', sister: 'Night Vibes', pace: .4,
+        { id: 'AMB-05', title: 'Rain Seen From Below', kind: 'koi', palette: 'cobalt', seed: 702, shape: 'bookends', sounds: 'Slow River', sister: 'Harbour Light', pace: .4,
             tracks: ['Lily Shade', 'Rain Seen From Below', 'Gill', 'Slow Orange', 'Pond Ice', 'Lily Shade (Reprise)'] }] },
     // ---- Piano ----
     { name: 'Marta Ellwyn', style: 'piano', font: 'fat', letters: 'frame', albums: [
