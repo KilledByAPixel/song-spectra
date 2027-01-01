@@ -155,6 +155,20 @@ test('a button the keyboard has come to answers Space itself', async () =>
     assert.deepEqual(p.get('[recordPaused, recordEntry.k]'), [false, 4]);
     assert.equal(p.document.activeElement.attrs['data-k'], '4', 'and keeps its place');
 });
+test('back at the wall by the mouse, Space pauses; by the keyboard, the sleeve is where one goes on', async () =>
+{
+    const p = await browser().open();
+    p.click(on(p, 'LOFI-03').querySelector('.sleeve')), await p.pass(.1);
+    await playing(p, 0);
+    p.click(p.$('#back')), await p.pass(.1);
+    p.press(' '), await p.pass(.3);
+    assert.deepEqual([p.get('recordPaused'), p.$('#album').hidden], [true, true]);
+    on(p, 'LOFI-03').querySelector('.sleeve').focus(), p.press('Enter'), await p.pass(.1);
+    p.press('Escape'), await p.pass(.1);
+    assert.equal(p.document.activeElement.closest('li').attrs['data-id'], 'LOFI-03');
+    p.press('ArrowRight'), assert.equal(p.document.activeElement.closest('li').attrs['data-id'], 'LOFI-04', 'the wall\'s arrows');
+});
+
 // ---- playing ----
 
 test('a Play whose songs are still being chosen shows that it was heard, and gives way to what is played since', async () =>
@@ -245,6 +259,38 @@ test('the page keeps as much room for the player as it takes, as its width chang
 
 // ---- the wall and the albums ----
 
+test('"All records" goes to the wall, and to the place there one came from', async () =>
+{
+    const p = await browser().open('lofi'), wall = () => p.$('#album').hidden && p.run('location.hash');
+    await go(p, 'lofi'), p.scroll = 700;
+    await go(p, 'LOFI-01'), await go(p, 'LOFI-06');
+    p.click(p.$('#back')), await p.pass(.1);
+    assert.equal(wall(), '#lofi'), assert.equal(p.scroll, 700);
+    // (straight from the wall it is a step back, so the browser's own Back does not lead into the album again)
+    const entries = p.entry;
+    await go(p, 'LOFI-02'), p.press('Escape'), await p.pass(.1);
+    assert.equal(wall(), '#lofi'), assert.equal(p.entry, entries), assert.equal(p.scroll, 700);
+});
+test('"All records" on an album opened from a link goes to the wall, also after another album', async () =>
+{
+    for (const more of [[], ['LOFI-06'], ['LOFI-06', 'LOFI-03']])
+    {
+        const p = await browser().open('LOFI-01');
+        for (const id of more) await go(p, id);
+        p.click(p.$('#back')), await p.pass(.1);
+        assert.ok(p.$('#album').hidden && !p.left && p.$$('#wall li').length >= 54, more.join());
+        // (back among the albums by the browser's own button, then to the wall again)
+        p.back(), await p.pass(.1), assert.ok(!p.$('#album').hidden);
+        p.press('Escape'), await p.pass(.1), assert.ok(p.$('#album').hidden && !p.left);
+    }
+});
+test('the browser\'s own Back goes through the albums one by one, to the place on the wall', async () =>
+{
+    const p = await browser().open(), shown = () => p.get('opened && opened.id');
+    p.scroll = 1200, await go(p, 'LOFI-01'), await go(p, 'LOFI-06');
+    p.back(), await p.pass(.1), assert.equal(shown(), 'LOFI-01');
+    p.back(), await p.pass(.1), assert.equal(shown(), null), assert.equal(p.scroll, 1200);
+});
 test('the place on the wall is kept though a heart or a new record changed it meanwhile', async () =>
 {
     const p = await browser().open();
@@ -258,6 +304,12 @@ test('a record unwrapped on its band\'s page is unwrapped on the wall', async ()
     await go(p, 'LOFI-03'), p.click(p.$('.also .wrapped .sleeve')), await p.pass(1), await go(p, '');
     assert.ok(!on(p, 'LOFI-03.2').classList.contains('wrapped') && !on(p, 'LOFI-03.2').querySelector('.paper')), assert.doesNotMatch(name(p, 'LOFI-03.2'), /Unwrap/);
     p.click(on(p, 'LOFI-03.2').querySelector('.sleeve')), await p.pass(.1), assert.equal(p.get('opened.id'), 'LOFI-03.2', 'and opens at once');
+});
+test('an address with a stray % shows the wall', async () =>
+{
+    const p = await browser().open('50%');
+    assert.equal(p.$$('#wall li').length, 54);
+    await go(p, 'LOFI-01'), await go(p, '%E0%A4%A'), assert.ok(p.$('#album').hidden), assert.deepEqual(p.errors, []);
 });
 test('the keyboard keeps its place under "Also by" as songs change', async () =>
 {

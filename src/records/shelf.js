@@ -327,18 +327,19 @@ function showAlbum(album, k)
 const coversWait = [];
 function goBack()
 {
-    // (back where it was opened from, if that was here)
-    cameFrom != null ? history.back() : location.hash = '';
+    // (a step back, if that is the wall; else on to the wall as it was last. Each place in the browser's history keeps which it is, whichever way one comes to it)
+    history.state?.fromWall ? history.back() : location.hash = wallShows || '';
 }
-let cameFrom = null, at;
+const address = () => { const hash = location.hash.slice(1); try { return decodeURIComponent(hash); } catch (e) { return hash; } }; // (a stray % is no code for a letter)
+let at;
 function route()
 {
-    $('said').classList.remove('up');
-    const hash = decodeURIComponent(location.hash.slice(1)), [id, k] = hash.split('/'), album = recordFind(id), before = opened;
+    asked && $('said').textContent == making || hush();
+    const hash = address(), [id, k] = hash.split('/'), album = recordFind(id), before = opened;
+    history.state || history.replaceState({ fromWall: at !== undefined && !before }, '');
     before || (scrolled = scrollY);
     if (album)
     {
-        cameFrom = at !== undefined && at != hash ? at : cameFrom;
         $('wall').hidden = true, $('album').hidden = false;
         showAlbum(album, k > 0 && k <= album.tracks.length ? k - 1 : -1);
         scrollTo({ top: 0, behavior: 'instant' });
@@ -352,7 +353,7 @@ function route()
         const same = wallShows === what;
         showWall(what);
         if (before && same)
-            scrollTo({ top: scrolled, behavior: 'instant' }), $('wall').querySelector(`[data-id="${before.id}"] .sleeve`)?.focus({ preventScroll: true });
+            scrollTo({ top: scrolled, behavior: 'instant' }), byKeys && focusSleeve($('wall'), before.id); // (by the mouse, the keys stay the page's: Space pauses)
         else
             scrollTo({ top: 0, behavior: 'instant' });
         document.title = 'Song Spectra Records';
