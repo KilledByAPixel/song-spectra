@@ -36,8 +36,6 @@ function recordFind(id)
     const band = recordBandNamed(album.band);
     return band.albums[0].id == first && +n > band.albums.length ? recordNext(band, +n) : undefined;
 }
-// the band's album after this one
-const recordAfter = album => { const band = recordBandNamed(album.band), n = album.number + 1; return n <= band.albums.length ? recordAlbums.find(a => a.id == band.albums[n - 1].id) : recordNext(band, n); };
 
 // which of its three hands of tunes a band plays on album n (of the tunes its style still draws: studioOn)
 function recordTunes(band, n)

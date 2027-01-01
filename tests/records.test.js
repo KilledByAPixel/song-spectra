@@ -5,7 +5,7 @@ global.localStorage = {};
 const tools = require('../tools/records/collection.js'), g = tools.load(), src = f => fs.readFileSync(path.join(__dirname, '../src/records', f), 'utf8');
 const albums = g.recordAlbums, clean = a => { const { songs, ...rest } = a; return JSON.stringify(rest); };
 // (kept.js with the collection it needs, as a page has it; saved: what the browser kept)
-const kept = saved => { global.localStorage = saved ? { songSpectraRecords: saved } : {}; return new Function('g', `const { recordHash, recordStored, recordFind, recordBandNamed, recordAlbums, recordNext, recordAfter } = g;\n${src('kept.js')}\nreturn { recordKept, recordHeard, recordHeardOf, recordWhole, recordOwned, recordEarned, recordPlayed, recordKeep };`)(g); };
+const kept = saved => { global.localStorage = saved ? { songSpectraRecords: saved } : {}; return new Function('g', `const { recordHash, recordStored, recordFind, recordBandNamed, recordAlbums, recordNext } = g;\n${src('kept.js')}\nreturn { recordKept, recordHeard, recordHeardOf, recordWhole, recordOwned, recordEarned, recordPlayed, recordKeep };`)(g); };
 
 test('nine genres of six albums, six to ten songs each, every one with its songs', () =>
 {
@@ -126,7 +126,7 @@ test('heard: nine tenths really played, in pieces and out of order; skipping and
         done = later.recordPlayed(a, 1, t, t + .23, 100);
     assert.ok(done);
 });
-test('earned: a band\'s next album only after the whole of the one before, and never by a link', () =>
+test('earned: a band\'s next album for each album of theirs heard whole, and never by a link', () =>
 {
     const k = kept(), hear = id => { const a = g.recordFind(id); a.tracks.forEach((t, i) => k.recordPlayed(a, i, 0, 100, 100)); }, owned = id => k.recordOwned(g.recordFind(id));
     assert.ok(owned('LOFI-03') && !owned('LOFI-03.2') && !owned('LOFI-03.3'));
@@ -138,10 +138,17 @@ test('earned: a band\'s next album only after the whole of the one before, and n
     k.recordPlayed(a, 0, 0, 100, 100);
     assert.ok(owned('LOFI-03.2') && owned('LOFI-03.3') && !owned('LOFI-03.4'), 'what they heard before counts now');
     assert.deepEqual(k.recordEarned(g.recordBands.find(b => b.name == a.band)).map(x => x.id), ['LOFI-03.2', 'LOFI-03.3']);
+    // (a band with two albums: either one heard brings the third, the other the fourth, and an earned one heard another)
+    const two = g.recordBands.find(b => b.name == g.recordFind('LOFI-01').band), earned = () => k.recordEarned(two).map(x => x.id);
+    assert.deepEqual(earned(), []);
     hear('LOFI-01');
-    assert.ok(!owned('LOFI-01.3'), 'a band with two albums: its second is the one before');
+    assert.deepEqual(earned(), ['LOFI-01.3']);
+    assert.ok(owned('LOFI-01.3') && !owned('LOFI-01.4'));
+    assert.deepEqual(k.recordEarned(two, g.recordFind('LOFI-01')).map(x => x.id), [], 'without the one just heard');
+    hear('LOFI-01.3');
+    assert.deepEqual(earned(), ['LOFI-01.3', 'LOFI-01.4']);
     hear('LOFI-06');
-    assert.ok(owned('LOFI-01.3'));
+    assert.deepEqual(earned(), ['LOFI-01.3', 'LOFI-01.4', 'LOFI-01.5']);
 });
 test('what the browser kept, damaged or not ours, does no harm', () =>
 {

@@ -240,14 +240,12 @@ function songList(album)
 }
 function unlockLine(album)
 {
-    const n = album.tracks.length, heard = recordHeardOf(album), band = recordBandNamed(album.band);
+    const n = album.tracks.length, heard = recordHeardOf(album);
     if (!recordOwned(album))
-        return [make('p', { text: `This is ${album.band}'s album number ${album.number}. You can play it from this link. To have it on your own shelf, hear the whole of the album before it.` })];
-    if (album.number < band.albums.length)
-        return [make('p', { text: heard < n ? `${heard} of ${plural(n, 'song')} heard.` : 'You have heard all of it.' })];
+        return [make('p', { text: `This is ${album.band}'s album number ${album.number}. You can play it from this link. To have it on your own shelf, hear their albums whole: each one brings their next.` })];
     if (heard < n)
         return [make('progress', { max: n, value: heard, 'aria-label': 'Songs heard' }), make('p', { text: `${heard} of ${plural(n, 'song')} heard. Hear them all, start to end, and ${album.band} will send their next album.` })];
-    return [make('p', { text: `You have heard all of it. ${album.band}'s next album is on your shelf.` })];
+    return [make('p', { text: `You have heard all of it, and ${album.band} sent you a new album for it.` })];
 }
 function alsoBy(album)
 {
@@ -455,8 +453,8 @@ $('volume').onchange = () => recordVolumeSet($('volume').value/100);
 $('play').onclick = press.play, $('next').onclick = press.next, $('previous').onclick = press.previous;
 $('thumb').onclick = () => recordEntry && (location.hash = recordEntry.album.id);
 
-// the band's next album: its songs are chosen while the last song it takes is half over, and it comes as that one is heard
-const nextOf = album => album.number >= recordBandNamed(album.band).albums.length && recordOwned(album) ? recordAfter(album) : null;
+// the album a band sends for this one heard whole: its songs are chosen while the last song it takes is half over, and it comes as that one is heard
+const nextOf = album => recordOwned(album) ? recordComing(recordBandNamed(album.band)) : null;
 let comingFor = null;
 function comingUp()
 {
@@ -469,14 +467,15 @@ function comingUp()
 }
 recordOn('heard', album =>
 {
-    const next = recordWhole(album) && nextOf(album);
+    // (what this album brought: more than one, where one of them was heard whole from a link before)
+    const band = recordBandNamed(album.band), came = recordWhole(album) ? recordEarned(band).slice(recordEarned(band, album).length).filter(a => !recordKept.changed.wrapped[a.id]) : []; // (each comes once)
     nameAgain(album);
-    if (next && !recordKept.changed.wrapped[next.id]) // (it comes once)
+    if (came.length)
     {
-        recordPut('wrapped', next.id, true);
-        songsOf(next).catch(() => {});
+        for (const next of came)
+            recordPut('wrapped', next.id, true), songsOf(next).catch(() => {});
         wallOld = true, opened || showWall(wallShows);
-        say(`${album.band} sent you a new record.`, make('button', { text: 'See it', onclick: () => (location.hash = album.id, setTimeout(() => document.querySelector('.also .wrapped')?.scrollIntoView({ block: 'center', behavior: calm.matches ? 'auto' : 'smooth' }), 60)) }));
+        say(`${album.band} sent you ${came.length > 1 ? 'new records' : 'a new record'}.`, make('button', { text: 'See it', onclick: () => (location.hash = album.id, setTimeout(() => document.querySelector('.also .wrapped')?.scrollIntoView({ block: 'center', behavior: calm.matches ? 'auto' : 'smooth' }), 60)) }));
     }
     refreshAlbum();
 });

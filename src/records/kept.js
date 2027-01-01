@@ -7,8 +7,9 @@
 //
 // HEARD: a song counts once at least nine tenths of its seconds have really played (recordPlayed says which, as they do). Skipping over a part leaves it unheard,
 // hearing one twice adds nothing; in any order, over as many visits as it takes.
-// EARNED: a band's album n + 1 is the listener's once the whole of album n, one of theirs, is heard. There is no other way to it. An album somebody else earned
-// can be played from a link; what is heard of it counts when it becomes the listener's own.
+// EARNED: each album of a band's that the listener has and has heard whole brings the band's next one, whichever album it was: two heard bring two, and an earned
+// one heard brings another. There is no other way to one. An album somebody else earned can be played from a link; what is heard of it counts when it becomes
+// the listener's own.
 //
 // recordKept: { favorites: [ids], heard: { id: [song numbers] }, parts: { 'id/song': seconds played, a bit each, as hex }, wrapped: [ids not opened yet], songs: { id: its
 //   songs as collection.js has them }, made (what they were made with: recordMadeWith), volume, changed: { favorites: { id: when it last became one or stopped
@@ -104,23 +105,22 @@ const recordHeard = (id, k) => !!recordKept.heard[id] && recordKept.heard[id].in
 const recordHeardOf = album => album.tracks.filter((t, k) => recordHeard(album.id, k)).length;
 const recordWhole = album => recordHeardOf(album) == album.tracks.length;
 
-// whether an album is the listener's: one of the 54, or earned by the one before it
-function recordOwned(album)
+// a band's earned albums, in order: one for each album of theirs heard whole, those among the earned ones too (but: as if that album were not heard whole)
+function recordEarned(band, but)
 {
-    const band = recordBandNamed(album.band), first = band.albums.length;
-    for (let n = first; n < album.number; ++n)
-        if (!recordWhole(n <= first ? recordAlbums.find(a => a.id == band.albums[n - 1].id) : recordNext(band, n)))
-            return false;
-    return true;
-}
-// a band's earned albums, in order
-function recordEarned(band)
-{
-    const list = [];
-    for (let last = recordAlbums.find(a => a.id == band.albums[band.albums.length - 1].id); recordWhole(last);)
-        list.push(last = recordAfter(last));
+    const whole = a => a.id != (but && but.id) && recordWhole(a), list = [];
+    let count = recordAlbums.filter(a => a.band == band.name && whole(a)).length;
+    while (list.length < count)
+    {
+        const album = recordNext(band, band.albums.length + list.length + 1);
+        list.push(album), whole(album) && ++count;
+    }
     return list;
 }
+// whether an album is the listener's: one of the 54, or earned
+const recordOwned = album => { const band = recordBandNamed(album.band); return album.number <= band.albums.length + recordEarned(band).length; };
+// the album a band sends for the next one of theirs heard whole
+const recordComing = band => recordNext(band, band.albums.length + recordEarned(band).length + 1);
 
 // a song has played from one second to another (fractions of its own time). Returns true when that makes it heard
 function recordPlayed(album, k, from, to, seconds)

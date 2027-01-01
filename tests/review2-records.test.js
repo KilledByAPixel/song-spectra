@@ -305,6 +305,16 @@ test('a record unwrapped on its band\'s page is unwrapped on the wall', async ()
     assert.ok(!on(p, 'LOFI-03.2').classList.contains('wrapped') && !on(p, 'LOFI-03.2').querySelector('.paper')), assert.doesNotMatch(name(p, 'LOFI-03.2'), /Unwrap/);
     p.click(on(p, 'LOFI-03.2').querySelector('.sleeve')), await p.pass(.1), assert.equal(p.get('opened.id'), 'LOFI-03.2', 'and opens at once');
 });
+test('a band with two albums sends a new one for each of them heard whole, the first as well', async () =>
+{
+    const p = await browser().open();
+    hear(p, 'LOFI-01'), await p.pass(.1);
+    assert.ok(on(p, 'LOFI-01.3').classList.contains('wrapped')), assert.match(p.$('#said').textContent, /sent you a new record/), assert.ok(!on(p, 'LOFI-01.4'));
+    hear(p, 'LOFI-06'), await p.pass(.1);
+    assert.ok(on(p, 'LOFI-01.4').classList.contains('wrapped')), assert.deepEqual(p.get('recordKept.wrapped'), ['LOFI-01.3', 'LOFI-01.4']);
+    await go(p, 'LOFI-01'), assert.match(p.$('.unlock').textContent, /sent you a new album for it/);
+    await go(p, 'LOFI-01.3'), assert.match(p.$('.unlock').textContent, /will send their next album/);
+});
 test('an address with a stray % shows the wall', async () =>
 {
     const p = await browser().open('50%');
