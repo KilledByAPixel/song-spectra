@@ -17,8 +17,9 @@ function readHooks(song, P, rules = rulesOf())
         if (!/chorus|drop/i.test(sec.name))
             return;
         const first = Math.round(s.start/l.stepSamples), N = sec.bars*l.barSteps;
+        // (lengths as written, by stepAt: a ritard stretches the samples)
         const on = l.notes.filter(n => n.position == k && n.inst == 5)
-            .map(n => ({ at: n.step - first, len: Math.max(1, Math.round(n.length/l.stepSamples)), p: Math.round(n.pitch), v: n.vel })).sort((a, b) => a.at - b.at || b.p - a.p);
+            .map(n => ({ at: n.step - first, len: Math.max(1, Math.round(l.stepAt(n.time + n.length) - l.stepAt(n.time))), p: Math.round(n.pitch), v: n.vel })).sort((a, b) => a.at - b.at || b.p - a.p);
         const r = { section: k, bars: sec.bars, notes: on.length, npb: on.length/sec.bars, fails: [] };
         out.push(r);
         if (!on.length)

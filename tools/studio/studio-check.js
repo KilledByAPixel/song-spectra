@@ -189,7 +189,7 @@ function print(song, only)
                 const row = Array(16).fill('.   ');
                 for (const n of here)
                 {
-                    const at = n.step - first - b*16, len = Math.round(n.length/l.stepSamples);
+                    const at = n.step - first - b*16, len = Math.round(l.stepAt(n.time + n.length) - l.stepAt(n.time)); // (as written: a ritard stretches it)
                     row[at] = inst < 4 ? (n.vel >= .85 ? 'X' : n.vel >= .6 ? 'x' : 'o').padEnd(4) : inst == 6 ? 'CH  ' : note(Math.round(n.pitch)).padEnd(4);
                     if (inst > 3) for (let i = 1; i < len && at + i < 16; ++i) row[at + i] == '.   ' && (row[at + i] = '-   ');
                 }
