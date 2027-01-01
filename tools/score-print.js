@@ -60,19 +60,19 @@ function chordName(pcs, bassPc)
 }
 
 // the band styles (src/generator/studio.js): 10 slots (older songs 8 to 13), 0 kick, 1 snare, 2 hat, 3 perc,
-// 4 bass, 5 lead, 6 chords, 7 counter, 8 riser, 9 second voice, 10 bed, 11-12 events
+// 4 bass, 5 lead, 6 chords, 7 counter, 8 riser, 9 second voice, 10 the pad of a pumping song, 11-12 events
 const bandStyles = new Set(['techno', 'piano', 'synthwave', 'chiptune', 'dnb', 'ambient', 'lofi', 'house', 'jazzhop']);
-const bandNames = ['kick', 'snare', 'hat', 'perc', 'bass', 'lead', 'chords', 'counter', 'riser', 'second', 'bed', 'event', 'event2'];
+const bandNames = ['kick', 'snare', 'hat', 'perc', 'bass', 'lead', 'chords', 'counter', 'riser', 'second', 'pad', 'event', 'event2'];
 
 // the roles of a song's instruments: melody, bass, accompaniment (chord support: the inferred
 // harmony is the accompaniment and the bass), counter and second voice (their own lines, never
-// chord support), other (pitched but not harmony: riser, bed, events), drums
+// chord support), other (pitched but not harmony: riser, pad, events), drums
 function rolesOf(v)
 {
     const style = v.edit && v.edit.style, info = v.instruments.map(P.instrumentInfo);
     if (style == 'piano' && v.instruments.length == 2) // (two hands and nothing else: a song written by hand)
         return { 0: 'LH', 1: 'RH', melody: [1], accomp: [0], bass: [0], drums: [] };
-    // (an eight-slot song from before the riser, second voice and bed: as it always printed)
+    // (an eight-slot song from before the riser, second voice and pad: as it always printed)
     if (v.instruments.length == 8 && style && style != 'techno')
         return { 0: 'kick', 1: 'snare', 2: 'hat', 3: 'perc', 4: 'bass', 5: 'lead', 6: 'chords', 7: 'counter',
             melody: [5], accomp: [6, 7], bass: [4], drums: [0, 1, 2, 3] };

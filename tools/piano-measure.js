@@ -27,8 +27,10 @@
 const fs = require('fs'), path = require('path');
 const B = require('./build-piano-pack.js');
 const folder = path.join(__dirname, '.cache/vsco2/Keys/Upright Piano');
-const chart = {};
-for (const line of fs.readFileSync(path.join(folder, 'MappingChart.txt'), 'utf8').split(/\r?\n/))
+const chartFile = path.join(folder, 'MappingChart.txt'), chart = {};
+if (!fs.existsSync(chartFile))
+    console.error('no samples yet: run node tools/fetch-piano-sources.js first'), process.exit(1);
+for (const line of fs.readFileSync(chartFile, 'utf8').split(/\r?\n/))
 {
     const m = /^(\d{3})=(\d+)$/.exec(line.trim());
     m && (chart[m[1]] = +m[2]);

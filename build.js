@@ -6,7 +6,7 @@
 // Joins the player's source files, in their load order, into player.js, and the
 // generator's into generator.js (which needs player.js loaded first). Nothing is
 // minified or changed: the built file is the source, one file after another, under a
-// header. Run it after changing anything in src/player:
+// header. Run it after changing anything in src/player or src/generator:
 //   node build.js
 // tests/build.test.js fails when either file is not what this makes.
 ///////////////////////////////////////////////////////////////////////////////

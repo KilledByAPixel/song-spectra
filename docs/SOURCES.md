@@ -1,8 +1,9 @@
 # Sources
 
 Every third-party asset and piece of code that ships, and everything from outside that was read while making the
-generator. Only MIT-licensed code and CC0 or public-domain assets ship; data under other licences was only studied, for
-statistics, and nothing of it ships. The tools that fetch and build the sample packs are in `tools/`; what they download
+generator. The third-party code that ships is under the MIT licence; the samples, and the table measured from them, are
+CC0; the fonts on the record covers are under the SIL Open Font License 1.1 or Apache 2.0. Data under other licences was
+only studied, for statistics, and nothing of it ships. The tools that fetch and build the sample packs are in `tools/`; what they download
 lands in `tools/.cache/` (git-ignored), and only the packs are committed.
 
 Fields per entry: source URL, pinned commit/revision, exact path, stated licence text,
@@ -14,6 +15,8 @@ provenance, source SHA-256, transform script, output SHA-256, use.
 |---|---|---|
 | ZzFX 1.4.1 (the sound function) | MIT, Copyright (c) 2019 Frank Force | https://github.com/KilledByAPixel/ZzFX, in `src/zzfxm-player.js` with its licence text: it plays the page's preview of a ZzFXM export |
 | ZzFXM (the song player) | MIT, Copyright (c) 2020 Keith Clark; by Keith Clark and Frank Force | https://github.com/keithclark/ZzFXM, in `src/zzfxm-player.js` with its licence text, for the same preview |
+| drip (synthesis of twenty voices) | MIT, Copyright (c) 2026 Dotan J. Nahum | https://github.com/jondot/dripsynth, rewritten in JavaScript and changed in `src/player/waves.js`, and so in `player.js`; its licence text is in THIRD-PARTY.md |
+| github-corners (the corner link to GitHub) | MIT, Copyright (c) 2016 Tim Holman | https://github.com/tholman/github-corners, the drawing and its wave in `index.html` and `src/bench/bench.css`; its licence text is in THIRD-PARTY.md |
 | All other code in this repository | AGPL-3.0-only, with the attribution term in README.md (LICENSE) | written for this project; the songs it makes are CC0 (OUTPUT.md) |
 | DSP topologies (Cytomic TPT SVF, IMA-ADPCM) | published algorithms, implemented independently here (our code, AGPL-3.0-only) | no third-party code copied |
 | The kit voices, boom (808-style bass drum) | published research, implemented independently (our code, AGPL-3.0-only) | after K. J. Werner, J. S. Abel and J. O. Smith, "A Physically-Informed, Circuit-Bendable, Digital Model of the Roland TR-808 Bass Drum Circuit", DAFx 2014; the simple resonator in `synth.js` is our approximation, not that paper's model |
@@ -355,6 +358,35 @@ a3a5250bc7f561670cd429b0c72ae3b3f3de575d887c69cee48cc7f587be206e  Strings/Solo C
   per-partial modes after Bank, Zambon and Fontana, "A Modal-Based Real-Time Piano Synthesizer", IEEE Transactions on
   Audio, Speech, and Language Processing 18(4), 2010; the stiffness check against Rigaud et al.'s inharmonicity curve
   (DAFx-11), which the measurement matches at A4 (B about 7e-4).
+
+### The fonts of the record covers
+
+- **What:** the 16 files in `src/records/fonts/`, loaded by `src/records/fonts.js` to letter the covers of Song Spectra Records.
+  Each font's licence, with its copyright line, is in `src/records/fonts/LICENSES.txt`.
+- **Where the files were downloaded is not recorded here.** The table is what the files themselves say: the name and version in their
+  name tables, and how many characters they map. Every one holds the letters of Western European languages (Basic Latin and
+  Latin-1, but for a µ or a soft hyphen in some) with punctuation and a few more signs or accented letters, and no other alphabet.
+- **Reserved names:** the licences of Abril Fatface ("Abril", "Abril Fatface"), Press Start 2P and Righteous reserve those
+  names for unmodified copies. The files carry them; whether the files are cut down from fuller ones they do not say.
+
+| File | Name | Version | Licence | Characters | SHA-256 |
+|---|---|---|---|---|---|
+| `abril-fatface.woff2` | Abril Fatface | 1.001 | OFL 1.1 | 215 | `f689b22f0b97c80b3d77d7e1eaa141066903af2d87d30b944e8a96aa34de28e4` |
+| `anton.woff2` | Anton Regular | 2.116 | OFL 1.1 | 293 | `5868ee5347e6afb5110fc453ff8d67da63da7cfc26f8af48c865177a45731a45` |
+| `archivo-black.woff2` | Archivo Black Regular | 1.006 | OFL 1.1 | 220 | `01b6aba2cf7d634ae81c203d7fb94f44743d2c0bedcf8749a84d0f7b796f7537` |
+| `archivo.woff2` | Archivo SemiBold (variable, wght 100-900) | 2.001 | OFL 1.1 | 279 | `fe06a07fa5d6ad1ab36d05f53a9eea94ef00b4f8e936a56e8f8e1556c00e6c31` |
+| `cormorant-garamond-italic.woff2` | Cormorant Garamond Light Italic | 4.001 | OFL 1.1 | 278 | `f68d6dac26b0f8607e4d88fbbb0dff49a6c66062ea3c630e178bca1dfb5f5a45` |
+| `cormorant-garamond.woff2` | Cormorant Garamond Light | 4.001 | OFL 1.1 | 275 | `29861a916d28720bb9ddc1c58b58339ef0f110a89fe485d19e3ccae0e07a8fd3` |
+| `dm-serif-display-italic.woff2` | DM Serif Display Italic | 5.200 | OFL 1.1 | 220 | `ccd4ad1314c05015029d2c27b0ce9a0bf315b77e11a0f11ab8c24819dd777c05` |
+| `dm-serif-display.woff2` | DM Serif Display Regular | 5.200 | OFL 1.1 | 220 | `e345f3d8879cb4fc59c20e103ada0f2454cb7691ad9ca4ec2e9d8e44d23fe936` |
+| `jost.woff2` | Jost Regular (variable, wght 100-900) | 3.710 | OFL 1.1 | 221 | `a06bf7352951009514c16b4ba88b8be85a7da61d26d98e3c1307a82b73b4d784` |
+| `press-start-2p.woff2` | Press Start 2P Regular | 3.000 | OFL 1.1 | 220 | `232c51e3a989c5db819c4b73a367ab12c018678b23e87868f2a1d02054a23b25` |
+| `righteous.woff2` | Righteous | 1.000 | OFL 1.1 | 213 | `7a146cf28d6e6f814f34620d449172644d616713c3fa791e541d09d08199e885` |
+| `shrikhand.woff2` | Shrikhand Regular | 1.001 | OFL 1.1 | 214 | `15d2c24c3b82093dfe2175b24d7bc5508ab150c3a26dd369a34dd6ada73eaee0` |
+| `space-mono-bold.woff2` | Space Mono Bold | 1.003 | OFL 1.1 | 267 | `271ed97e8756a0589252fd3c9e9bfd678972137d5b590c857c667ea2460eeceb` |
+| `space-mono.woff2` | Space Mono Regular | 1.003 | OFL 1.1 | 224 | `0b5e67eebaec062513f8cbb839da839d560eb81cd90e1ca7e74ad19d74057441` |
+| `syne.woff2` | Syne Regular (variable, wght 400-800) | 2.200 | OFL 1.1 | 222 | `9fbbee5ac33ea6487adba48165c91fc9d734559e860bc93bdc459e49fc38d171` |
+| `yellowtail.woff2` | Yellowtail Regular | 001.002 | Apache 2.0 | 215 | `69920f5eafe3a4a2df2a3cb88c21fb02e6d0782d6549503ae289e366ab658a8d` |
 
 ### Public-domain piano scores (Mutopia Project): no longer used
 

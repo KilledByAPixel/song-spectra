@@ -710,7 +710,10 @@ function sequence(pack, buckets)
 // the comparison WAVs; --ship also copies the 'upright' ima4 pack to packs/piano-upright.mgpk
 function main()
 {
-    files = JSON.parse(fs.readFileSync(path.join(source, 'files.json'), 'utf8'));
+    const listFile = path.join(source, 'files.json');
+    if (!fs.existsSync(listFile))
+        console.error('no samples yet: run node tools/fetch-piano-sources.js first'), process.exit(1);
+    files = JSON.parse(fs.readFileSync(listFile, 'utf8'));
     const results = candidates().map(build);
     fs.mkdirSync(path.join(cache, 'packs'), { recursive: true });
     const renders = path.join(root, 'renders/piano-samples');

@@ -134,5 +134,8 @@ methods inspired twenty of the voices here: eight basses and leads, the synth pl
 horns, saxes, clarinet and cello. drip isn't written in JavaScript, so its synthesis
 was rewritten for the browser and changed along the way. It is under the MIT licence ([THIRD-PARTY.md](THIRD-PARTY.md)).
 
+**The GitHub corner** on the main page is by Tim Holman ([github-corners](https://github.com/tholman/github-corners)), under the
+MIT licence ([THIRD-PARTY.md](THIRD-PARTY.md)).
+
 **ZzFXM** is by Keith Clark and Frank Force, and **ZzFX** by Frank Force, both under the MIT licence,
 which is in `src/zzfxm-player.js`.

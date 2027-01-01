@@ -179,6 +179,8 @@ kbd{font:12px ui-monospace,Consolas,monospace;border:1px solid var(--line2);bord
 .keys{color:var(--faint);font-size:12px;margin-top:28px;text-align:center}
 
 @media (max-width:1120px){.dice{gap:6px}.dice button{padding-left:8px;padding-right:8px}#randomize{padding:10px 12px}}
+/* (still two rows, but only just: the buttons of the second a little smaller, or Swing's pin hangs out of the panel) */
+@media (min-width:861px) and (max-width:990px){.seg button{font-size:13px;padding-left:3px;padding-right:3px}.seg .pin{padding:7px 6px}}
 @media (max-width:860px){.settings{grid-template-columns:repeat(2,minmax(0,1fr))}.setting{grid-column:auto}.setting:has(#sounds){grid-column:1/-1}.dice .sep{display:none}}
 @media (max-width:640px)
 {

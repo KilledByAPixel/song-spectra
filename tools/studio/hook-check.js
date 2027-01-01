@@ -66,7 +66,9 @@ module.exports = { readHooks };
 
 if (require.main == module)
 {
-    const dir = path.resolve(process.argv[2]), first = +(process.argv[3] || 151001), count = +(process.argv[4] || 40);
+    const dir = path.resolve(process.argv[2] || ''), first = +(process.argv[3] || 151001), count = +(process.argv[4] || 40);
+    if (!process.argv[2] || !['player.js', 'generator.js'].every(f => fs.existsSync(path.join(dir, f))))
+        console.error('usage: node tools/studio/hook-check.js DIR [first] [count]   (DIR: a folder with a player.js and a generator.js)'), process.exit(1);
     const { seeded } = require('../../tests/load.js');
     const P = new Function(fs.readFileSync(dir + '/player.js', 'utf8') + '\n' + fs.readFileSync(dir + '/generator.js', 'utf8') + '\nreturn {generate, songValidate, songLayout};')();
     for (const style of ['synthwave', 'house', 'lofi'])

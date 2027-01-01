@@ -435,7 +435,7 @@ function djShowButton()
 {
     const v = djVisuals[djVisualIndexOf(djVisualId())];
     $('visual') && ($('visual').textContent = 'Visual: ' + (v ? v.name : '…'));
-    $('auto') && $('auto').classList.toggle('on', djAuto);
+    $('auto') && ($('auto').classList.toggle('on', djAuto), $('auto').setAttribute('aria-pressed', djAuto));
 }
 
 // take on the pending visual: hold the old one's last frame to fade out, start the new one

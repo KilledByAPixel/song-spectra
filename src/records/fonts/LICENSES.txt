@@ -1169,6 +1169,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ==== yellowtail ====
 
+Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
+
 
                                  Apache License
                            Version 2.0, January 2004

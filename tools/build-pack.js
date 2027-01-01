@@ -26,7 +26,7 @@ const { player, outRate } = B;
 const root = path.join(__dirname, '..'), cache = path.join(__dirname, '.cache'), source = path.join(cache, 'vcsl-kit');
 const listFile = path.join(source, 'files.json');
 if (!fs.existsSync(listFile))
-    throw new Error('no samples yet: run node tools/fetch-sources.js vcsl-kit first');
+    console.error('no samples yet: run node tools/fetch-sources.js vcsl-kit first'), process.exit(1);
 const files = JSON.parse(fs.readFileSync(listFile, 'utf8'));
 const shaOf = p => files.files.find(f => f.path == p).sha256;
 
