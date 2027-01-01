@@ -312,6 +312,8 @@ function bakeHeard(kind = 'keep', notes = JSON.stringify({ ...heard, edit: undef
         windowed = kind == 'keep' && baked !== undefined && (same || played == bakedSounds || late || arranging) && !!music && music.playing;
     const before = bakedSounds;
     bakedSounds = played;
+// (the song showing could not be made, and nothing has been baked since)
+const bakeWrong = () => !!music && !baking && baked === undefined;
     baked === undefined && (mixed = undefined);
     baked = sound, bakedNotes = notes;
 
@@ -354,10 +356,18 @@ function bakeHeard(kind = 'keep', notes = JSON.stringify({ ...heard, edit: undef
         music = m;
         playFrom = beat;
         goRound();
-        playing && m.play(beat, follow ? old : null, shifted);
+        try
+        {
+            playing && m.play(beat, follow ? old : null, shifted);
+        }
+        catch (e) // (no memory for its sound: what was playing, if it can, plays on)
+        {
+            follow && (music = old);
+            return bakeFailed(e);
+        }
         shifted = 0;
     };
-    m = musicLoad(heard, { ending: true, context, destination: master, renders, stems, silence, quick, quickBeat: here, window: windowed && (same || played == before ? true : 9), laid: { song: heard, layout },
+    const load = { ending: true, context, destination: master, renders, stems, silence, quick, quickBeat: here, window: windowed && (same || played == before ? true : 9), laid: { song: heard, layout },
         keepMix: true, mix: windowed && mixed && mixed.notes == notes ? mixed : undefined,
         // (the preview takes over only if it reaches well past the place: a window, which a longer one follows, past
         // where it can play from)
@@ -371,7 +381,17 @@ function bakeHeard(kind = 'keep', notes = JSON.stringify({ ...heard, edit: undef
             mixed = { mix: m.mix, silence: m.silence, notes };
             status((note ? note + ' · ' : '') + `baked in ${((performance.now() - bakeStarted)/1e3).toFixed(1)} s` + (m.dropped ? ` · too much for one bake: ${m.dropped} notes left out` : ''));
             showFacts();
-        }});
+        },
+        onerror: e => m == baking && bakeFailed(e) };
+    try
+    {
+        m = musicLoad(heard, load);
+    }
+    catch (e)
+    {
+        kind == 'new' && old && old.stop();
+        return bakeFailed(e);
+    }
     baking = m;
     m.forView = view;
     m.forLayout = layout;
@@ -388,12 +408,22 @@ function play(beat = 0)
     zzfxmStop();
     playing = true;
     playFrom = beat;
+            if (m != baking) // (it could not)
+                return;
     context.resume();
     // (a song still baking starts when it can: on its preview, or when it is baked)
     baking && music != baking && (music && music.stop(), music = baking);
     shifted = 0;
     goRound();
-    music && music.play(beat);
+    try
+    {
+        music && music.play(beat);
+    }
+    catch (e)
+    {
+        playing = false;
+        bakeFailed(e);
+    }
     showPlay();
 }
 
@@ -404,12 +434,30 @@ function stop()
     music && music.stop();
     showPlay();
 }
+// a bake, or a song about to play, failed: no memory for it, most likely. Said, and nothing of it is kept, so that the same song asked for again, or Play,
+// tries again, with the room the tracks kept took. (What is playing, the song before it or its own opening, plays to its end: tick)
+function bakeFailed(e)
+{
+    baking && baking.cancel(true);
+    baking = 0;
+    baked = bakedNotes = bakedSounds = mixed = undefined;
+    forgetStems();
+    status(`this song could not be made: ${e.message}. Press Play to try again`, true);
+    showFacts();
+}
+
 
 const toggle = () => playing ? stop() : play(music && music.playing ? music.position : 0);
 
 ///////////////////////////////////////////////////////////////////////////////
 // the page
 
+    if (bakeWrong()) // (the song showing is not made: again, from there)
+    {
+        music && music.stop();
+        bakeHeard();
+        return showPlay();
+    }
 function status(text, error)
 {
     $('status').textContent = text;
@@ -850,8 +898,8 @@ function drawScope()
 function tick()
 {
     drawScope();
-    // a song played to its end stops
-    playing && music && music.ended && stop();
+    // a song played to its end stops, and one whose bake failed where its opening runs out
+    playing && music && (music.ended || bakeWrong() && !(music.playing && (music.runsOutAt ?? Infinity) > context.currentTime)) && stop();
     if (playing && music && music.playing)
     {
         // (the song sounding: until a new one takes over, the old one plays on)
