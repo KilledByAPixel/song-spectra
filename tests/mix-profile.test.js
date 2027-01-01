@@ -6,7 +6,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
-const path = require('path');
 
 const MP = require('../tools/judge/mix-profile.js');
 
@@ -135,14 +134,13 @@ test('loudness: known BS.1770 readings for 1 kHz sines', () =>
     assert.ok(st.lra < 0.5, `a steady tone has no loudness range: ${st.lra}`);
 });
 
-test('a WAV round-trips through the reader', () =>
+test('a WAV round-trips through the reader', t =>
 {
     const { wavBytes } = require('../src/wav.js');
     const s = new Float32Array(1000).map((_, i) => Math.sin(i/10)*0.5);
-    const file = path.join(require('os').tmpdir(), 'mix-profile-test.wav');
-    fs.writeFileSync(file, wavBytes([s, s], SR));
-    const w = MP.readWav(file);
-    fs.unlinkSync(file);
+    // (a file only in name: nothing is written)
+    t.mock.method(fs, 'readFileSync', () => Buffer.from(wavBytes([s, s], SR)));
+    const w = MP.readWav('test.wav');
     assert.strictEqual(w.sampleRate, SR);
     assert.strictEqual(w.channels.length, 2);
     assert.ok(Math.abs(w.channels[1][37] - s[37]) < 1e-4);
