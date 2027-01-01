@@ -42,7 +42,8 @@ const musicPumpLit = song => song.edit && song.edit.pumps ? studioPumpOf(song.ed
 // the kick has to play for there to be a pump
 const studioPumpable = (lib, instruments, patterns) => !!lib.pump && !lib.hands && instruments[0].type != 'none' && patterns.some(p => p.inst == 0 && p.notes.length);
 
-function studioPump(pump, amount, { sections, instruments, patterns, trace, master, scale })
+// (knobs: the person's own for the pad, kept as every part's are)
+function studioPump(pump, amount, { sections, instruments, patterns, trace, master, scale, knobs })
 {
     const m = studioPumpDepths[amount], round = x => Math.round(x*1000)/1000;
     if (!m)
@@ -123,5 +124,5 @@ function studioPump(pump, amount, { sections, instruments, patterns, trace, mast
         return;
     while (instruments.length < studioPumpPad)
         instruments.push({ type: 'none' });
-    instruments[studioPumpPad] = { type: pump.pad, knobs: [.45, .5, .5], hp: .34, cutoff, chorus: .35, reverb: .3, vol: 1, trim: round(pump.level*(amount > 1 ? 1.1 : 1)*.85), voiceRev: 2, pump: m.pad, pumpMode: 'kick', pumpBack: m.back };
+    instruments[studioPumpPad] = { type: pump.pad, knobs: knobs ? knobs.slice() : [.45, .5, .5], hp: .34, cutoff, chorus: .35, reverb: .3, vol: 1, trim: round(pump.level*(amount > 1 ? 1.1 : 1)*.85), voiceRev: 2, pump: m.pad, pumpMode: 'kick', pumpBack: m.back };
 }

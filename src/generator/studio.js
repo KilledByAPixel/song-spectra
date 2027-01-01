@@ -1622,7 +1622,7 @@ function studioBuild(t, d, pinned)
 
     const master = { mixRev: 4, reverbPre: .02, eq: [0, -1.5, -2], ...musicClone(lib.master), ...musicClone(palette.master || {}), ...(palette.eq ? { eq: palette.eq.slice() } : {}) };
     const pumps = studioPumpable(lib, instruments, patterns);
-    pumps && studioPump(lib.pump, studioPumpOf(d, pinned), { sections, instruments, patterns, trace, master, scale });
+    pumps && studioPump(lib.pump, studioPumpOf(d, pinned), { sections, instruments, patterns, trace, master, scale, knobs: (d.knobs || {})[studioPumpPad] });
 
     arrangeTrace = Object.assign(trace, { studio: { loop: loop.id, hook: hook.id,
         strategy: hook.strategy, pocket: pocket.id, bass: bass.id, comp: comp.id, arp: arp.id, intro: intro.id, form: L.form.id, breakdown: breakdown.id, palette: palette.name, moved, ...(trace.builds && trace.builds.length ? { builds: trace.builds } : {}), ...(seams.size ? { seams: [...seams].join(' ') } : {}) } });

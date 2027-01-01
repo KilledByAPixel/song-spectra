@@ -27,8 +27,8 @@ const midiPrograms = { own: 0, piano: 0, mpiano: 0, keys: 4, fmpiano: 5, bell: 9
 // each drum's key on the standard drum map (a hat's when it is closed: midiDrumKey); 0: a noise, not a drum, left out
 const midiDrums = { akick: 36, punchkick: 36, woodkick: 36, boomkick: 35, asnare: 38, punchsnare: 38, kitsnare: 38, woodsnare: 38, boomsnare: 40, clap: 39,
     ahat: 42, kithat: 42, ownhit: 37, tom: 45, woodtom: 41, cymbal: 49, suscymbal: 49, shaker: 70, tick: 76, crackle: 0, riser: 0, revswell: 0, downlifter: 0, impact: 0, airbed: 0 };
-// a person's own sound says nothing of what it is: the part it plays does (kick, snare, hat, percussion; bass, tune, chords, arp, the tune's second voice, another)
-const midiOwnDrums = [36, 38, 42, 37], midiOwnPrograms = { 4: 38, 5: 80, 6: 89, 7: 80, 8: 80, 9: 48 };
+// a person's own sound says nothing of what it is: the part it plays does (kick, snare, hat, percussion; bass, tune, chords, arp, the tune's second voice, the pad)
+const midiOwnDrums = [36, 38, 42, 37], midiOwnPrograms = { 4: 38, 5: 80, 6: 89, 7: 80, 8: 80, 9: 48, 10: 89 };
 // (a hat that rings is an open one)
 const midiDrumKey = (instrument, i) => instrument.type == 'ownhit' ? midiOwnDrums[i] || 37 : midiDrums[instrument.type] == 42 && instrument.knobs[0] > .3 ? 46 : midiDrums[instrument.type];
 
