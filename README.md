@@ -71,7 +71,8 @@ packs that way, so every sound is synthesized.
 
 - **Song Spectra Records** (`records.html`): a record collection by 45 made-up bands, six albums in each style, with
   covers drawn by code. It is the same collection for everyone. Hear every song of an album through and the band's
-  next one arrives, and so on without end; what you have heard and your favorites are kept in your browser.
+  next one arrives, and so on without end. On the shelves a heart marks your favorites and a star the albums you have
+  heard all of; both are kept in your browser.
   If a later version of the generator
   changes how songs are made, an album keeps its band, cover and titles, but its songs may change. Any likeness to a real
   band is by accident: the names were looked up, and changed where one turned up.

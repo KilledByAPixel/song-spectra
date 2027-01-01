@@ -38,6 +38,7 @@ main{flex:1;overflow-x:clip;display:flex;flex-direction:column}
 .row li:hover{z-index:2}
 .name{padding:24px 0 26px;line-height:1.3;font-size:14px;min-width:0}
 .name b{display:block;font-weight:600;overflow-wrap:break-word}.name span{color:var(--dim)}
+.name i{font-style:normal;font-size:15px}.name .loved{color:#ff8ba0}.name .whole{color:var(--accent)}
 .playing .name b::before{content:"▶ ";font-size:.8em}
 .one .row{grid-template-columns:repeat(3,1fr);width:min(100%,calc((100vh - 270px)*1.36));margin:0 auto}.one h2{text-align:center}
 .one{flex:1}

@@ -83,13 +83,24 @@ function coverNext()
 // ---- the wall ----
 
 const favorite = id => recordKept.favorites.includes(id);
+// what stands under a sleeve: a heart behind the name of a favorite, a star behind that of an album heard from the first song to the last
+function nameSleeve(li, album)
+{
+    const wrapped = recordKept.wrapped.includes(album.id), loved = !wrapped && favorite(album.id), whole = !wrapped && recordWhole(album);
+    li.querySelector('.sleeve').setAttribute('aria-label', wrapped ? `A new record by ${album.band}, still wrapped` : `${album.title} by ${album.band}, ${musicStyles[album.style].name}${loved ? ', a favorite' : ''}${whole ? ', heard all of it' : ''}`);
+    // (a space that does not break, so no mark stands on a line of its own; \uFE0E: as a letter, not as a picture)
+    li.querySelector('.name').replaceChildren(make('b', { text: album.band }), make('span', { text: wrapped ? 'Unwrap it' : album.title }),
+        ...[loved && make('i', { class: 'loved', text: '\u00a0♥\uFE0E', title: 'A favorite' }), whole && make('i', { class: 'whole', text: '\u00a0★\uFE0E', title: 'You have heard all of it' })].filter(Boolean));
+}
+const nameAgain = album => document.querySelectorAll(`li[data-id="${album.id}"]`).forEach(li => nameSleeve(li, album));
 // a sleeve on a shelf, with its name under it
 function sleeve(album)
 {
     const { ink } = coverPalettes[album.palette], wrapped = recordKept.wrapped.includes(album.id), canvas = make('canvas', { 'aria-hidden': 'true' });
-    const button = make('button', { class: 'sleeve', 'aria-label': wrapped ? `A new record by ${album.band}, still wrapped` : `${album.title} by ${album.band}, ${musicStyles[album.style].name}`, style: `--edge:${ink[3]}` },
+    const button = make('button', { class: 'sleeve', style: `--edge:${ink[3]}` },
         make('span', { class: 'bare', 'aria-hidden': 'true', style: `background:${ink[1]};color:${ink[4]}`, text: album.band }), canvas, wrapped && make('span', { class: 'paper' }));
-    const li = make('li', { class: wrapped ? 'wrapped' : '', 'data-id': album.id }, button, make('div', { class: 'name', 'aria-hidden': 'true' }, make('b', { text: album.band }), make('span', { text: wrapped ? 'Unwrap it' : album.title })));
+    const li = make('li', { class: wrapped ? 'wrapped' : '', 'data-id': album.id }, button, make('div', { class: 'name', 'aria-hidden': 'true' }));
+    nameSleeve(li, album);
     button.onclick = () => wrapped && li.classList.contains('wrapped') ? unwrap(li, album) : (flyFrom = button.getBoundingClientRect(), location.hash = album.id);
     coverInto(canvas, album);
     return li;
@@ -98,7 +109,7 @@ function unwrap(li, album)
 {
     recordKept.wrapped = recordKept.wrapped.filter(id => id != album.id), recordKeep();
     li.classList.add('torn');
-    setTimeout(() => (li.classList.remove('wrapped', 'torn'), li.querySelector('.paper')?.remove(), location.hash = album.id), calm.matches ? 300 : 800);
+    setTimeout(() => (li.classList.remove('wrapped', 'torn'), li.querySelector('.paper')?.remove(), nameAgain(album), location.hash = album.id), calm.matches ? 300 : 800);
 }
 const row = albums => make('ul', { class: 'row' }, ...albums.map(sleeve));
 function shelf(style, one)
@@ -252,7 +263,7 @@ function showAlbum(album, k)
         const on = !favorite(album.id);
         recordKept.favorites = on ? [...recordKept.favorites, album.id] : recordKept.favorites.filter(id => id != album.id), recordKeep();
         heart.setAttribute('aria-pressed', on), heart.textContent = on ? '♥ Favorite' : '♡ Favorite';
-        wallShows == 'favorites' && (wallShows = null);
+        wallShows == 'favorites' && (wallShows = null), nameAgain(album);
     };
     const link = make('button', { text: 'Copy link' });
     link.onclick = async () => { const url = location.href.replace(/#.*/, '') + '#' + album.id; try { await navigator.clipboard.writeText(url), say('Link copied'); } catch (e) { say(url); } };
@@ -412,6 +423,7 @@ function comingUp()
 recordOn('heard', album =>
 {
     const next = recordWhole(album) && nextOf(album);
+    nameAgain(album);
     if (next)
     {
         recordKept.wrapped.push(next.id), recordKeep();
