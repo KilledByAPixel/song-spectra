@@ -21,6 +21,13 @@ function benchKey({ key, code, ctrlKey, metaKey, shiftKey, altKey, repeat }, onB
     return act ? { act } : {};
 }
 
+// what a control with the focus keeps from the page (tag, type: the element's; keyed: the keyboard brought the focus there, or is working it): 'all', a field
+// typed in and a list, whose letters choose; 'space', a button or a box the keyboard is on; '' after a mouse, and for a slider, which has no use for these keys
+function benchKeeps(tag, type, keyed)
+{
+    return /^(SELECT|TEXTAREA)$/.test(tag) || tag == 'INPUT' && !/^(range|checkbox)$/.test(type) ? 'all' : keyed && /^(BUTTON|SUMMARY|INPUT)$/.test(tag) && type != 'range' ? 'space' : '';
+}
+
 // a key pressed on the timeline, the same way: act: 'pick' or 'move' (step: which way), 'copy', 'delete' or 'play'. (Held, the arrows go on)
 function benchTimelineKey({ key, ctrlKey, metaKey, shiftKey, altKey, repeat })
 {
@@ -53,4 +60,4 @@ function benchShift({ beat, shifted, playing, was, next, ids, back })
 }
 
 if (typeof module == 'object')
-    module.exports = { benchKey, benchTimelineKey, benchPlaceMoved, benchShift };
+    module.exports = { benchKey, benchKeeps, benchTimelineKey, benchPlaceMoved, benchShift };

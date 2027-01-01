@@ -312,6 +312,8 @@ function packCame(waited)
 const soundsOf = s => JSON.stringify([s.patterns, s.order, s.bpm, s.key, s.scale, s.sections.map(({ auto, ...x }) => x), s.instruments.map(x => [x.type, x.knobs, x.octave, x.tune, x.glide, x.voiceRev, x.pack])]);
 let bakedSounds; // (the last baked song's)
 let bakedNotes; // (the song last baked, without what was muted: a change to the mute alone is heard at once)
+// (the song showing could not be made, and nothing has been baked since)
+const bakeWrong = () => !!music && !baking && baked === undefined;
 let mixed;      // the last whole bake's mix before the master, what it left silent and its song (bakedNotes): a
                 // mute's window starts from it (bake.js A WINDOW FROM A MIX)
 function bakeHeard(kind = 'keep', notes = JSON.stringify({ ...heard, edit: undefined, name: undefined }))
@@ -333,8 +335,6 @@ function bakeHeard(kind = 'keep', notes = JSON.stringify({ ...heard, edit: undef
         windowed = kind == 'keep' && baked !== undefined && (same || played == bakedSounds || late || arranging) && !!music && music.playing;
     const before = bakedSounds;
     bakedSounds = played;
-// (the song showing could not be made, and nothing has been baked since)
-const bakeWrong = () => !!music && !baking && baked === undefined;
     baked === undefined && (mixed = undefined);
     baked = sound, bakedNotes = notes;
 
@@ -398,6 +398,8 @@ const bakeWrong = () => !!music && !baking && baked === undefined;
             if (m != baking)
                 return;
             takeOver();
+            if (m != baking) // (it could not)
+                return;
             baking = 0;
             mixed = { mix: m.mix, silence: m.silence, notes };
             status((note ? note + ' · ' : '') + `baked in ${((performance.now() - bakeStarted)/1e3).toFixed(1)} s` + (m.dropped ? ` · too much for one bake: ${m.dropped} notes left out` : ''));
@@ -424,14 +426,30 @@ const bakeWrong = () => !!music && !baking && baked === undefined;
         takeOver();
 }
 
+// a bake, or a song about to play, failed: no memory for it, most likely. Said, and nothing of it is kept, so that the same song asked for again, or Play,
+// tries again, with the room the tracks kept took. (What is playing, the song before it or its own opening, plays to its end: tick)
+function bakeFailed(e)
+{
+    baking && baking.cancel(true);
+    baking = 0;
+    baked = bakedNotes = bakedSounds = mixed = undefined;
+    forgetStems();
+    status(`this song could not be made: ${e.message}. Press Play to try again`, true);
+    showFacts();
+}
+
 function play(beat = 0)
 {
     zzfxmStop();
     playing = true;
     playFrom = beat;
-            if (m != baking) // (it could not)
-                return;
     context.resume();
+    if (bakeWrong()) // (the song showing is not made: again, from there)
+    {
+        music && music.stop();
+        bakeHeard();
+        return showPlay();
+    }
     // (a song still baking starts when it can: on its preview, or when it is baked)
     baking && music != baking && (music && music.stop(), music = baking);
     shifted = 0;
@@ -455,30 +473,12 @@ function stop()
     music && music.stop();
     showPlay();
 }
-// a bake, or a song about to play, failed: no memory for it, most likely. Said, and nothing of it is kept, so that the same song asked for again, or Play,
-// tries again, with the room the tracks kept took. (What is playing, the song before it or its own opening, plays to its end: tick)
-function bakeFailed(e)
-{
-    baking && baking.cancel(true);
-    baking = 0;
-    baked = bakedNotes = bakedSounds = mixed = undefined;
-    forgetStems();
-    status(`this song could not be made: ${e.message}. Press Play to try again`, true);
-    showFacts();
-}
-
 
 const toggle = () => playing ? stop() : play(music && music.playing ? music.position : 0);
 
 ///////////////////////////////////////////////////////////////////////////////
 // the page
 
-    if (bakeWrong()) // (the song showing is not made: again, from there)
-    {
-        music && music.stop();
-        bakeHeard();
-        return showPlay();
-    }
 function status(text, error)
 {
     $('status').textContent = text;
@@ -1563,15 +1563,20 @@ $('realpiano').onchange = () => song && show(current(), 'keep');
 
 // whether the keyboard brought the focus where it is: Space is a button's own then, and plays after a mouse. (Asked as the focus comes: a browser says
 // :focus-visible of a button clicked with the mouse too, once any key is pressed)
-let focusKeyed = false;
-addEventListener('focusin', e => focusKeyed = e.target.matches(':focus-visible'));
-addEventListener('pointerdown', () => focusKeyed = false, true);
+// (and only after a key: of a list, :focus-visible is said after a mouse as well)
+let focusKeyed = false, keyedLast = true;
+addEventListener('focusin', e => focusKeyed = keyedLast && e.target.matches(':focus-visible'));
+addEventListener('pointerdown', () => focusKeyed = keyedLast = false, true);
+// (a list keeps the keys while it has the focus, so one chosen from with the mouse lets go of it; worked with the keyboard, it stays)
+addEventListener('keydown', e => (keyedLast = true, e.target.tagName == 'SELECT' && (focusKeyed = true)), true);
+addEventListener('change', e => e.target.tagName == 'SELECT' && !focusKeyed && e.target.blur());
 onkeydown = e =>
 {
     // (behind the list of a module's sounds the page waits)
-    if ($('modbox').open || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName))
+    const keeps = benchKeeps(e.target.tagName, e.target.type, focusKeyed);
+    if ($('modbox').open || keeps == 'all')
         return;
-    const { ours, act } = benchKey(e, focusKeyed && /BUTTON|SUMMARY/.test(e.target.tagName));
+    const { ours, act } = benchKey(e, keeps == 'space');
     ours && e.preventDefault();
     act == 'toggle' ? toggle() : act == 'randomize' ? randomize() : act && $(act).click(); // (a button that is off does nothing)
 };
