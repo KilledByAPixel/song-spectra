@@ -54,10 +54,10 @@ test('the key change is a trial: no library has it on, and switched on it moves 
         let lifted = 0;
         for (let seed = 1; seed <= 25; ++seed)
         {
-            const plain = P.generate(style, {}, seeded(seed));
+            const plain = P.generate(style, { pump: 0 }, seeded(seed)); // (pump: 0: whether a song pumps is drawn after the key change)
             assert(plain.sections.every(s => !s.key), 'off: no section has a key of its own');
             lib.keyLift = { by: 2, share: 1 };
-            let up; try { up = P.generate(style, {}, seeded(seed)); } finally { delete lib.keyLift; }
+            let up; try { up = P.generate(style, { pump: 0 }, seeded(seed)); } finally { delete lib.keyLift; }
             assert.deepEqual(bare(up), bare(plain));
             const keys = up.sections.map(s => s.key || 0), at = keys.findIndex(k => k);
             if (at < 0) continue;

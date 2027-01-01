@@ -42,7 +42,7 @@ const musicPumpLit = song => song.edit && song.edit.pumps ? studioPumpOf(song.ed
 // the kick has to play for there to be a pump
 const studioPumpable = (lib, instruments, patterns) => !!lib.pump && !lib.hands && instruments[0].type != 'none' && patterns.some(p => p.inst == 0 && p.notes.length);
 
-function studioPump(pump, amount, { sections, instruments, patterns, trace, master })
+function studioPump(pump, amount, { sections, instruments, patterns, trace, master, scale })
 {
     const m = studioPumpDepths[amount], round = x => Math.round(x*1000)/1000;
     if (!m)
@@ -57,15 +57,48 @@ function studioPump(pump, amount, { sections, instruments, patterns, trace, mast
     }
     master.roomPump = m.room;
 
-    // the pad: the chords' own notes, each chord held until the next
-    const B = 16, held = new Map, own = instruments[6].cutoff ?? 1, cutoff = .62;
-    const hold = q =>
+    // the pad: the chords' own notes, each chord held until the next. Of two notes side by side it holds the upper, and it leaves out a note that
+    // would lie a semitone (or a seventh, or a ninth) against what another part holds: struck and gone that is colour, held it is a clash
+    const B = 16, made = new Map, own = instruments[6].cutoff ?? 1, cutoff = .62;
+    const pitch = n => scale[studioMod(n[1], scale.length)] + 12*Math.floor(n[1]/scale.length) + (n[4] || 0), rubs = (x, y) => [1, 11].includes(Math.abs(pitch(x) - pitch(y))%12);
+    // (what the other parts of a section sound between two bars of it, in steps from the first; a struck sound rings a beat on)
+    const around = (s, from, to) => s.patterns.flatMap(e =>
     {
-        const p = patterns[q], at = [...new Set(p.notes.map(n => n[0]))].sort((a, b) => a - b), hits = at.map(t => p.notes.filter(n => n[0] == t)).filter(h => h.length > 1), key = h => h.map(n => n[1] + '/' + (n[4] || 0)).sort().join();
+        const [q, a = 0, b = s.bars] = Array.isArray(e) ? e : [e], p = patterns[q], size = (p.bars || 1)*B, ring = studioRings.includes(instruments[p.inst].type) ? 4 : 0, out = [];
+        if (![5, 6, 7, 9].includes(p.inst) || instruments[p.inst].type == 'none')
+            return out;
+        for (let at = a*B; at < b*B; at += size)
+            out.push(...p.notes.filter(n => at + n[0] < b*B).map(n => [at + n[0] - from*B, n[1], n[2] + ring, n[3], n[4] || 0]));
+        return out.filter(n => n[0] < (to - from)*B && n[0] + n[2] > 0);
+    });
+    const hold = (q, others) =>
+    {
+        const p = patterns[q], end = (p.bars || 1)*B, struck = [...new Set(p.notes.map(n => n[0]))].sort((a, b) => a - b).map(t => p.notes.filter(n => n[0] == t)), kept = [];
+        // (a chord played one note after another, as Chiptune does, is taken together, half a bar of it at a time)
+        const hits = [...Array(end/8).keys()].flatMap(k =>
+        {
+            const here = struck.filter(h => h[0][0] >= k*8 && h[0][0] < k*8 + 8), notes = here.flat();
+            return !here.length || here.some(h => h.length > 1) ? here.filter(h => h.length > 1) : [notes.filter((n, i) => notes.findIndex(x => pitch(x) == pitch(n)) == i).map(n => [k*8, ...n.slice(1)])];
+        });
+        const key = h => h.map(n => n[1] + '/' + (n[4] || 0)).sort().join(), half = h => Math.floor((h[0][0] + 2)/8);
         // (the same chord struck again, or another voicing of it within the half bar, is one held chord)
-        const half = h => Math.floor((h[0][0] + 2)/8), kept = hits.filter((h, i) => !i || key(h) != key(hits[i - 1]) && half(h) != half(hits[i - 1])), end = (p.bars || 1)*B;
-        const notes = kept.flatMap((h, i) => { const from = i ? h[0][0] : 0, to = i + 1 < kept.length ? kept[i + 1][0][0] : end; return h.slice(-4).map(n => [from, n[1], to - from, .8, ...(n[4] ? [n[4]] : [])]); });
-        return notes.length ? patterns.push({ inst: studioPumpPad, bars: p.bars || 1, notes }) - 1 : -1;
+        for (const h of hits)
+        {
+            const last = kept[kept.length - 1];
+            last && (key(h) == key(last) || half(h) == half(last) && !h.some(x => last.some(y => rubs(x, y)))) || kept.push(h);
+        }
+        const notes = kept.flatMap((h, i) =>
+        {
+            const from = i ? h[0][0] : 0, to = i + 1 < kept.length ? kept[i + 1][0][0] : end, up = h.slice().sort((a, b) => pitch(a) - pitch(b)).slice(-4);
+            const rub = n => others.reduce((sum, x) => { const long = Math.min(to, x[0] + x[2]) - Math.max(from, x[0]); return sum + (long > 2 && rubs(n, x) ? long : 0); }, 0);
+            const clear = up.filter((n, j) => j == up.length - 1 || pitch(up[j + 1]) - pitch(n) > 2).filter((n, j, all) => !all.slice(j + 1).some(x => rubs(n, x)) && !rub(n));
+            // (never nothing at all: a hole in the pad is a hole in the pump)
+            return (clear.length ? clear : [up.reduce((best, n) => rub(n) < rub(best) ? n : best)])
+                .map(n => [from, n[1], to - from, .8, ...(n[4] ? [n[4]] : [])]);
+        });
+        const text = JSON.stringify([p.bars, notes]);
+        notes.length && !made.has(text) && made.set(text, patterns.push({ inst: studioPumpPad, bars: p.bars || 1, notes, ...(p.fixed ? { fixed: true } : {}) }) - 1);
+        return notes.length ? made.get(text) : -1;
     };
     sections.forEach((s, k) =>
     {
@@ -76,14 +109,14 @@ function studioPump(pump, amount, { sections, instruments, patterns, trace, mast
             const [q, ...span] = Array.isArray(e) ? e : [e];
             if (patterns[q].inst != 6)
                 continue;
-            held.has(q) || held.set(q, hold(q));
-            held.get(q) < 0 || s.patterns.push(span.length ? [held.get(q), ...span] : held.get(q));
+            const pad = hold(q, around(s, span[0] || 0, span[1] ?? s.bars));
+            pad < 0 || s.patterns.push(span.length ? [pad, ...span] : pad);
         }
         // (where the chords' filter moves, the pad's moves with it)
         for (const a of (s.auto || []).filter(a => a.inst == 6 && (a.param == 'cutoff' || a.param == 'vol')))
             s.auto.push({ inst: studioPumpPad, param: a.param, points: a.points.map(([b, v]) => [b, a.param == 'vol' ? v : round(Math.min(1, v*cutoff/own))]) });
     });
-    if (![...held.values()].some(q => q >= 0))
+    if (!made.size)
         return;
     while (instruments.length < studioPumpPad)
         instruments.push({ type: 'none' });

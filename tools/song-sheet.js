@@ -57,7 +57,7 @@ function benchPiano(song, P)
 
 const sharps = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'],
     flats = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'],
-    bandRoles = ['kick', 'snare', 'hat', 'perc', 'bass', 'lead', 'chords', 'counter', 'none', 'second'];
+    bandRoles = ['kick', 'snare', 'hat', 'perc', 'bass', 'lead', 'chords', 'counter', 'none', 'second', 'pad'];
 const mod12 = x => (Math.round(x)%12 + 12)%12, pcOf = pitch => mod12(57 + pitch); // (pitch 0 is A3)
 
 // sharps or flats: whichever spells the scale on more letters (then by the key's habit)

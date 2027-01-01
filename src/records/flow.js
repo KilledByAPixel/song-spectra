@@ -78,7 +78,7 @@ function recordShorter(song)
         sum += seconds(++k);
     return k + 1 < last ? setArrange(song, { order: [...Array(k + 1).keys(), last], loop: 0, loopEnd: k + 1 }) : song;
 }
-const recordMeasure = song => { const layout = songLayout(songValidate(song)), seconds = layout.length/musicRate; return { seconds, full: layout.notes.length/seconds }; };
+const recordMeasure = song => { const layout = songLayout(songValidate(song)), seconds = layout.length/musicRate; return { seconds, full: layout.notes.filter(n => n.inst != studioPumpPad).length/seconds }; }; // (a pumping song's held pad does not make it busier)
 
 // allowed(draws, album, songs so far): what a draw costs beyond the album's own wishes (1000: only if nothing else is left; Infinity: not at all)
 function* recordChoose(album, allowed = () => 0, draws = 400)

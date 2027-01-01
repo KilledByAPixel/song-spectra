@@ -45,6 +45,23 @@ for (const style of can)
         assert.equal(g.musicPumpLit(g.repin(song, {})), 1); assert(!('pumped' in g.generateFresh(style, {}, [], seeded(9)).edit.draws));
     });
 }
+// (the pad's pattern once lost the chords' "fixed", so the player moved its notes a second time and it held another chord: every check of what is written passed)
+for (const style of ['house', 'techno', 'synthwave'])
+    test(`${style}: as it sounds, the pad is in the chords and holds nothing a semitone, seventh or ninth against another part`, () => each(style, 8, (made, who) =>
+    {
+        const v = g.songValidate(g.repin(made, { pump: 1 })), l = g.songLayout(v), ss = l.stepSamples, rings = ['pluck', 'bell', 'piano', 'mpiano', 'keys', 'vibes', 'marimba', 'kalimba', 'fmpiano'];
+        const notes = l.notes.filter(n => [5, 6, 7, 9, 10].includes(n.inst) && v.instruments[n.inst].vol).map(n => ({ i: n.inst, a: Math.round(n.time/ss), b: Math.round((n.time + n.length)/ss) + (n.inst != 10 && rings.includes(v.instruments[n.inst].type) ? 4 : 0), p: Math.round(n.pitch) }));
+        const pad = notes.filter(n => n.i == 10); let steps = 0, rubbing = 0;
+        assert(pad.length, who);
+        for (const x of pad)
+        {
+            assert(notes.some(y => y.i == 6 && y.p == x.p && y.a < x.b && y.b > x.a), who + ': the chords play the note the pad holds');
+            steps += x.b - x.a;
+            for (const y of notes)
+                y != x && [1, 11].includes(Math.abs(x.p - y.p)%12) && Math.min(x.b, y.b) - Math.max(x.a, y.a) > 2 && (rubbing += Math.min(x.b, y.b) - Math.max(x.a, y.a));
+        }
+        assert(rubbing <= steps*.02, `${who}: ${rubbing} of ${steps} steps rub`);
+    }));
 test('a song saved before there was a pump plays as it did', () =>
 {
     for (const style of can) each(style, 2, (song, who) => { const { sPump, ...draws } = song.edit.draws; assert.deepEqual({ ...g.musicBuild(g.musicStyles[style], draws, {}), edit: 0 }, { ...g.repin(song, { pump: 0 }), edit: 0 }, who); });

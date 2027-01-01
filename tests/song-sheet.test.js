@@ -7,7 +7,7 @@ const { sheetText, songPicture, benchPiano, loadTree } = require('../tools/song-
 const { P, seeded } = loadTree(undefined, false);
 
 // every style's instruments sit in the same places; Piano has no drums in them
-const slots = { 0: 'kick', 1: 'snare', 2: 'hat', 3: 'perc', 4: 'bass', 5: 'lead', 6: 'chords', 7: 'counter', 9: 'second' };
+const slots = { 0: 'kick', 1: 'snare', 2: 'hat', 3: 'perc', 4: 'bass', 5: 'lead', 6: 'chords', 7: 'counter', 9: 'second', 10: 'pad' };
 for (const style of ['synthwave', 'techno', 'dnb', 'house', 'chiptune', 'lofi', 'jazzhop', 'ambient', 'piano'])
     test(`${style}: the sheet has every section, and every part where it plays`, () =>
     {
