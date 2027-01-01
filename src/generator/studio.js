@@ -1179,9 +1179,8 @@ function studioBuild(t, d, pinned)
                     parts[r] = parts[r].filter(x => x.step >= until);
                 (d.euclid || {}).snare || P.fill.snare && parts.snare.push(...drums('snare', P.fill.snare, bare - 1, bare).filter(x => x.step >= until - 8));
             }
-            // (its filter opens through its first half, and the tune's last words are thrown into the echo)
-            open(6, [[0, .88], [bars >> 1, 1]]);
-            has(7) && parts.arp.length && open(7, [[0, .7], [bars, 1]]);
+            // (no filter on it: a chorus lands with its chords and its arp as open as they were made (Frank, 2027-01-01), where a verse opens up to it. What
+            // closes on the way out of it is studio-moves.js's. The tune's last words are thrown into the echo)
             throws(bars);
             ++peaks;
         }
