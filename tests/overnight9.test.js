@@ -160,7 +160,7 @@ test('no harsh tops: every melodic voice of every style, dry, under -35 dB brill
 // listed were found over the line by this stricter hearing, not made so (overnight 11, Task 4): each is
 // held at its worst as found until its own fix; a new one, or one worse, fails
 const harshFound = {
-    'lofi lead keys': -31, 'techno pad spad': -31.5, 'dnb counter bell': -33.5,
+    'lofi lead keys': -31,
     'dnb lead keys': -23,
     // (overnight 12: house counter fmpiano -31 and jazzhop lead fmpiano -33 came off, tone .3)
     // (found at the merge of tonight's fixes: its 8-seed worst moved onto a take over the line; 40 seeds read
