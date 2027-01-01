@@ -416,7 +416,7 @@ $('styles').innerHTML = styleKeys.map(k => `<button data-style=${k}>${musicStyle
 function showStyles()
 {
     for (const b of $('styles').querySelectorAll('button'))
-        b.classList.toggle('on', enabled.has(b.dataset.style));
+        b.classList.toggle('on', enabled.has(b.dataset.style)), b.setAttribute('aria-pressed', enabled.has(b.dataset.style));
 }
 $('styles').onclick = e =>
 {

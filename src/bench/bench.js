@@ -505,7 +505,7 @@ function showSong()
     const scaleName = musicScaleOf(view.scale || []);
     $('scale').value = scaleName || '';
     for (const p of document.querySelectorAll('.pin'))
-        p.classList.toggle('on', pins[p.dataset.pin] != undefined);
+        p.classList.toggle('on', pins[p.dataset.pin] != undefined), p.setAttribute('aria-pressed', pins[p.dataset.pin] != undefined);
     for (const id of ['bpm', 'key', 'scale'])
         $(id).disabled = !isMade;
     // (the sets of sounds of the song's style, the one it is heard on chosen)
@@ -520,8 +520,8 @@ function showSong()
             b.disabled = !can, b.classList.toggle('on', !!can && +b.dataset[key] == lit), b.setAttribute('aria-pressed', !!can && +b.dataset[key] == lit);
     $('move').title = moves ? 'How far the filters open and close through the song. The notes stay the same; the next songs keep it too' : isMade ? keys : '';
     const pumps = isMade && view.edit.pumps;
-    $('pump').title = pumps ? 'The kick pushes the band down and it swells back, with a soft pad in the choruses. Some songs have it by themselves' : isMade ? 'This song has no kick drum to pump on' : '';
-    document.querySelector('[data-pin=pump]').disabled = !pumps;
+    $('pump').title = pumps ? 'The kick pushes the band down and it swells back, with a soft pad in the choruses. Some songs have it by themselves' : isMade ? studioLibrary[view.edit.style].pump ? 'This song has no kick drum to pump on' : `${styleOf(view).name} songs do not pump` : '';
+    document.querySelector('[data-pin=pump]').disabled = !pumps && pins.pump == undefined; // (one kept from another style can be let go)
     $('movement').disabled = !moves;
     $('movement').title = moves ? 'The same song, its filters opening and closing in another way' : isMade ? keys : '';
     $('undo').disabled = at <= 0;

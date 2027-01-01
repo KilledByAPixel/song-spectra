@@ -243,3 +243,37 @@ test('a song ready to play with no memory left to play it: said, and stopped', (
     p.play();
     assert.equal(p.loads.length, before + 1);
 });
+
+///////////////////////////////////////////////////////////////////////////////
+// Pump
+
+test('a song that cannot pump says why, and its pin can always be let go', () =>
+{
+    for (const [style, why] of [['ambient', /^Ambient songs do not pump$/], ['piano', /^Piano songs do not pump$/]])
+    {
+        const p = page(style);
+        assert.match(p.$('pump').title, why);
+        assert(p.find('[data-pin=pump]').disabled, 'nothing to pin');
+    }
+    const p = page('house');
+    p.change(s => p.repin(s, { ...s.edit.pinned, pump: 2 }));
+    assert(p.song.edit.pumps && !p.find('[data-pin=pump]').disabled);
+    p.$('style').value = 'ambient', p.randomize();
+    assert.equal(p.song.edit.pinned.pump, 2, 'the pin is kept for the next songs');
+    const pin = p.find('[data-pin=pump]');
+    assert(!pin.disabled && pin.classList.contains('on')), pin.onclick();
+    assert.equal(p.song.edit.pinned.pump, undefined), assert(pin.disabled);
+});
+test('a song of a style that pumps, without a kick, says that', () =>
+{
+    const p = page('house');
+    p.change(s => { const t = JSON.parse(JSON.stringify(s)); delete t.edit.pumps; return t; });
+    assert.equal(p.$('pump').title, 'This song has no kick drum to pump on');
+});
+test('a pin says whether it is on', () =>
+{
+    const p = page('house'), pin = p.find('[data-pin=bpm]');
+    assert.equal(pin.attrs['aria-pressed'], 'false');
+    pin.onclick(), assert.equal(pin.attrs['aria-pressed'], 'true');
+    pin.onclick(), assert.equal(pin.attrs['aria-pressed'], 'false');
+});
