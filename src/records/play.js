@@ -301,3 +301,7 @@ function recordTick()
 }
 setInterval(recordTick, 200);
 addEventListener('pagehide', () => (recordTick(), recordKeep()));
+// (another tab kept something: taken in, and what this one has beyond it kept again, if the two wrote at the same moment. A page brought back by the Back
+// button heard of nothing while it was away)
+addEventListener('storage', e => e.key == 'songSpectraRecords' && e.newValue && (recordTake(e.newValue), recordTake() && recordKeep()));
+addEventListener('pageshow', e => e.persisted && recordTake() && recordKeep());

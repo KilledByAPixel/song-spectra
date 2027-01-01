@@ -11,31 +11,94 @@
 // can be played from a link; what is heard of it counts when it becomes the listener's own.
 //
 // recordKept: { favorites: [ids], heard: { id: [song numbers] }, parts: { 'id/song': seconds played, a bit each, as hex }, wrapped: [ids not opened yet], songs: { id: its
-//   songs as collection.js has them }, made (what they were made with: recordMadeWith), volume }
+//   songs as collection.js has them }, made (what they were made with: recordMadeWith), volume, changed: { favorites: { id: when it last became one or stopped
+//   being one }, wrapped: the same, volume: when it was last set } }
 ///////////////////////////////////////////////////////////////////////////////
 
 // (another collection means another generator: songs chosen with the old one are chosen again, so everyone has the same)
 const recordMadeWith = recordHash(JSON.stringify(recordStored));
-const recordKept = { favorites: [], heard: {}, parts: {}, wrapped: [], songs: {}, made: recordMadeWith, volume: .8 };
-function recordRead()
+const recordNone = () => ({ favorites: [], heard: {}, parts: {}, wrapped: [], songs: {}, changed: { favorites: {}, wrapped: {}, volume: 0 }, made: recordMadeWith, volume: .8 });
+const recordKept = recordNone();
+
+// what the browser keeps, with whatever is no good left out
+function recordClean(text)
 {
+    const kept = recordNone();
     try
     {
-        const was = JSON.parse(localStorage.songSpectraRecords || '{}'), row = x => x && typeof x == 'object' && !Array.isArray(x) ? x : {};
-        recordKept.favorites = (Array.isArray(was.favorites) ? was.favorites : []).filter(id => typeof id == 'string' && recordFind(id));
-        recordKept.wrapped = (Array.isArray(was.wrapped) ? was.wrapped : []).filter(id => typeof id == 'string');
-        recordKept.heard = Object.fromEntries(Object.entries(row(was.heard)).filter(([id, l]) => Array.isArray(l) && /^[A-Z]+-\d\d(\.\d+)?$/.test(id)));
-        recordKept.parts = row(was.parts);
-        recordKept.songs = was.made == recordMadeWith ? row(was.songs) : {};
-        recordKept.volume = was.volume >= 0 && was.volume <= 1 ? was.volume : .8;
+        const was = JSON.parse(text || '{}'), row = x => x && typeof x == 'object' && !Array.isArray(x) ? x : {}, only = (x, f) => Object.fromEntries(Object.entries(row(x)).filter(f)), times = x => only(x, ([, t]) => t > 0 && t < 1e15), changed = row(was.changed);
+        kept.favorites = (Array.isArray(was.favorites) ? was.favorites : []).filter(id => typeof id == 'string' && recordFind(id));
+        kept.wrapped = (Array.isArray(was.wrapped) ? was.wrapped : []).filter(id => typeof id == 'string');
+        kept.heard = only(was.heard, ([id, l]) => Array.isArray(l) && /^[A-Z]+-\d\d(\.\d+)?$/.test(id));
+        kept.parts = only(was.parts, ([name, bits]) => typeof bits == 'string' && /^[A-Z]+-\d\d(\.\d+)?\/\d+$/.test(name));
+        kept.songs = was.made == recordMadeWith ? row(was.songs) : {};
+        kept.changed = { favorites: times(changed.favorites), wrapped: times(changed.wrapped), volume: changed.volume > 0 && changed.volume < 1e15 ? changed.volume : 0 };
+        kept.volume = was.volume >= 0 && was.volume <= 1 ? was.volume : .8;
     }
     catch (e) {}
+    return kept;
+}
+
+// TWO TABS: each has what it read when it opened, and both write. So nothing is written over: what another tab kept is put together with what this one has.
+// Songs heard, and the parts of one, only ever add up. A favorite and a wrapped record come and go: the last change to one counts, whichever tab made it
+// (without a time, as kept before there were any: in if either has it).
+function recordTogether(theirs, ours)
+{
+    const both = { ...theirs, heard: { ...theirs.heard }, parts: { ...theirs.parts }, songs: { ...theirs.songs, ...ours.songs }, changed: { ...theirs.changed } };
+    for (const list of ['favorites', 'wrapped'])
+    {
+        const a = theirs.changed[list], b = ours.changed[list], when = both.changed[list] = { ...a };
+        for (const id in b)
+            when[id] = Math.max(b[id], a[id] || 0);
+        both[list] = [...new Set([...theirs[list], ...ours[list]])].filter(id => (a[id] || 0) >= (b[id] || 0) && theirs[list].includes(id) || (b[id] || 0) >= (a[id] || 0) && ours[list].includes(id)).sort((x, y) => (when[x] || 0) - (when[y] || 0));
+    }
+    for (const id in ours.heard)
+        both.heard[id] = [...new Set([...theirs.heard[id] || [], ...ours.heard[id]])];
+    for (const name in ours.parts)
+    {
+        const x = both.parts[name] || '', y = ours.parts[name];
+        both.parts[name] = Array.from({ length: Math.max(x.length, y.length) }, (v, i) => (parseInt(x[i] || '0', 16) | parseInt(y[i] || '0', 16)).toString(16)).join('');
+    }
+    for (const name in both.parts)
+        (both.heard[name.split('/')[0]] || []).includes(+name.split('/')[1]) && delete both.parts[name];
+    if (ours.changed.volume > theirs.changed.volume)
+        both.volume = ours.volume, both.changed.volume = ours.changed.volume;
+    return both;
+}
+
+const recordBits = {}; // (the song playing: its seconds, by 'id/song')
+let recordNews = () => {}; // (the page's: called when another tab has changed what a page shows)
+const recordStoredText = () => { try { return localStorage.songSpectraRecords; } catch (e) {} };
+// take in what is kept (text: as another tab wrote it). Returns whether this tab has more than that
+function recordTake(text = recordStoredText())
+{
+    const theirs = recordClean(text), shown = k => JSON.stringify([k.favorites, k.wrapped, k.heard]), all = k => JSON.stringify([k.favorites, k.wrapped, k.heard, k.parts, k.changed, k.volume]), was = shown(recordKept);
+    Object.assign(recordKept, recordTogether(theirs, recordKept));
+    for (const name in recordBits)
+        delete recordBits[name]; // (read again, with what the other tab heard of the song)
+    shown(recordKept) == was || recordNews();
+    return all(recordKept) != all(theirs);
 }
 function recordKeep()
 {
+    recordTake();
     try { localStorage.songSpectraRecords = JSON.stringify(recordKept); } catch (e) {}
 }
-recordRead();
+// put an album among the favorites or the wrapped ones, or take it out; the volume set
+const recordLater = was => Math.max(Date.now(), (was || 0) + 1); // (a clock put back does not make this the older change)
+function recordPut(list, id, on)
+{
+    recordKept[list] = [...recordKept[list].filter(x => x != id), ...on ? [id] : []];
+    recordKept.changed[list][id] = recordLater(recordKept.changed[list][id]);
+    recordKeep();
+}
+function recordVolumeSet(v)
+{
+    recordKept.volume = v, recordKept.changed.volume = recordLater(recordKept.changed.volume);
+    recordKeep();
+}
+
+recordTake();
 
 const recordHeard = (id, k) => !!recordKept.heard[id] && recordKept.heard[id].includes(k);
 const recordHeardOf = album => album.tracks.filter((t, k) => recordHeard(album.id, k)).length;
@@ -60,7 +123,6 @@ function recordEarned(band)
 }
 
 // a song has played from one second to another (fractions of its own time). Returns true when that makes it heard
-const recordBits = {}; // (the song playing: its seconds, by 'id/song')
 function recordPlayed(album, k, from, to, seconds)
 {
     if (recordHeard(album.id, k) || !(to > from) || !(seconds > 0))

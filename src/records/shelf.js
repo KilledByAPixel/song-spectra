@@ -87,7 +87,9 @@ const favorite = id => recordKept.favorites.includes(id);
 // what stands under a sleeve: a heart behind the name of a favorite, a star behind that of an album heard from the first song to the last
 function nameSleeve(li, album)
 {
-    const wrapped = recordKept.wrapped.includes(album.id), loved = !wrapped && favorite(album.id), whole = !wrapped && recordWhole(album);
+    const wrapped = recordKept.wrapped.includes(album.id), paper = li.querySelector('.paper'), loved = !wrapped && favorite(album.id), whole = !wrapped && recordWhole(album);
+    if (!wrapped && paper)
+        li.classList.remove('wrapped', 'torn'), paper.remove();
     li.querySelector('.sleeve').setAttribute('aria-label', wrapped ? `A new record by ${album.band}, still wrapped` : `${album.title} by ${album.band}, ${musicStyles[album.style].name}${loved ? ', a favorite' : ''}${whole ? ', heard all of it' : ''}`);
     // (a space that does not break, so no mark stands on a line of its own; \uFE0E: as a letter, not as a picture)
     li.querySelector('.name').replaceChildren(make('b', { text: album.band }), make('span', { text: wrapped ? 'Unwrap it' : album.title }),
@@ -102,15 +104,15 @@ function sleeve(album)
         make('span', { class: 'bare', 'aria-hidden': 'true', style: `background:${ink[1]};color:${ink[4]}`, text: album.band }), canvas, wrapped && make('span', { class: 'paper' }));
     const li = make('li', { class: wrapped ? 'wrapped' : '', 'data-id': album.id }, button, make('div', { class: 'name', 'aria-hidden': 'true' }));
     nameSleeve(li, album);
-    button.onclick = () => wrapped && li.classList.contains('wrapped') ? unwrap(li, album) : (flyFrom = button.getBoundingClientRect(), location.hash = album.id);
+    button.onclick = () => li.classList.contains('wrapped') ? unwrap(li, album) : (flyFrom = button.getBoundingClientRect(), location.hash = album.id);
     coverInto(canvas, album);
     return li;
 }
 function unwrap(li, album)
 {
-    recordKept.wrapped = recordKept.wrapped.filter(id => id != album.id), recordKeep();
+    recordPut('wrapped', album.id, false);
     li.classList.add('torn');
-    setTimeout(() => (li.classList.remove('wrapped', 'torn'), li.querySelector('.paper')?.remove(), nameAgain(album), location.hash = album.id), calm.matches ? 300 : 800);
+    setTimeout(() => (nameAgain(album), location.hash = album.id), calm.matches ? 300 : 800);
 }
 const row = albums => make('ul', { class: 'row' }, ...albums.map(sleeve));
 function shelf(style, one)
@@ -119,19 +121,25 @@ function shelf(style, one)
     return make('section', { class: 'shelf' + (one ? ' one' : ''), id: 'shelf-' + style, style: `--hue:${h};--sat:${s}%;--lit:${l}%` }, make('h2', { text: musicStyles[style].name }), row(recordAlbums.filter(a => a.style == style)),
         earned.length > 0 && make('h3', { text: 'Records you earned' }), earned.length > 0 && row(earned));
 }
-let wallShows, flyFrom = null, scrolled = 0;
+// (wallOld: what it shows has changed, so it is made again the next time it is seen, with the same things in the same place)
+let wallShows, wallOld = false, flyFrom = null, scrolled = 0;
 function showWall(what)
 {
     const wall = $('wall');
-    if (wallShows != what)
+    if (wallShows !== what || wallOld)
     {
+        const on = wallShows === what && sleeveAt(document.activeElement, '#wall');
         const favorites = what == 'favorites' && recordKept.favorites.map(recordFind).filter(Boolean);
         wall.replaceChildren(...(!what ? recordStyles.map(s => shelf(s)) : favorites ? [make('section', { class: 'shelf', style: '--hue:340;--sat:24%;--lit:24%;flex:1' }, make('h2', { text: 'Favorites' }),
             favorites.length ? row(favorites) : make('p', { class: 'empty', text: 'No favorites yet. Open an album and press Favorite, and it will stand here.' }))] : [shelf(what, true)]));
-        wallShows = what;
+        wallShows = what, wallOld = false;
+        on && focusSleeve(wall, on);
     }
     markPlaying(), fitLedge();
 }
+// the album whose sleeve has the focus in a part of the page, and the focus given to it there
+const sleeveAt = (e, part) => e && e.closest(part) && e.closest('li[data-id]')?.dataset.id;
+const focusSleeve = (part, id) => part.querySelector(`[data-id="${id}"] .sleeve`)?.focus({ preventScroll: true });
 // (the ledge stands at the sleeves' feet, however large they are)
 function fitLedge()
 {
@@ -254,17 +262,27 @@ function refreshAlbum()
     document.querySelector('.also').replaceChildren(...alsoBy(opened));
     markPlaying();
 }
+function showHeart()
+{
+    const on = favorite(opened.id);
+    $('favorite').setAttribute('aria-pressed', on), $('favorite').textContent = on ? '♥ Favorite' : '♡ Favorite';
+}
+// another tab has changed what is kept: shown here too, and what plays plays on
+recordNews = () => setTimeout(() =>
+{
+    wallOld = true;
+    opened ? (showHeart(), refreshAlbum()) : showWall(wallShows);
+    recordContext || ($('volume').value = 100*recordKept.volume); // (one that plays keeps its own)
+});
 function showAlbum(album, k)
 {
     opened = album, picked = k;
     const { ink } = coverPalettes[album.palette], cover = make('canvas', { 'aria-hidden': 'true' }), record = make('canvas', { 'aria-hidden': 'true' }), box = $('album');
-    const heart = make('button', { 'aria-pressed': String(favorite(album.id)), text: favorite(album.id) ? '♥ Favorite' : '♡ Favorite' });
+    const heart = make('button', { id: 'favorite' });
     heart.onclick = () =>
     {
-        const on = !favorite(album.id);
-        recordKept.favorites = on ? [...recordKept.favorites, album.id] : recordKept.favorites.filter(id => id != album.id), recordKeep();
-        heart.setAttribute('aria-pressed', on), heart.textContent = on ? '♥ Favorite' : '♡ Favorite';
-        wallShows == 'favorites' && (wallShows = null), nameAgain(album);
+        recordPut('favorites', album.id, !favorite(album.id));
+        showHeart(), wallOld ||= wallShows == 'favorites', nameAgain(album);
     };
     const link = make('button', { text: 'Copy link' });
     link.onclick = async () => { const url = location.href.replace(/#.*/, '') + '#' + album.id; try { await navigator.clipboard.writeText(url), say('Link copied'); } catch (e) { say(url); } };
@@ -274,7 +292,7 @@ function showAlbum(album, k)
         make('div', { class: 'info' }, make('h2', { text: album.title, tabindex: -1 }), make('p', { class: 'band', text: album.band }), make('p', { class: 'facts' }),
             make('div', { class: 'acts' }, make('button', { class: 'main', id: 'playalbum', text: 'Play album', onclick: () => recordEntry && recordEntry.album.id == album.id ? recordPause() : start(album, Math.max(0, picked)) }), heart, link),
             make('div', { class: 'list' })), make('div', { class: 'below' }, make('div', { class: 'unlock' }), make('div', { class: 'also' }))));
-    refreshAlbum();
+    showHeart(), refreshAlbum(), state();
     // the cover: as it is on the wall at once, then drawn as large as it shows
     const large = Math.min(1200, Math.round(cover.offsetWidth*Math.min(2, devicePixelRatio || 1)));
     cover.width = cover.height = coverSize;
@@ -405,7 +423,7 @@ $('seek').oninput = () => (dragging = true, reach(), $('time').textContent = min
 $('seek').onchange = () => (dragging = false, recordSeek(+$('seek').value));
 $('volume').value = 100*recordKept.volume;
 $('volume').oninput = () => recordVolume($('volume').value/100);
-$('volume').onchange = recordKeep;
+$('volume').onchange = () => recordVolumeSet($('volume').value/100);
 $('play').onclick = recordPause, $('next').onclick = () => recordStepTo(1), $('previous').onclick = () => recordStepTo(-1);
 $('thumb').onclick = () => recordEntry && (location.hash = recordEntry.album.id);
 
@@ -425,11 +443,11 @@ recordOn('heard', album =>
 {
     const next = recordWhole(album) && nextOf(album);
     nameAgain(album);
-    if (next)
+    if (next && !recordKept.changed.wrapped[next.id]) // (it comes once)
     {
-        recordKept.wrapped.push(next.id), recordKeep();
+        recordPut('wrapped', next.id, true);
         songsOf(next).catch(() => {});
-        wallShows = null, opened || showWall(at && recordStyles.includes(at) ? at : at == 'favorites' ? at : '');
+        wallOld = true, opened || showWall(wallShows);
         say(`${album.band} sent you a new record.`, make('button', { text: 'See it', onclick: () => (location.hash = album.id, setTimeout(() => document.querySelector('.also .wrapped')?.scrollIntoView({ block: 'center', behavior: calm.matches ? 'auto' : 'smooth' }), 60)) }));
     }
     refreshAlbum();
