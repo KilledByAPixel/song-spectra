@@ -1,7 +1,7 @@
 # Sources
 
 Every third-party asset and piece of code that ships, and everything from outside that was read while making the
-generator. The third-party code that ships is under the MIT licence; the samples, and the table measured from them, are
+generator. The third-party code that ships is under the MIT licence, but for the MP3 encoder, LAME, which is under the LGPL and kept apart in `lib/lame/`; the samples, and the table measured from them, are
 CC0; the fonts on the record covers are under the SIL Open Font License 1.1 or Apache 2.0. Data under other licences was
 only studied, for statistics, and nothing of it ships. The tools that fetch and build the sample packs are in `tools/`; what they download
 lands in `tools/.cache/` (git-ignored), and only the packs are committed.
@@ -17,6 +17,8 @@ provenance, source SHA-256, transform script, output SHA-256, use.
 | ZzFXM (the song player) | MIT, Copyright (c) 2020 Keith Clark; by Keith Clark and Frank Force | https://github.com/keithclark/ZzFXM, in `src/zzfxm-player.js` with its licence text, for the same preview |
 | drip (synthesis of twenty voices) | MIT, Copyright (c) 2026 Dotan J. Nahum | https://github.com/jondot/dripsynth, rewritten in JavaScript and changed in `src/player/waves.js`, and so in `player.js`; its licence text is in THIRD-PARTY.md |
 | github-corners (the corner link to GitHub) | MIT, Copyright (c) 2016 Tim Holman | https://github.com/tholman/github-corners, the drawing and its wave in `index.html` and `src/bench/bench.css`; its licence text is in THIRD-PARTY.md |
+| LAME 3.100 (the MP3 encoder, as WebAssembly) | GNU Library General Public License, version 2 or later (`lib/lame/COPYING-LAME.txt`) | https://lame.sourceforge.io/, in `lib/lame/mp3.wasm`, unchanged from the npm package wasm-media-encoders 0.7.0 (its checksum is in `lib/lame/README.txt`); a file of its own, fetched when an MP3 is exported, and not part of `player.js` or `generator.js` |
+| wasm-media-encoders 0.7.0 (runs LAME) | MIT, Copyright (c) 2020-2024 arseneyr (`lib/lame/LICENSE-wasm-media-encoders.txt`) | https://github.com/arseneyr/wasm-media-encoders, `lib/lame/WasmMediaEncoder.min.js`, unchanged; it also holds how `mp3.wasm` is built from LAME's source |
 | All other code in this repository | AGPL-3.0-only, with the attribution term in README.md (LICENSE) | written for this project; the songs it makes are CC0 (OUTPUT.md) |
 | DSP topologies (Cytomic TPT SVF, IMA-ADPCM) | published algorithms, implemented independently here (our code, AGPL-3.0-only) | no third-party code copied |
 | The kit voices, boom (808-style bass drum) | published research, implemented independently (our code, AGPL-3.0-only) | after K. J. Werner, J. S. Abel and J. O. Smith, "A Physically-Informed, Circuit-Bendable, Digital Model of the Roland TR-808 Bass Drum Circuit", DAFx 2014; the simple resonator in `synth.js` is our approximation, not that paper's model |

@@ -7,7 +7,7 @@ const { playerFiles, generatorFiles, seeded } = require('./load.js');
 const root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8'),
     // (each file's own exports for Node taken off: the page has none)
     joined = (folder, files) => files.map(f => read(`src/${folder}${f}.js`).replace(/if \(typeof module == 'object'\)[^]*?;\s*$/, '')).join('\n'),
-    code = [joined('player/', [...playerFiles, 'playback']), joined('generator/', generatorFiles), joined('', ['wav', 'midi', 'zzfxm-player', 'zzfxm', 'modules', 'own']), joined('bench/', ['bench-logic', 'bench'])].join('\n');
+    code = [joined('player/', [...playerFiles, 'playback']), joined('generator/', generatorFiles), joined('', ['wav', 'mp3', 'midi', 'zzfxm-player', 'zzfxm', 'modules', 'own']), joined('bench/', ['bench-logic', 'bench'])].join('\n');
 const sleep = ms => new Promise(r => setTimeout(r, ms)), until = async (f, ms = 20000) => { for (const end = Date.now() + ms; !f() && Date.now() < end;) await sleep(20); return f(); };
 
 // an element that takes whatever is done to it, and is another's every child

@@ -159,10 +159,10 @@ test('an export that fails says so, on the page', async () =>
     const around = {
         $: id => ({ value: id == 'extent' ? extent : 'stereo' }), status: (text, error) => said.push([text, !!error]), setTimeout: f => f(), afterPaint: f => f(),
         view, heard: view, song: {}, music: null, baking: 0, renders: 0, stems: 0, silenced: () => [], rowsOf: () => [], wantPacks() {}, packsPending: () => [], bakeWrong: () => false, packsMissed: () => false, fileName: () => 'x', once: () => view, seconds: String, ownOf: () => 0, zzfxR: 44100,
-        songLoopOnly: fail, musicBake: fail, midiBytes: fail, download: fail, wavBytes: fail, zzfxmNow: () => ({ text: '[]', song: [0, 0, 0, 120], rows: 1, channels: 1 }),
+        songLoopOnly: fail, musicBake: fail, midiBytes: fail, download: fail, wavBytes: fail, mp3Bytes: fail, zzfxmNow: () => ({ text: '[]', song: [0, 0, 0, 120], rows: 1, channels: 1 }),
     };
-    const page = bench(['exporting', 'exportWav', 'exportMidi', 'exportZzfxm'], around);
-    for (const [run, what] of [['exportWav', 'WAV'], ['exportMidi', 'MIDI file'], ['exportZzfxm', 'ZzFXM file']])
+    const page = bench(['exporting', 'exportSound', 'exportWav', 'exportMp3', 'exportMidi', 'exportZzfxm'], around);
+    for (const [run, what] of [['exportWav', 'WAV'], ['exportMp3', 'MP3'], ['exportMidi', 'MIDI file'], ['exportZzfxm', 'ZzFXM file']])
         for (extent of ['song', 'loop'])
         {
             said.length = 0;
@@ -172,6 +172,33 @@ test('an export that fails says so, on the page', async () =>
             assert(error, `${run}, ${extent}: ${text}`);
             assert.match(text, new RegExp(`the ${what} could not be made: Array buffer allocation failed`));
         }
+});
+
+test('Export MP3: the song the WAV would be, as an MP3, with its button off while it is made', async () =>
+{
+    const said = [], files = [], button = { disabled: false }, view = { order: [0], loop: 0, loopEnd: 1, name: 'x' }, sound = [new Float32Array(44100*90), new Float32Array(44100*90)];
+    let extent = 'song', channels = 'stereo', asked;
+    const around = {
+        $: id => id == 'mp3' ? button : { value: id == 'extent' ? extent : channels }, status: text => said.push(text), setTimeout: f => f(), musicRate: 44100,
+        view, heard: view, music: null, baking: 0, renders: 0, stems: 0, silenced: () => [], wantPacks() {}, packsPending: () => [], bakeWrong: () => false, packsMissed: () => false, fileName: () => 'x', once: () => view,
+        seconds: s => s + ' s', songLoopOnly: song => ({ song, layout: { loopStart: 44100*30 } }), musicBake: (song, options) => ({ samples: options.mono ? sound.slice(1) : sound }), download: (...file) => files.push(file), wavBytes: () => assert.fail('no WAV'),
+        mp3Bytes: async (samples, rate, progress) => (asked = [samples, rate, button.disabled], progress(.5), progress(1), new Uint8Array(2.2e6)),
+    };
+    const page = bench(['exporting', 'exportSound', 'exportMp3'], around);
+    await page.exportMp3();
+    assert.deepEqual(files[0].slice(1), ['x.mp3', 'audio/mpeg']), assert.equal(files[0][0].length, 2.2e6);
+    assert.deepEqual([asked[0].length, asked[0][0].length, asked[1], asked[2]], [2, 44100*90, 44100, true], 'both channels, at the player\'s rate, with the button off');
+    assert.equal(button.disabled, false, 'and on again');
+    assert.match(said.at(-1), /^exported x\.mp3: 90 s, 2\.2 MB$/), assert.ok(said.some(s => /making the MP3… 50%/.test(s)));
+    extent = 'loop', channels = 'mono';
+    await page.exportMp3();
+    assert.equal(files[1][1], 'x-loop-mono.mp3'), assert.deepEqual([asked[0].length, asked[0][0].length], [1, 44100*60], 'the loop alone, in mono');
+    assert.match(said.at(-1), /for a loop without a gap, export the WAV/);
+    // (one that fails says so, and the button comes back)
+    around.mp3Bytes = async () => { throw new Error('the MP3 encoder did not load'); };
+    const broken = bench(['exporting', 'exportSound', 'exportMp3'], around);
+    await broken.exportMp3();
+    assert.match(said.at(-1), /the MP3 could not be made: the MP3 encoder did not load/), assert.equal(button.disabled, false);
 });
 
 test('a recording longer than a sound of your own may be is known to be cut', () =>

@@ -1,5 +1,13 @@
 # Third-party notices
 
+`lib/lame/mp3.wasm` is LAME 3.100, the MP3 encoder (https://lame.sourceforge.io/), compiled to WebAssembly. LAME is under the GNU Library General
+Public License, version 2 or later: the licence is in `lib/lame/COPYING-LAME.txt`, and where its source and its build are is in `lib/lame/README.txt`.
+`lib/lame/WasmMediaEncoder.min.js`, which runs it, is from wasm-media-encoders 0.7.0, https://github.com/arseneyr/wasm-media-encoders, under the MIT
+licence in `lib/lame/LICENSE-wasm-media-encoders.txt` (Copyright (c) 2020-2024 arseneyr). Both files are unchanged, kept apart from the rest of the
+code, and fetched by the main page only when an MP3 is exported.
+
+---
+
 `src/player/waves.js` (and its copy in `player.js`) is adapted from drip, https://github.com/jondot/dripsynth, under this license:
 
 MIT License

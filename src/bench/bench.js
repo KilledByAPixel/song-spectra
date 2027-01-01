@@ -1122,19 +1122,29 @@ async function exporting(what, work)
     catch (e) { status(`the ${what} could not be made: ${e.message}`, true); }
 }
 
+// the finished music as a file: a WAV, or an MP3 (mp3.js: a tenth of the size, and the same sound to most ears)
 function exportWav()
 {
+    return exportSound('WAV');
+}
+function exportMp3()
+{
+    return exportSound('MP3');
+}
+function exportSound(what)
+{
     // (the song showing now, whatever is shown by the time its samples are here)
-    const mono = $('channels').value == 'mono', loop = $('extent').value == 'loop', asked = heard, silence = silenced(),
-        name = `${fileName()}${loop ? '-loop' : heard.loopEnd > view.loopEnd ? '-extended' : ''}${mono ? '-mono' : ''}.wav`;
-    return exporting('WAV', async () =>
+    const mp3 = what == 'MP3', mono = $('channels').value == 'mono', loop = $('extent').value == 'loop', asked = heard, silence = silenced(),
+        name = `${fileName()}${loop ? '-loop' : heard.loopEnd > view.loopEnd ? '-extended' : ''}${mono ? '-mono' : ''}.${mp3 ? 'mp3' : 'wav'}`;
+    mp3 && ($('mp3').disabled = true); // (one at a time: it takes a while)
+    return exporting(what, async () =>
     {
         const whole = loop && once();
         wantPacks(asked); // (one that failed to load before is tried once more)
         const pending = packsPending(asked);
         if (pending.length)
-            status('waiting for the samples of the WAV…'), await Promise.allSettled(pending);
-        status('baking the WAV…');
+            status(`waiting for the samples of the ${what}…`), await Promise.allSettled(pending);
+        status(`baking the ${what}…`);
         await new Promise(r => setTimeout(r));
         let samples;
         if (loop)
@@ -1148,9 +1158,15 @@ function exportWav()
             const ready = !mono && music && music.ready && !baking && !bakeWrong() && asked == heard && silence.join() == silenced().join() && !packsMissed(music);
             samples = ready ? music.samples : musicBake(asked, { mono, renders, stems, ending: true, silence }).samples;
         }
-        download(wavBytes(samples), name, 'audio/wav');
-        status(`exported ${name}: ${seconds(samples[0].length/musicRate)}${loop ? ', it repeats without a gap' : ''}`);
-    });
+        const length = seconds(samples[0].length/musicRate);
+        if (!mp3)
+            return download(wavBytes(samples), name, 'audio/wav'), status(`exported ${name}: ${length}${loop ? ', it repeats without a gap' : ''}`);
+        // (what goes on showing is said once a second at most: the page is read aloud to some)
+        let said = 0;
+        const bytes = await mp3Bytes(samples, musicRate, part => Date.now() - said > 1000 && (said = Date.now(), status(`making the MP3… ${Math.round(part*100)}%`)));
+        download(bytes, name, 'audio/mpeg');
+        status(`exported ${name}: ${length}, ${(bytes.length/1e6).toFixed(1)} MB${loop ? '. An MP3 has a moment of silence at each end: for a loop without a gap, export the WAV' : ''}`);
+    }).finally(() => mp3 && ($('mp3').disabled = false));
 }
 
 // the notes as heard, the same song as the WAV's: once through or extended, without what is muted
@@ -1553,6 +1569,7 @@ $('timeline').onkeydown = e =>
 addEventListener('keydown', e => e.key == 'Escape' && grab && letGo(false));
 
 $('wav').onclick = exportWav;
+$('mp3').onclick = exportMp3;
 $('midi').onclick = exportMidi;
 $('zzfxm').onclick = exportZzfxm;
 $('zzfxmplay').onclick = zzfxmPreview;

@@ -10,7 +10,7 @@ Nothing to install.
 
 - Pick a style, press Randomize until you like it, tweak if you want.
 - Move, copy or delete its sections on the timeline, and set where it loops.
-- Export it as a WAV, as a MIDI file to use the notes in another music program, or as
+- Export it as a WAV or an MP3, as a MIDI file to use the notes in another music program, or as
   [ZzFXM](https://github.com/keithclark/ZzFXM), one or two kilobytes zipped, for a tiny game.
 - No AI runs when you make a song. Plain code puts each one together in your browser, and the
   sounds are synthesized or played from small public-domain (CC0) sample packs.
@@ -58,7 +58,8 @@ packs that way, so every sound is synthesized.
   card, or drop a file there: a recording (WAV, MP3, OGG), or a MOD or XM module, whose sounds are
   listed for you to pick from. It is tuned by the note heard in it. The file stays in your browser
   tab; nothing is uploaded.
-- **Export**: a WAV or a MIDI file, the whole song or only its loop (which repeats without a gap).
+- **Export**: a WAV, an MP3 or a MIDI file, the whole song or only its loop (which repeats without a gap
+  as a WAV; an MP3 is a tenth of the size, but has a moment of silence at each end).
   Export ZzFXM remakes the song as a small JavaScript array with ZzFX sounds close to these ones, for
   games where every byte counts, such as JS13K entries. It sounds simpler than the song, so
   there is a preview. "small" keeps only the drums, bass, tune and two notes of each chord.
@@ -90,7 +91,8 @@ for now, export a WAV. `player.js` and `generator.js` are the early pieces of it
 | `src/player/` | The player: song format, instruments (synth.js voices, the sampled piano), effects, bake, playback |
 | `src/generator/` | The generator: `studio.js` puts a song together from the layers in `library/studio-*.js`, one file a style; `styles.js` lists the nine styles; `generate.js` holds the verbs |
 | `src/bench/`, `index.html` | The bench |
-| `src/wav.js`, `src/midi.js`, `src/zzfxm.js` | The exports; `src/zzfxm-player.js` is ZzFX and ZzFXM themselves, for the preview |
+| `src/wav.js`, `src/mp3.js`, `src/midi.js`, `src/zzfxm.js` | The exports; `src/zzfxm-player.js` is ZzFX and ZzFXM themselves, for the preview |
+| `lib/lame/` | The MP3 encoder, not ours: LAME (LGPL) compiled to WebAssembly, fetched when an MP3 is exported |
 | `src/own.js`, `src/modules.js` | Your own sounds: tuning and looping them, and reading MOD and XM files |
 | `player.js`, `generator.js` | Built from `src/` by `node build.js`; commit them after changing `src/` |
 | `packs/` | The CC0 sample packs (piano, mallets, kit, bass) |
@@ -139,3 +141,7 @@ MIT licence ([THIRD-PARTY.md](THIRD-PARTY.md)).
 
 **ZzFXM** is by Keith Clark and Frank Force, and **ZzFX** by Frank Force, both under the MIT licence,
 which is in `src/zzfxm-player.js`.
+
+**MP3 export** uses [LAME](https://lame.sourceforge.io/), the MP3 encoder, under the GNU Library General Public License,
+compiled to WebAssembly by [wasm-media-encoders](https://github.com/arseneyr/wasm-media-encoders) (MIT). Both are in
+[lib/lame/](lib/lame/README.txt) with their licences, apart from Song Spectra's own code, and are fetched only when an MP3 is exported.
