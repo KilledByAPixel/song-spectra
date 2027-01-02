@@ -313,7 +313,7 @@ test('a band with two albums sends a new one for each of them heard whole, the f
     hear(p, 'LOFI-06'), await p.pass(.1);
     assert.ok(on(p, 'LOFI-01.4').classList.contains('wrapped')), assert.deepEqual(p.get('recordKept.wrapped'), ['LOFI-01.3', 'LOFI-01.4']);
     await go(p, 'LOFI-01'), assert.match(p.$('.unlock').textContent, /sent you a new album for it/);
-    await go(p, 'LOFI-01.3'), assert.match(p.$('.unlock').textContent, /will send their next album/);
+    await go(p, 'LOFI-01.3'), assert.match(p.$('.unlock').textContent, /Listen to them all and .+ will send you their next album/);
 });
 test('an address with a stray % shows the wall', async () =>
 {

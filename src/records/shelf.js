@@ -242,9 +242,9 @@ function unlockLine(album)
 {
     const n = album.tracks.length, heard = recordHeardOf(album);
     if (!recordOwned(album))
-        return [make('p', { text: `This is ${album.band}'s album number ${album.number}. You can play it from this link. To have it on your own shelf, hear their albums whole: each one brings their next.` })];
+        return [make('p', { text: `This is ${album.band}'s album number ${album.number}. You can play it from this link. To get it on your own shelf, listen to their albums: each one you finish brings their next.` })];
     if (heard < n)
-        return [make('progress', { max: n, value: heard, 'aria-label': 'Songs heard' }), make('p', { text: `${heard} of ${plural(n, 'song')} heard. Hear them all, start to end, and ${album.band} will send their next album.` })];
+        return [make('progress', { max: n, value: heard, 'aria-label': 'Songs heard' }), make('p', { text: `${heard} of ${plural(n, 'song')} heard. Listen to them all and ${album.band} will send you their next album.` })];
     return [make('p', { text: `You have heard all of it, and ${album.band} sent you a new album for it.` })];
 }
 function alsoBy(album)
