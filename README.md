@@ -2,7 +2,7 @@
 
 [![Song Spectra: a song on the timeline, with Randomize and the buttons that change one part of it](preview.png)](https://killedbyapixel.github.io/song-spectra/)
 
-Free music, made in your browser. Pick a style, press Randomize until you like what you hear,
+Infinite free music, made live in your browser. Pick a style, press Randomize until you like what you hear,
 change anything you want, then export it. **Every song you make is yours**, free to use for
 anything. Nothing to install, no account, no cost.
 
