@@ -26,7 +26,8 @@ const recordAlbums = recordBands.flatMap(band => band.albums.map((a, i) =>
     typeof recordStored != 'undefined' && recordStored[a.id] && (album.songs = recordSongs(album, recordStored[a.id]));
     return album;
 })).sort((a, b) => a.id < b.id ? -1 : 1);
-const recordStyles = Object.keys(recordShapesOf).filter(s => recordAlbums.some(a => a.style == s));
+// the genres in the order of their shelves on the wall
+const recordStyles = ['techno', 'dnb', 'jazzhop', 'lofi', 'chiptune', 'house', 'synthwave', 'ambient', 'piano'].filter(s => recordAlbums.some(a => a.style == s));
 
 function recordFind(id)
 {

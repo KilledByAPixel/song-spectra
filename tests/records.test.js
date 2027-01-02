@@ -10,7 +10,8 @@ const kept = saved => { global.localStorage = saved ? { songSpectraRecords: save
 test('nine genres of six albums, six to ten songs each, every one with its songs', () =>
 {
     assert.equal(albums.length, 54);
-    assert.equal(g.recordStyles.length, 9);
+    assert.deepEqual(g.recordStyles, ['techno', 'dnb', 'jazzhop', 'lofi', 'chiptune', 'house', 'synthwave', 'ambient', 'piano'], 'the shelves in their order on the wall');
+    assert.deepEqual([...g.recordStyles].sort(), Object.keys(g.recordShapesOf).sort(), 'every genre has its shelf');
     for (const s of g.recordStyles)
         assert.equal(albums.filter(a => a.style == s).length, 6, s);
     assert.equal(g.recordBands.length, 45);
